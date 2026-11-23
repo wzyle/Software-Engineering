@@ -1,60 +1,72 @@
 # Homie
 
-**Find a room. Compare the details. Manage your rental in one place.**
+**English** · [Tiếng Việt](README.vi.md)
 
-**English** · [Tiếng Việt](README.vi.md) | Technical guide: [English](docs/TECHSTACK.md) · [Tiếng Việt](docs/TECHSTACK.vi.md)
+Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The current page checks the API connection. MongoDB Atlas integration and the two PA4 demo flows are planned for a later step.
 
-Homie is a room-rental platform for **web and Android**, bringing tenants, property owners and authorized agents into one rental workflow. It combines map-based discovery, clear pricing and rental records around a persistent identity for each physical room.
+## Repository structure
 
-The initial market is Ho Chi Minh City, with Vietnamese product interfaces and prices in VND. The capabilities below describe the product scope; implementation details are recorded separately in the [technical guide](docs/TECHSTACK.md).
+```text
+.
+├── apps/
+│   ├── web/                  # React frontend
+│   │   ├── index.html
+│   │   ├── src/
+│   │   │   ├── main.tsx      # Page and API connection check
+│   │   │   └── styles.css
+│   │   ├── vite.config.ts   # Development server and /health proxy
+│   │   ├── package.json
+│   │   └── tsconfig.json
+│   └── api/                  # Express backend
+│       ├── src/
+│       │   └── server.ts     # GET /health
+│       ├── package.json
+│       └── tsconfig.json
+├── .gitignore
+├── package.json             # Workspace configuration and scripts
+├── package-lock.json        # Dependency versions for both workspaces
+├── README.md
+└── README.vi.md
+```
 
-## Discover and compare
+## Run locally on Windows
 
-- Search by location, map area or radius, budget, floor area, amenities and availability, with consistent map and list results.
-- View room photos, location, availability, rent, deposits and additional fees. Usage-based estimates show their assumptions.
-- Save favorites and compare up to three rooms.
-- Describe your needs to an AI assistant that turns them into search filters, asks for missing details and explains matches from approved listings.
+Use Node.js 24 LTS (24.22.3 or later in the 24.x series) and npm 11. In PowerShell, open the repository root, where this README and `package.json` are located.
 
-## Connect and rent
+```powershell
+node --version
+npm.cmd --version
+npm.cmd ci
+```
 
-- Message the owner or an authorized agent, schedule a viewing, confirm or cancel it, and keep viewing history.
-- Hold an available room for a limited time, with protection against simultaneous reservations.
-- Follow the deposit process, rental contract, attached documents, payment history and residency dates. Deposit integration starts in a payment sandbox.
-- Receive in-app notifications and refreshed room information across sessions and devices.
+From the repository root, start the API in one PowerShell window.
 
-## Manage properties and trust
+```powershell
+npm.cmd run dev:api
+```
 
-- Create an account, verify email, recover access and manage a personal profile. One account can have multiple approved roles.
-- Owners manage buildings, rooms, photos, pricing and availability; agents access only assigned rooms.
-- Keep buildings, physical rooms and listings separate, so relisting preserves room identity and rental history.
-- Administrators verify properties, review listings, investigate suspected duplicates and handle reports with an audit trail.
-- Residents with eligible rental records can publish reviews anonymously; author identity remains restricted internally.
-- Transfer a tenancy through owner approval, a public transfer listing, applications, candidate selection and a recorded handover.
+From the same directory, start the frontend in a second PowerShell window.
 
-**Rental journey:** room creation → verification → discovery → contact → viewing → hold → deposit → contract and residency → review or tenancy transfer.
+```powershell
+npm.cmd run dev:web
+```
 
-## Platforms and technology
+Open [http://localhost:5173](http://localhost:5173). The page should show **Homie PA4** and **Đã kết nối với API.** The browser calls `/health` through the Vite development proxy. You can also open [http://localhost:3000/health](http://localhost:3000/health) directly and expect HTTP 200 with `{"status":"ok"}`.
 
-| Layer | Technology direction |
-|---|---|
-| Web | Next.js, React and TypeScript |
-| Android | Kotlin, Android Studio and Gradle |
-| Shared backend | Next.js APIs, Supabase Auth, PostgreSQL and PostGIS |
-| Maps | Leaflet and OpenStreetMap tiles on web; Google Maps SDK on Android |
-| Files and updates | Supabase Storage and authorized Realtime events |
-| AI and payments | Server-side adapters for an LLM provider and a payment gateway |
+The default setup works without an environment file. If the page cannot connect, check that the API terminal is running and reload the page. The web and API use ports `5173` and `3000`, respectively.
 
-Web and Android share accounts, room data and business rules through the same backend. Android, Storage, Realtime, AI and payment integrations are planned; provider choices and operating mechanisms are detailed in the [technical guide](docs/TECHSTACK.md).
+## Check and build
 
-## Development status
+Run from the repository root.
 
-This repository currently contains a Kotlin Android starter under `src/`, with an Activity, XML layouts and Gradle configuration. The web application, shared backend and product integrations are planned for integration into this repository. The feature list describes the intended product scope.
+```powershell
+npm.cmd run typecheck
+npm.cmd run build
+```
 
-## Documentation
+Builds go to `apps/web/dist/` and `apps/api/dist/`.
 
-[Technical guide — English](docs/TECHSTACK.md) · [Tiếng Việt](docs/TECHSTACK.vi.md): stack, architecture, API contracts, Android integration, rental transactions and development setup.
-
-## Team
+## Team 05
 
 | Student ID | Name |
 |---|---|
