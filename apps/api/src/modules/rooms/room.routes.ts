@@ -1,0 +1,9 @@
+import { Router } from "express";
+import type { RoomController } from "./room.controller.js";
+
+export function createRoomRouter(controller: RoomController): Router {
+  const router = Router();
+  router.post("/rooms/compare", controller.compare);
+  router.get("/rooms/:roomId", controller.details);
+  return router;
+}

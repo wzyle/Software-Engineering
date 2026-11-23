@@ -10,6 +10,13 @@ import { RuleBasedQueryParser } from "./modules/nlp/rule-based-parser.js";
 import { PlaceController } from "./modules/places/place.controller.js";
 import { createPlaceRouter } from "./modules/places/place.routes.js";
 import { PlaceService } from "./modules/places/place.service.js";
+import {
+  GeminiCompareExplainer,
+  TemplateCompareExplainer,
+} from "./modules/rooms/compare-explainer.js";
+import { RoomController } from "./modules/rooms/room.controller.js";
+import { createRoomRouter } from "./modules/rooms/room.routes.js";
+import { RoomService } from "./modules/rooms/room.service.js";
 import { RoomScorer } from "./modules/scoring/room-scorer.js";
 import { SearchController } from "./modules/searches/search.controller.js";
 import { createSearchRouter } from "./modules/searches/search.routes.js";
@@ -52,9 +59,21 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
     now,
   });
 
+  const templateExplainer = new TemplateCompareExplainer();
+  const explainer = clients.gemini
+    ? new GeminiCompareExplainer(clients.gemini, templateExplainer, logger)
+    : templateExplainer;
+  const roomService = new RoomService({
+    rooms: repositories.rooms,
+    searches: repositories.searches,
+    scorer,
+    explainer,
+  });
+
   const placeService = new PlaceService(clients.staticGeocoding, clients.remoteGeocoding, logger);
 
   const apiRouter = Router();
+  apiRouter.use(createRoomRouter(new RoomController(roomService)));
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   return { apiRouter };
