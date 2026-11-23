@@ -1,0 +1,86 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--control-height);
+  min-width: var(--touch-min);
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  font: var(--type-button);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-standard);
+}
+
+.full {
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.secondary:hover {
+  background: var(--color-surface-tint);
+}
+
+.tertiary {
+  padding: 0 12px;
+  background: transparent;
+  color: var(--color-accent);
+}
+.tertiary:hover {
+  background: var(--color-surface-tint);
+}
+
+.danger {
+  background: var(--color-surface);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.danger:hover {
+  background: var(--color-danger-soft);
+}
+
+.danger-solid {
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+  border-color: var(--color-danger);
+}
+.danger-solid:hover {
+  background: color-mix(in oklch, var(--color-danger), black 14%);
+}
+
+.button:disabled {
+  background: var(--color-surface-tint);
+  color: var(--color-text-disabled);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+
+.asLink {
+  text-decoration: none;
+}
+
+.asLink.primary:hover {
+  color: var(--color-on-primary);
+}
+
+.asLink.secondary:hover {
+  color: var(--color-text);
+}
+
+.asLink.tertiary:hover {
+  color: var(--color-accent);
+}

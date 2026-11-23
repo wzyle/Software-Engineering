@@ -2,29 +2,49 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Trang hiện tại dùng để kiểm tra kết nối API. Tích hợp MongoDB Atlas và hai luồng demo PA4 sẽ được triển khai ở bước sau.
+Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Ứng dụng web hiện là bản chuyển giao diện Homie (trang chủ, kết quả tìm kiếm, chi tiết phòng, so sánh), chạy trên dữ liệu giả lập đặt sau các interface service. Tích hợp MongoDB Atlas và hai luồng demo PA4 sẽ được triển khai ở bước sau.
 
 ## Cấu trúc thư mục
 
 ```text
 .
 ├── apps/
-│   ├── web/                  # Frontend React
-│   │   ├── index.html
-│   │   ├── src/
-│   │   │   ├── main.tsx      # Giao diện và kiểm tra kết nối API
-│   │   │   └── styles.css
-│   │   ├── vite.config.ts   # Server phát triển và proxy /health
+│   ├── web/                       # Frontend React (Vite, TypeScript strict)
+│   │   ├── index.html             # Nạp Be Vietnam Pro và Material Symbols
+│   │   ├── eslint.config.js       # Cấu hình ESLint (flat config)
+│   │   ├── vite.config.ts         # Server phát triển, alias @/, proxy /health
 │   │   ├── package.json
-│   │   └── tsconfig.json
-│   └── api/                  # Backend Express
+│   │   ├── tsconfig.json
+│   │   └── src/
+│   │       ├── main.tsx           # Điểm vào
+│   │       ├── app/               # App, router, đường dẫn route, providers
+│   │       ├── pages/             # Mỗi route một component
+│   │       ├── features/          # Mã theo tính năng, mỗi nơi có components và hooks
+│   │       │   ├── search/        # Ô tìm kiếm, bộ lọc, kết quả, phân tích AI, thanh so sánh
+│   │       │   ├── room-details/  # Các phần của trang chi tiết phòng và thanh bên
+│   │       │   ├── compare/       # Cột so sánh, gợi ý AI, chọn từ phòng đã lưu
+│   │       │   └── map/           # Bản đồ SVG minh họa và hộp thoại bản đồ
+│   │       ├── components/        # Component dùng chung
+│   │       │   ├── ui/            # Button, Chip, Dialog, Toast, ...
+│   │       │   ├── layout/        # Header, footer, breadcrumb, bố cục chung
+│   │       │   ├── rooms/         # Thẻ phòng và lời nhắc
+│   │       │   └── destination/   # Chip, hộp thoại và thông báo điểm đến
+│   │       ├── services/          # API client và service giả lập sau interface
+│   │       ├── data/              # Dữ liệu giả lập phòng, địa điểm và bản đồ TP.HCM
+│   │       ├── lib/               # Logic thuần: chấm điểm, di chuyển, định dạng
+│   │       ├── hooks/             # Hook React và store dùng chung
+│   │       ├── types/             # Kiểu TypeScript dùng chung
+│   │       └── styles/            # Design token và CSS toàn cục
+│   └── api/                       # Backend Express
 │       ├── src/
-│       │   └── server.ts     # GET /health
+│       │   └── server.ts          # GET /health
 │       ├── package.json
 │       └── tsconfig.json
+├── .gitattributes                 # Ép dùng xuống dòng LF
 ├── .gitignore
-├── package.json             # Cấu hình workspace và lệnh npm
-├── package-lock.json        # Phiên bản dependency của cả hai workspace
+├── .prettierrc.json               # Cấu hình Prettier
+├── package.json                   # Cấu hình workspace và lệnh npm
+├── package-lock.json              # Phiên bản dependency của cả hai workspace
 ├── README.md
 └── README.vi.md
 ```
@@ -51,9 +71,9 @@ Chạy frontend trong cửa sổ PowerShell thứ hai, cũng từ thư mục g�
 npm.cmd run dev:web
 ```
 
-Mở [http://localhost:5173](http://localhost:5173). Trang sẽ hiện **Homie PA4** và **Đã kết nối với API.** Trình duyệt gọi `/health` qua proxy phát triển của Vite. Bạn cũng có thể mở trực tiếp [http://localhost:3000/health](http://localhost:3000/health) để nhận HTTP 200 và `{"status":"ok"}`.
+Mở [http://localhost:5173](http://localhost:5173) để xem trang chủ Homie. Web chưa gọi API; proxy phát triển của Vite vẫn chuyển tiếp `/health`. Bạn có thể mở trực tiếp [http://localhost:3000/health](http://localhost:3000/health) để nhận HTTP 200 và `{"status":"ok"}`.
 
-Setup mặc định chạy được mà không cần file môi trường. Nếu trang báo chưa kết nối được, hãy kiểm tra cửa sổ chạy API và tải lại trang. Web dùng cổng `5173`, API dùng cổng `3000`.
+Setup mặc định chạy được mà không cần file môi trường. Web dùng cổng `5173`, API dùng cổng `3000`.
 
 ## Kiểm tra và build
 
@@ -61,8 +81,11 @@ Chạy từ thư mục gốc.
 
 ```powershell
 npm.cmd run typecheck
+npm.cmd run lint
 npm.cmd run build
 ```
+
+Định dạng code bằng `npm.cmd run format`.
 
 Kết quả build nằm ở `apps/web/dist/` và `apps/api/dist/`.
 

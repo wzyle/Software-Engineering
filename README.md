@@ -2,29 +2,49 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The current page checks the API connection. MongoDB Atlas integration and the two PA4 demo flows are planned for a later step.
+Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app is a UI-only port of the Homie design (home, search results, room details, compare) running on mock data behind service interfaces. MongoDB Atlas integration and the two PA4 demo flows are planned for a later step.
 
 ## Repository structure
 
 ```text
 .
 ├── apps/
-│   ├── web/                  # React frontend
-│   │   ├── index.html
-│   │   ├── src/
-│   │   │   ├── main.tsx      # Page and API connection check
-│   │   │   └── styles.css
-│   │   ├── vite.config.ts   # Development server and /health proxy
+│   ├── web/                       # React frontend (Vite, strict TypeScript)
+│   │   ├── index.html             # Loads Be Vietnam Pro and Material Symbols
+│   │   ├── eslint.config.js       # ESLint flat config
+│   │   ├── vite.config.ts         # Dev server, @/ alias, /health proxy
 │   │   ├── package.json
-│   │   └── tsconfig.json
-│   └── api/                  # Express backend
+│   │   ├── tsconfig.json
+│   │   └── src/
+│   │       ├── main.tsx           # Entry point
+│   │       ├── app/               # App, router, route paths, providers
+│   │       ├── pages/             # One component per route
+│   │       ├── features/          # Feature code, each with components and hooks
+│   │       │   ├── search/        # Search box, filters, results, AI analysis, compare bar
+│   │       │   ├── room-details/  # Room details sections and sidebar
+│   │       │   ├── compare/       # Comparison columns, AI summary, saved-room picker
+│   │       │   └── map/           # Illustrative SVG map and map dialogs
+│   │       ├── components/        # Shared components
+│   │       │   ├── ui/            # Button, Chip, Dialog, Toast, ...
+│   │       │   ├── layout/        # Header, footer, breadcrumbs, app layout
+│   │       │   ├── rooms/         # Room card and prompts
+│   │       │   └── destination/   # Destination chip, dialog and notice
+│   │       ├── services/          # API client and mock services behind interfaces
+│   │       ├── data/              # Mock HCMC rooms, places and map geometry
+│   │       ├── lib/               # Pure logic: scoring, commute, formatters
+│   │       ├── hooks/             # Shared React hooks and stores
+│   │       ├── types/             # Shared TypeScript types
+│   │       └── styles/            # Design tokens and global CSS
+│   └── api/                       # Express backend
 │       ├── src/
-│       │   └── server.ts     # GET /health
+│       │   └── server.ts          # GET /health
 │       ├── package.json
 │       └── tsconfig.json
+├── .gitattributes                 # Forces LF line endings
 ├── .gitignore
-├── package.json             # Workspace configuration and scripts
-├── package-lock.json        # Dependency versions for both workspaces
+├── .prettierrc.json               # Prettier settings
+├── package.json                   # Workspace configuration and scripts
+├── package-lock.json              # Dependency versions for both workspaces
 ├── README.md
 └── README.vi.md
 ```
@@ -51,9 +71,9 @@ From the same directory, start the frontend in a second PowerShell window.
 npm.cmd run dev:web
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The page should show **Homie PA4** and **Đã kết nối với API.** The browser calls `/health` through the Vite development proxy. You can also open [http://localhost:3000/health](http://localhost:3000/health) directly and expect HTTP 200 with `{"status":"ok"}`.
+Open [http://localhost:5173](http://localhost:5173) to see the Homie home page. The web app does not call the API yet; the Vite development proxy still forwards `/health`. You can open [http://localhost:3000/health](http://localhost:3000/health) directly and expect HTTP 200 with `{"status":"ok"}`.
 
-The default setup works without an environment file. If the page cannot connect, check that the API terminal is running and reload the page. The web and API use ports `5173` and `3000`, respectively.
+The default setup works without an environment file. The web and API use ports `5173` and `3000`, respectively.
 
 ## Check and build
 
@@ -61,8 +81,11 @@ Run from the repository root.
 
 ```powershell
 npm.cmd run typecheck
+npm.cmd run lint
 npm.cmd run build
 ```
+
+Format code with `npm.cmd run format`.
 
 Builds go to `apps/web/dist/` and `apps/api/dist/`.
 

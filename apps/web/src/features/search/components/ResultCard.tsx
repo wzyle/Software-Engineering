@@ -1,0 +1,96 @@
+import { ROUTES } from "@/app/routes";
+import { Icon } from "@/components/ui/Icon";
+import { IconButton } from "@/components/ui/IconButton";
+import { LinkButton } from "@/components/ui/LinkButton";
+import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
+import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { formatNumber, formatVnd } from "@/lib/formatters";
+import type { NearMatch } from "@/types/preferences";
+import type { Room } from "@/types/room";
+import styles from "./ResultCard.module.css";
+
+interface ResultCardProps {
+  room: Room;
+  /** Minutes by motorbike to the destination, null when no destination is set. */
+  commuteMinutes: number | null;
+  destinationName: string | null;
+  score?: number;
+  near?: NearMatch;
+  compared: boolean;
+  onToggleCompare: () => void;
+  onAskLogin: () => void;
+}
+
+/** Horizontal result card. The "Xem chi tiết" link is stretched over the whole card. */
+export function ResultCard({
+  room,
+  commuteMinutes,
+  destinationName,
+  score,
+  near,
+  compared,
+  onToggleCompare,
+  onAskLogin,
+}: ResultCardProps) {
+  return (
+    <article className={styles.card}>
+      <div className={styles.photo}>
+        <PhotoPlaceholder label="Ảnh phòng" className={styles.photoFill} />
+        <IconButton
+          icon="favorite"
+          label="Lưu phòng"
+          variant="surface"
+          active={false}
+          className={styles.save}
+          onClick={onAskLogin}
+        />
+      </div>
+      <div className={styles.body}>
+        <div className={styles.top}>
+          <div className={styles.priceRow}>
+            <span className={styles.price}>{formatVnd(room.price)}</span>
+            <span className="text-small muted">/tháng</span>
+          </div>
+          {score !== undefined && <ScoreBadge score={score} />}
+        </div>
+        {near && (
+          <div className={styles.tags}>
+            <span className={styles.tag}>Vượt ngân sách {formatNumber(near.over)} đ/tháng</span>
+            <span className={styles.tag}>Gần hơn {near.closer} phút so với trung bình</span>
+          </div>
+        )}
+        <div className={styles.meta}>
+          {room.area} m²<span className="muted"> · </span>
+          {room.district}
+        </div>
+        <div className="text-small muted ellipsis">{room.addr}</div>
+        <div className={`text-small ${styles.row}`}>
+          <Icon name="schedule" color="var(--color-accent)" />
+          {commuteMinutes !== null
+            ? `${commuteMinutes} phút đến ${destinationName}`
+            : "Chưa đặt điểm đến"}
+        </div>
+        <div className={`text-small muted ${styles.row}`}>
+          <Icon name="info" color="var(--color-text-muted)" />
+          <span className={styles.pros}>{room.pros}</span>
+        </div>
+        <div className={styles.footer}>
+          <label className={styles.compare}>
+            <input type="checkbox" checked={compared} onChange={onToggleCompare} />
+            So sánh
+            <span className="sr-only"> phòng {room.name}</span>
+          </label>
+          <LinkButton
+            to={ROUTES.room(room.id)}
+            variant="tertiary"
+            iconRight="arrow_forward"
+            className={styles.detail}
+          >
+            Xem chi tiết
+            <span className="sr-only"> {room.name}</span>
+          </LinkButton>
+        </div>
+      </div>
+    </article>
+  );
+}

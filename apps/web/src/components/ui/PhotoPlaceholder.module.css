@@ -1,0 +1,15 @@
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  color: var(--color-text-disabled);
+  background-color: var(--color-surface-tint);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 14px,
+    rgba(217, 194, 143, 0.18) 14px 15px
+  );
+}

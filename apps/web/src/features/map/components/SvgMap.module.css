@@ -1,0 +1,27 @@
+.box {
+  position: absolute;
+  inset: 0;
+}
+
+.interactive {
+  touch-action: none;
+  cursor: grab;
+}
+
+.static {
+  cursor: pointer;
+}
+
+.svg {
+  display: block;
+}
+
+.marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.marker:focus-visible circle {
+  stroke: #8f6200;
+  stroke-width: 3;
+}
