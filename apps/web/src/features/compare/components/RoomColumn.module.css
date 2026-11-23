@@ -1,0 +1,156 @@
+.card {
+  display: grid;
+  grid-row: span var(--rows);
+  grid-template-rows: subgrid;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.card > section {
+  min-width: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.card > section:first-child {
+  padding: 0;
+  border-top: 0;
+}
+
+.card h3 {
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+  font: var(--type-small);
+  font-weight: 600;
+}
+
+.photo {
+  position: relative;
+}
+
+.photoFill {
+  aspect-ratio: 4 / 3;
+}
+
+.remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+  font: var(--type-caption);
+  white-space: nowrap;
+}
+
+.scoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bold {
+  font-weight: 600;
+}
+
+.name {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.name:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.price {
+  color: var(--text-price);
+  font: var(--type-price);
+}
+
+.highlight {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.proCon {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: var(--type-small);
+}
+
+.proCon + .proCon {
+  margin-top: 6px;
+}
+
+.pretty {
+  text-wrap: pretty;
+}
+
+.amenities {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amenities li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--type-small);
+}
+
+.missing {
+  color: var(--color-text-muted);
+}
+
+.fees {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: var(--type-small);
+}
+
+.fees > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.center {
+  text-align: center;
+}

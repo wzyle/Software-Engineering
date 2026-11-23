@@ -1,0 +1,54 @@
+.count {
+  margin-bottom: 8px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--color-surface-tint);
+}
+
+.pick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.price {
+  color: var(--text-price);
+  white-space: nowrap;
+}
+
+.limit {
+  margin-top: 8px;
+}

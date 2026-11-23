@@ -1,0 +1,83 @@
+.page {
+  padding-top: 4px;
+  padding-bottom: 40px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 40px;
+  color: var(--color-on-accent-soft);
+  font: var(--type-small);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.h1 {
+  font: var(--type-h1);
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.modeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(240px, 1fr));
+  grid-template-rows: repeat(var(--rows), auto);
+  column-gap: 16px;
+  row-gap: 0;
+  min-width: min-content;
+}
+
+.prompt {
+  margin-top: 24px;
+}
+
+.skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 719px) {
+  .scroll {
+    max-height: calc(100vh - 150px);
+    overflow: auto;
+  }
+}

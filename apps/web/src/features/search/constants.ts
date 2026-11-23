@@ -1,4 +1,4 @@
-import type { Amenity, District } from "@/types/room";
+import type { District } from "@/types/room";
 import type { SearchFilters, SortKey } from "@/types/search";
 
 export const DISTRICTS: readonly District[] = [
@@ -11,15 +11,7 @@ export const DISTRICTS: readonly District[] = [
   "Gò Vấp",
 ];
 
-export const AMENITIES: readonly Amenity[] = [
-  "Máy lạnh",
-  "Gác lửng",
-  "WC riêng",
-  "Bếp riêng",
-  "Máy giặt",
-  "Giờ giấc tự do",
-  "Chỗ để xe",
-];
+export { AMENITIES } from "@/data/amenities";
 
 export const PRICE_OPTIONS = [
   { value: 3, label: "Dưới 3 triệu" },
