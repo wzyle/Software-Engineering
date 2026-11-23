@@ -1,0 +1,13 @@
+.section {
+  margin-top: 32px;
+}
+
+.sub {
+  margin: 4px 0 16px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

@@ -68,3 +68,19 @@
   border-color: transparent;
   cursor: not-allowed;
 }
+
+.asLink {
+  text-decoration: none;
+}
+
+.asLink.primary:hover {
+  color: var(--color-on-primary);
+}
+
+.asLink.secondary:hover {
+  color: var(--color-text);
+}
+
+.asLink.tertiary:hover {
+  color: var(--color-accent);
+}

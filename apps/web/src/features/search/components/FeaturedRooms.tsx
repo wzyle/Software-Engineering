@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import { RoomCardSkeleton } from "@/components/rooms/RoomCardSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Icon } from "@/components/ui/Icon";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { useRooms } from "@/hooks/useRooms";
 import { useScoring } from "@/hooks/useScoring";
 import { estimateCommute } from "@/lib/commute";
@@ -39,10 +38,9 @@ export function FeaturedRooms() {
           <h2 className="text-h2">Phòng nổi bật</h2>
           <p className="text-small muted">Điểm phù hợp tính theo giá, vị trí và tiện nghi.</p>
         </div>
-        <Link to={ROUTES.search} className={styles.all}>
+        <LinkButton to={ROUTES.search} variant="tertiary" iconRight="arrow_forward">
           Xem tất cả
-          <Icon name="arrow_forward" />
-        </Link>
+        </LinkButton>
       </div>
       {resource.status === "error" ? (
         <EmptyState

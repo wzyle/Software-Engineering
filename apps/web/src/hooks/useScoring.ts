@@ -46,5 +46,8 @@ export function useScoring(allRooms: readonly Room[]): Scoring {
     [destination, prefs, allRooms],
   );
 
-  return { destinationName, destination, prefs, fresh, evaluate, nearGroup, tradeoff };
+  return useMemo(
+    () => ({ destinationName, destination, prefs, fresh, evaluate, nearGroup, tradeoff }),
+    [destinationName, destination, prefs, fresh, evaluate, nearGroup, tradeoff],
+  );
 }

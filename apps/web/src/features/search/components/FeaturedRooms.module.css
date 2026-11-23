@@ -18,23 +18,6 @@
   gap: 4px;
 }
 
-.all {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--control-height);
-  padding: 0 12px;
-  border-radius: var(--radius-button);
-  color: var(--color-accent);
-  font: var(--type-button);
-  text-decoration: none;
-}
-
-.all:hover {
-  background: var(--color-surface-tint);
-  color: var(--color-accent);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
