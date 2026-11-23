@@ -1,0 +1,117 @@
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--type-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.room:hover {
+  background: var(--color-surface-tint);
+}
+
+.room[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.routeInfo {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  cursor: default;
+}
+
+.roomHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.roomText {
+  flex: 1;
+  min-width: 0;
+}
+
+.roomName {
+  font-weight: 600;
+}
+
+.strong {
+  color: var(--color-text);
+}
+
+.num {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  font: 700 12px/24px var(--font-sans);
+  text-align: center;
+}
+
+.room[aria-pressed="true"] .num {
+  background: var(--color-accent);
+}
+
+.price {
+  color: var(--text-price);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.routeButton {
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.dot {
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: var(--radius-pill);
+  background: #261a06;
+  box-shadow: 0 0 0 1px #d9c28f;
+}
+
+.dotSelected {
+  background: #8f6200;
+}
+
+.nearby {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nearby li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nearby li span {
+  flex: 1;
+}
+
+.plain {
+  cursor: default;
+}
+
+.roomCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
