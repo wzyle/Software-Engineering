@@ -1,0 +1,65 @@
+import { createPersistentStore } from "@/lib/createStore";
+import { CRITERIA, DEFAULT_PREFERENCES, IMPORTANCE_LEVELS } from "@/lib/scoring";
+import type { AppliedPreferences, ImportanceLevel, Preferences } from "@/types/preferences";
+
+export const MAX_COMPARE_ROOMS = 4;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isImportance(value: unknown): value is ImportanceLevel {
+  return IMPORTANCE_LEVELS.some((level) => level === value);
+}
+
+function parsePreferences(raw: unknown): Preferences | null {
+  if (!isRecord(raw)) return null;
+  const budget = typeof raw.budget === "number" && raw.budget > 0 ? raw.budget : null;
+  const importance = { ...DEFAULT_PREFERENCES.importance };
+  if (isRecord(raw.importance)) {
+    for (const { key } of CRITERIA) {
+      const level = raw.importance[key];
+      if (isImportance(level)) importance[key] = level;
+    }
+  }
+  return { budget, importance };
+}
+
+/** Destination the user commutes to (localStorage, shared across pages and tabs). */
+export const destinationStore = createPersistentStore<string | null>({
+  storage: () => localStorage,
+  key: "homie-dest",
+  initial: null,
+  parse: (raw) => (typeof raw === "string" && raw ? raw : null),
+});
+
+/** Room ids selected for comparison (localStorage). */
+export const compareStore = createPersistentStore<readonly number[]>({
+  storage: () => localStorage,
+  key: "homie-cmp-ids",
+  initial: [],
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? raw.filter((id): id is number => typeof id === "number").slice(0, MAX_COMPARE_ROOMS)
+      : null,
+});
+
+/** Priority criteria being edited (sessionStorage). */
+export const preferencesStore = createPersistentStore<Preferences>({
+  storage: () => sessionStorage,
+  key: "homie-prefs",
+  initial: DEFAULT_PREFERENCES,
+  parse: parsePreferences,
+});
+
+/** Snapshot of the criteria the last analysis ran with (sessionStorage). */
+export const appliedStore = createPersistentStore<AppliedPreferences | null>({
+  storage: () => sessionStorage,
+  key: "homie-applied",
+  initial: null,
+  parse: (raw) => {
+    const prefs = parsePreferences(raw);
+    if (!prefs || !isRecord(raw)) return null;
+    return { ...prefs, destination: typeof raw.destination === "string" ? raw.destination : null };
+  },
+});
