@@ -2,7 +2,7 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Ứng dụng web hiện là bản chuyển giao diện Homie (trang chủ, kết quả tìm kiếm, chi tiết phòng, so sánh), chạy trên dữ liệu giả lập đặt sau các interface service. Tích hợp MongoDB Atlas và hai luồng demo PA4 sẽ được triển khai ở bước sau.
+Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Ứng dụng web hiện là bản chuyển giao diện Homie (trang chủ, kết quả tìm kiếm, chi tiết phòng, so sánh), chạy trên dữ liệu giả lập đặt sau các interface service. API đã có tìm kiếm, đặt điểm đến, chi tiết phòng và so sánh (xem [apps/api/README.md](apps/api/README.md)); nối web với API sẽ làm ở bước sau.
 
 ## Cấu trúc thư mục
 
@@ -35,11 +35,34 @@ Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khu
 │   │       ├── hooks/             # Hook React và store dùng chung
 │   │       ├── types/             # Kiểu TypeScript dùng chung
 │   │       └── styles/            # Design token và CSS toàn cục
-│   └── api/                       # Backend Express
+│   └── api/                       # Backend Express (xem apps/api/README.md)
 │       ├── src/
-│       │   └── server.ts          # GET /health
+│       │   ├── app.ts             # createApp(): ứng dụng Express, không listen
+│       │   ├── server.ts          # Khởi động, tắt an toàn
+│       │   ├── container.ts       # Điểm lắp ráp dependency
+│       │   ├── config/            # Biến môi trường đã kiểm tra
+│       │   ├── common/            # Lỗi, kiểm tra dữ liệu, logger, hàm hỗ trợ
+│       │   ├── domain/            # Kiểu Room, Search, Commute, Evaluation
+│       │   ├── modules/           # Các module tính năng
+│       │   │   ├── searches/      # Endpoint tìm kiếm
+│       │   │   ├── places/        # Gợi ý địa điểm
+│       │   │   ├── rooms/         # Chi tiết phòng và so sánh
+│       │   │   ├── scoring/       # Logic chấm điểm thuần
+│       │   │   ├── commute/       # Ước tính và dịch vụ di chuyển
+│       │   │   └── nlp/           # Phân tích câu truy vấn (luật, Gemini)
+│       │   ├── infrastructure/    # Hệ thống bên ngoài
+│       │   │   ├── repositories/  # Repository bộ nhớ và MongoDB
+│       │   │   ├── clients/       # Gemini, định tuyến, geocoding
+│       │   │   └── db/            # Schema mongoose, index, seed
+│       │   ├── data/seed/         # Phòng mẫu, địa điểm, ga metro
+│       │   └── test-utils/        # Hàm hỗ trợ test end-to-end
+│       ├── .env.example           # Mẫu biến môi trường
+│       ├── README.md              # Cách chạy, endpoint, quyết định thiết kế
+│       ├── eslint.config.js
+│       ├── vitest.config.ts
 │       ├── package.json
-│       └── tsconfig.json
+│       ├── tsconfig.json
+│       └── tsconfig.build.json    # Cấu hình build không gồm test
 ├── .gitattributes                 # Ép dùng xuống dòng LF
 ├── .gitignore
 ├── .prettierrc.json               # Cấu hình Prettier
@@ -82,6 +105,7 @@ Chạy từ thư mục gốc.
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
+npm.cmd test
 npm.cmd run build
 ```
 

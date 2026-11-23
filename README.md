@@ -2,7 +2,7 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app is a UI-only port of the Homie design (home, search results, room details, compare) running on mock data behind service interfaces. MongoDB Atlas integration and the two PA4 demo flows are planned for a later step.
+Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app is a UI-only port of the Homie design (home, search results, room details, compare) running on mock data behind service interfaces. The API implements search, destination, room details and compare (see [apps/api/README.md](apps/api/README.md)); connecting the web app to it is planned for a later step.
 
 ## Repository structure
 
@@ -35,11 +35,34 @@ Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 we
 │   │       ├── hooks/             # Shared React hooks and stores
 │   │       ├── types/             # Shared TypeScript types
 │   │       └── styles/            # Design tokens and global CSS
-│   └── api/                       # Express backend
+│   └── api/                       # Express backend (see apps/api/README.md)
 │       ├── src/
-│       │   └── server.ts          # GET /health
+│       │   ├── app.ts             # createApp(): Express app without listen
+│       │   ├── server.ts          # Bootstrap, graceful shutdown
+│       │   ├── container.ts       # Composition root (dependency wiring)
+│       │   ├── config/            # Validated environment
+│       │   ├── common/            # Errors, validation, logger, helpers
+│       │   ├── domain/            # Room, Search, Commute, Evaluation types
+│       │   ├── modules/           # Feature modules
+│       │   │   ├── searches/      # Search endpoints
+│       │   │   ├── places/        # Place suggestions
+│       │   │   ├── rooms/         # Room details and compare
+│       │   │   ├── scoring/       # Pure scoring logic
+│       │   │   ├── commute/       # Commute estimator and service
+│       │   │   └── nlp/           # Query parsers (rules, Gemini)
+│       │   ├── infrastructure/    # External systems
+│       │   │   ├── repositories/  # Memory and MongoDB repositories
+│       │   │   ├── clients/       # Gemini, routing, geocoding
+│       │   │   └── db/            # Mongoose schemas, indexes, seeding
+│       │   ├── data/seed/         # Sample rooms, places, metro stations
+│       │   └── test-utils/        # Helpers for end-to-end tests
+│       ├── .env.example           # Environment variable template
+│       ├── README.md              # Run, endpoints, decisions
+│       ├── eslint.config.js
+│       ├── vitest.config.ts
 │       ├── package.json
-│       └── tsconfig.json
+│       ├── tsconfig.json
+│       └── tsconfig.build.json    # Build config without tests
 ├── .gitattributes                 # Forces LF line endings
 ├── .gitignore
 ├── .prettierrc.json               # Prettier settings
@@ -82,6 +105,7 @@ Run from the repository root.
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
+npm.cmd test
 npm.cmd run build
 ```
 
