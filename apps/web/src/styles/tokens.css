@@ -1,0 +1,121 @@
+/*
+ * Homie design tokens. Values follow DESIGN.md and the Claude Design export.
+ * Sizes use the "compact" density (compact.css in the export), which every
+ * exported page loads on top of the base tokens: 40px controls, 14px body.
+ */
+:root {
+  /* Base palette */
+  --honey-50: #fefbf0;
+  --honey-100: #fff8e0;
+  --honey-150: #fff4c4;
+  --honey-300: #ffd02f;
+  --honey-400: #fcb900;
+  --honey-700: #8f6200;
+  --honey-800: #746019;
+  --sand-200: #eddcb8;
+  --sand-300: #d9c28f;
+  --brown-300: #a8977a;
+  --brown-600: #6b593d;
+  --brown-900: #261a06;
+  --white: #ffffff;
+  --green-700: #2e7d32;
+  --green-50: #e6f4e7;
+  --rose-700: #be123c;
+  --rose-50: #fde8ec;
+  --blue-700: #1d5fa8;
+  --blue-50: #e3eef9;
+
+  /* Surfaces */
+  --color-bg: var(--honey-50);
+  --color-surface: var(--white);
+  --color-surface-tint: var(--honey-100);
+  --color-border: var(--sand-200);
+  --color-border-strong: var(--sand-300);
+
+  /* Brand */
+  --color-primary: var(--honey-300);
+  --color-primary-hover: var(--honey-400);
+  --color-on-primary: var(--brown-900);
+  --color-accent: var(--honey-700);
+  --color-accent-soft: var(--honey-150);
+  --color-on-accent-soft: var(--honey-800);
+
+  /* Text */
+  --color-text: var(--brown-900);
+  --color-text-muted: var(--brown-600);
+  --color-text-disabled: var(--brown-300);
+  --color-text-inverse: var(--honey-50);
+
+  /* Status */
+  --color-success: var(--green-700);
+  --color-success-soft: var(--green-50);
+  --color-danger: var(--rose-700);
+  --color-danger-soft: var(--rose-50);
+  --color-info: var(--blue-700);
+  --color-info-soft: var(--blue-50);
+
+  /* Overlays */
+  --color-overlay: rgba(38, 26, 6, 0.45);
+  --color-toast: var(--brown-900);
+
+  /* Semantic aliases */
+  --surface-band: var(--color-surface-tint);
+  --surface-skeleton: var(--color-surface-tint);
+  --text-price: var(--color-accent);
+  --focus-ring-color: var(--color-accent);
+
+  /* Typography */
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-icon: "Material Symbols Outlined";
+  --type-display: 700 28px/36px var(--font-sans);
+  --type-h1: 700 24px/32px var(--font-sans);
+  --type-h2: 600 18px/26px var(--font-sans);
+  --type-h3: 600 16px/24px var(--font-sans);
+  --type-body: 400 14px/22px var(--font-sans);
+  --type-small: 400 13px/18px var(--font-sans);
+  --type-caption: 500 12px/16px var(--font-sans);
+  --type-price: 700 18px/26px var(--font-sans);
+  --type-button: 600 14px/22px var(--font-sans);
+  --measure-paragraph: 70ch;
+
+  /* Spacing, layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --page-max-width: 1200px;
+  --page-gutter: 20px;
+  --page-gutter-mobile: 16px;
+  --header-height: 56px;
+
+  /* Radius */
+  --radius-input: 12px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-dialog: 20px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 3px rgba(158, 108, 0, 0.1);
+  --shadow-raised: 0 8px 24px rgba(158, 108, 0, 0.14);
+  --shadow-dialog: 0 16px 48px rgba(38, 26, 6, 0.2);
+
+  /* Controls */
+  --control-height: 40px;
+  --chip-height: 32px;
+  --touch-min: 40px;
+  --icon-sm: 20px;
+  --icon-md: 20px;
+
+  /* Focus, motion */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --toast-duration: 4000ms;
+}

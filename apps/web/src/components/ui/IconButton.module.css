@@ -1,0 +1,29 @@
+.button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.button:hover {
+  background: var(--color-surface-tint);
+}
+
+.surface {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.surface:hover {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+}

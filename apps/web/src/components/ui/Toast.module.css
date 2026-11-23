@@ -1,0 +1,20 @@
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-button);
+  background: var(--color-toast);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-dialog);
+  font: var(--type-small);
+  font-weight: 500;
+  animation: homie-toast-in var(--duration-base) var(--easing-standard);
+}

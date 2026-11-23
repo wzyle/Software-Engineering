@@ -1,0 +1,18 @@
+.skeleton {
+  background: var(--surface-skeleton);
+  animation: homie-shimmer 1.4s ease-in-out infinite;
+}
+
+.line {
+  border-radius: 6px;
+}
+
+.block {
+  border-radius: var(--radius-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
