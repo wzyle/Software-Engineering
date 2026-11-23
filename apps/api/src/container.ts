@@ -7,6 +7,9 @@ import type { AppConfig } from "./config/env.js";
 import { DefaultCommuteService } from "./modules/commute/commute.service.js";
 import { GeminiQueryParser } from "./modules/nlp/gemini-parser.js";
 import { RuleBasedQueryParser } from "./modules/nlp/rule-based-parser.js";
+import { PlaceController } from "./modules/places/place.controller.js";
+import { createPlaceRouter } from "./modules/places/place.routes.js";
+import { PlaceService } from "./modules/places/place.service.js";
 import { RoomScorer } from "./modules/scoring/room-scorer.js";
 import { SearchController } from "./modules/searches/search.controller.js";
 import { createSearchRouter } from "./modules/searches/search.routes.js";
@@ -49,7 +52,10 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
     now,
   });
 
+  const placeService = new PlaceService(clients.staticGeocoding, clients.remoteGeocoding, logger);
+
   const apiRouter = Router();
+  apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   return { apiRouter };
 }
