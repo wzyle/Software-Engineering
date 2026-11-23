@@ -12,6 +12,9 @@ import type { CreateSearchInput } from "./search.schemas.js";
 
 const MAX_NEAR_MATCHES = 3;
 
+/** Last tie-break so the order does not depend on how a repository returns rooms. */
+const compareIds = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+
 export interface SearchServiceDeps {
   rooms: RoomRepository;
   searches: SearchRepository;
@@ -78,7 +81,12 @@ export class SearchService {
     const inBudget = (s: ScoredRoom) => s.room.price <= search.budget;
     const results = matching
       .filter(inBudget)
-      .sort((a, b) => b.evaluation.total - a.evaluation.total || a.room.price - b.room.price);
+      .sort(
+        (a, b) =>
+          b.evaluation.total - a.evaluation.total ||
+          a.room.price - b.room.price ||
+          compareIds(a.room.id, b.room.id),
+      );
 
     const nearMatches = this.findNearMatches(search, scored, matching);
     return {
@@ -108,7 +116,7 @@ export class SearchService {
         });
         return near ? [{ ...scoredRoom, ...near }] : [];
       })
-      .sort((a, b) => b.closerByMinutes - a.closerByMinutes)
+      .sort((a, b) => b.closerByMinutes - a.closerByMinutes || compareIds(a.room.id, b.room.id))
       .slice(0, MAX_NEAR_MATCHES);
   }
 }
