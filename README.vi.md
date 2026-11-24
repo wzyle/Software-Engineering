@@ -56,6 +56,7 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 │       │   │   ├── repositories/  # Repository bộ nhớ và MongoDB
 │       │   │   ├── clients/       # Gemini, định tuyến, geocoding
 │       │   │   └── db/            # Schema mongoose, index, seed
+│       │   ├── scripts/           # Lệnh seed dữ liệu
 │       │   ├── data/seed/         # Phòng mẫu, địa điểm, ga metro
 │       │   └── test-utils/        # Hàm hỗ trợ test end-to-end
 │       ├── .env.example           # Mẫu biến môi trường

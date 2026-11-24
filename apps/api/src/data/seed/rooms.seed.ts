@@ -1,4 +1,4 @@
-import type { Room } from "../../domain/room.js";
+import type { Room, RoomStatus } from "../../domain/room.js";
 
 interface RoomSeed {
   id: string;
@@ -19,6 +19,8 @@ interface RoomSeed {
   environment: [quiet: number, traffic: number];
   host: string;
   phone: string;
+  /** Defaults to AVAILABLE */
+  status?: RoomStatus;
 }
 
 const SEEDS: RoomSeed[] = [
@@ -250,16 +252,61 @@ const SEEDS: RoomSeed[] = [
     host: "Chị Thảo",
     phone: "0945 618 902",
   },
+  {
+    id: "13",
+    title: "Phòng đã cho thuê Lê Hồng Phong",
+    address: "45 Lê Hồng Phong, P.2, Quận 5",
+    district: "Quận 5",
+    lat: 10.7615,
+    lng: 106.6745,
+    price: 3100000,
+    area: 20,
+    dimensions: "4 × 5 m",
+    amenities: ["Máy lạnh", "WC riêng"],
+    fees: [3500, 100000, 100000, 0],
+    depositMonths: 1,
+    environment: [5, 6],
+    pros: "Gần chợ, có máy lạnh.",
+    cons: "Đã có người thuê.",
+    host: "Cô Nga",
+    phone: "0901 234 567",
+    status: "RENTED",
+  },
+  {
+    id: "14",
+    title: "Phòng đã gỡ tin Nguyễn Tri Phương",
+    address: "12 Nguyễn Tri Phương, P.4, Quận 10",
+    district: "Quận 10",
+    lat: 10.7675,
+    lng: 106.6685,
+    price: 3000000,
+    area: 18,
+    dimensions: "3,6 × 5 m",
+    amenities: ["Máy lạnh"],
+    fees: [3800, 100000, 0, 50000],
+    depositMonths: 1,
+    environment: [4, 7],
+    pros: "Giá thấp.",
+    cons: "Chủ nhà đã gỡ tin.",
+    host: "Chú Bảy",
+    phone: "0902 345 678",
+    status: "REMOVED",
+  },
 ];
 
 const CREATED_AT = new Date("2026-11-01T08:00:00.000Z");
 const UPDATED_AT = new Date("2026-11-12T09:30:00.000Z");
 
+/** Fixed ObjectId of the n-th sample room, so every environment seeds the same records. */
+export function seedRoomId(n: number): string {
+  return `65f0c0de${"0".repeat(13)}${n.toString(16).padStart(3, "0")}`;
+}
+
 function toRoom(seed: RoomSeed): Room {
   const [electricity, water, internet, parking] = seed.fees;
   const [quiet, traffic] = seed.environment;
   return {
-    id: seed.id,
+    id: seedRoomId(Number(seed.id)),
     title: seed.title,
     address: seed.address,
     district: seed.district,
@@ -282,7 +329,7 @@ function toRoom(seed: RoomSeed): Room {
       url: `https://example.com/tin-dang/phong-${seed.id}`,
     },
     images: [],
-    status: "AVAILABLE",
+    status: seed.status ?? "AVAILABLE",
     // Deterministic placeholder in 70..95 until real moderation data exists.
     trustScore: 70 + ((Number(seed.id) * 7) % 26),
     createdAt: CREATED_AT,
@@ -290,7 +337,10 @@ function toRoom(seed: RoomSeed): Room {
   };
 }
 
-/** The 12 sample rooms of the UI prototype, as fresh objects on every call. */
+/**
+ * The 12 sample rooms of the UI prototype plus one RENTED and one REMOVED room (to try the 410 and
+ * 404 answers), as fresh objects on every call.
+ */
 export function createSeedRooms(): Room[] {
   return SEEDS.map(toRoom);
 }

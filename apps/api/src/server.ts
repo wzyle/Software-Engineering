@@ -20,7 +20,7 @@ async function createDataLayer(
     const { connectMongo } = await import("./infrastructure/db/connection.js");
     const { createMongoRepositories } =
       await import("./infrastructure/repositories/mongo/index.js");
-    const mongo = await connectMongo(config.mongoUri, logger);
+    const mongo = await connectMongo(config.mongoUri, config.mongoDbName, logger);
     logger.info("connected to MongoDB");
     return { repositories: createMongoRepositories(mongo.models), close: mongo.close };
   }

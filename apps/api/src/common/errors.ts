@@ -1,5 +1,10 @@
 export type ErrorCode =
-  "VALIDATION_ERROR" | "NOT_FOUND" | "UNPROCESSABLE_ENTITY" | "INTERNAL_ERROR";
+  | "VALIDATION_ERROR"
+  | "NOT_FOUND"
+  | "ROOM_RENTED"
+  | "UNPROCESSABLE_ENTITY"
+  | "QUERY_NOT_UNDERSTOOD"
+  | "INTERNAL_ERROR";
 
 /** An error the API deliberately returns to the client with a contract error body. */
 export class AppError extends Error {
@@ -21,8 +26,18 @@ export class AppError extends Error {
     return new AppError(404, "NOT_FOUND", message);
   }
 
+  /** 410: the room exists but is rented. */
+  static roomRented(message: string): AppError {
+    return new AppError(410, "ROOM_RENTED", message);
+  }
+
   static unprocessable(message: string): AppError {
     return new AppError(422, "UNPROCESSABLE_ENTITY", message);
+  }
+
+  /** 422: the search has no budget, no filter and nothing usable in its text. */
+  static queryNotUnderstood(message: string): AppError {
+    return new AppError(422, "QUERY_NOT_UNDERSTOOD", message);
   }
 }
 

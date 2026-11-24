@@ -6,15 +6,23 @@ export interface LatLng {
   lng: number;
 }
 
+/** For every fee: 0 means free, null means unknown. Null must never be turned into 0. */
 export interface RoomFees {
   /** đ per kWh */
-  electricity: number;
+  electricity: number | null;
   /** đ per person per month */
-  water: number;
-  /** đ per month, 0 = free */
-  internet: number;
-  /** đ per month, 0 = free */
-  parking: number;
+  water: number | null;
+  /** đ per room per month */
+  internet: number | null;
+  /** đ per month */
+  parking: number | null;
+}
+
+export interface RoomImage {
+  url: string;
+  order: number;
+  /** Cloudinary asset id */
+  publicId?: string;
 }
 
 export interface Room {
@@ -40,7 +48,7 @@ export interface Room {
   trafficScore: number;
   host: { name: string; phone: string; zalo: string };
   source: { name: string; url: string };
-  images: Array<{ url: string; order: number }>;
+  images: RoomImage[];
   status: RoomStatus;
   trustScore: number;
   createdAt: Date;

@@ -1,212 +1,105 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import {
-  BACH_KHOA,
-  BITEXCO,
-  IMPORTANCE_MEDIUM,
-  KINH_TE,
-  createTestApp,
-} from "../../test-utils/test-app.js";
-
-const DEFAULT_QUERY = "Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh";
-
-function body(overrides: Record<string, unknown> = {}) {
-  return {
-    query: DEFAULT_QUERY,
-    budget: 4_000_000,
-    importance: IMPORTANCE_MEDIUM,
-    destinations: [BACH_KHOA],
-    ...overrides,
-  };
-}
+  DEST_A,
+  DEST_B,
+  FIXTURE,
+  createFixtureRooms,
+  fixtureId,
+  makeRoom,
+} from "../../test-utils/fixtures.js";
+import { createTestApp, type TestApp } from "../../test-utils/test-app.js";
 
 const ids = (items: Array<{ room: { id: string } }>) => items.map((item) => item.room.id);
+const fx = fixtureId;
 
-describe("POST /api/v1/searches", () => {
-  it("creates a search and returns parsed query, destinations, ranked results and commutes", async () => {
-    const { app } = createTestApp();
-    const response = await request(app).post("/api/v1/searches").send(body());
+async function fixtureApp(): Promise<TestApp> {
+  return createTestApp({ rooms: createFixtureRooms() });
+}
 
+function search(app: TestApp["app"], body: unknown) {
+  return request(app)
+    .post("/api/v1/searches")
+    .send(body as object);
+}
+
+describe("POST /api/v1/searches: request rules", () => {
+  it("accepts a search with only a budget", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { budget: 4_000_000 });
     expect(response.status).toBe(201);
-    expect(response.body.searchId).toBe("search-1");
+    expect(response.body.parsed).toEqual({
+      budget: null,
+      district: [],
+      amenities: [],
+      roomType: null,
+    });
+  });
+
+  it("accepts a search with only filters", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { filters: { amenities: ["Máy lạnh"] } });
+    expect(response.status).toBe(201);
+    expect(ids(response.body.results)).toContain(fx(FIXTURE.NEAR)); // no budget, so no price limit
+    expect(ids(response.body.results)).not.toContain(fx(FIXTURE.NO_AC));
+  });
+
+  it("accepts a search with only a query", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { query: "phòng dưới 4 triệu có máy lạnh" });
+    expect(response.status).toBe(201);
     expect(response.body.parsed).toEqual({
       budget: 4_000_000,
       district: [],
       amenities: ["Máy lạnh"],
       roomType: null,
     });
-    expect(response.body.destinations).toEqual([BACH_KHOA]);
-
-    // available rooms within budget that have air conditioning (room 12 has none, 7/8/10/11 cost more)
-    expect([...ids(response.body.results)].sort()).toEqual(["1", "2", "3", "4", "5", "6", "9"]);
-    const totals = response.body.results.map(
-      (r: { evaluation: { total: number } }) => r.evaluation.total,
-    );
-    expect(totals).toEqual([...totals].sort((a, b) => b - a));
-
-    const first = response.body.results[0];
-    expect(first.commutes).toHaveLength(1);
-    expect(first.commutes[0]).toMatchObject({
-      destinationName: "ĐH Bách Khoa",
-      motorbike: { source: "estimate" },
-      bus: { source: "estimate" },
-    });
-    expect(first.evaluation.criteria.map((c: { key: string }) => c.key)).toEqual([
-      "budget",
-      "commute",
-      "quiet",
-      "traffic",
+    expect(ids(response.body.results)).toEqual([
+      fx(FIXTURE.AC_FASTEST),
+      fx(FIXTURE.AC_2),
+      fx(FIXTURE.AC_3),
+      fx(FIXTURE.AC_SLOWEST),
     ]);
-    expect(first.room).toEqual(
-      expect.objectContaining({
-        id: expect.any(String),
-        title: expect.any(String),
-        status: "AVAILABLE",
-        images: [],
-      }),
-    );
   });
 
-  it("does not leak internal fields", async () => {
-    const { app } = createTestApp();
-    const { body: result } = await request(app).post("/api/v1/searches").send(body());
-    const room = result.results[0].room;
-    for (const hidden of ["_id", "__v", "noiseScore", "trafficScore", "location", "fees", "host"]) {
-      expect(room).not.toHaveProperty(hidden);
-    }
-  });
-
-  it("puts rooms slightly over budget but much closer into nearMatches", async () => {
-    const { app } = createTestApp();
-    const { body: result } = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [KINH_TE] }));
-
-    expect(result.nearMatches.map((n: { room: { id: string } }) => n.room.id)).toEqual(["10", "7"]);
-    expect(result.nearMatches[0]).toMatchObject({ overBudget: 500_000, closerByMinutes: 13 });
-    expect(result.nearMatches[1]).toMatchObject({ overBudget: 400_000, closerByMinutes: 10 });
-    expect(result.nearMatches[0].evaluation.total).toBe(50);
-    expect(result.nearMatches[0].commutes[0].destinationName).toBe(KINH_TE.name);
-    expect(ids(result.results)).not.toContain("10");
-  });
-
-  it("scores like the prototype (room 4 to ĐH Kinh tế is 85, room 10 is 50)", async () => {
-    const { app } = createTestApp();
-    const { body: result } = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [KINH_TE] }));
-    const room4 = result.results.find((r: { room: { id: string } }) => r.room.id === "4");
-    expect(room4.evaluation).toMatchObject({ total: 85, label: "Rất phù hợp", criteriaMet: 3 });
-    expect(room4.evaluation.criteria[0].reason).toBe(
-      "Giá 2.900.000đ, thấp hơn ngân sách 1.100.000đ",
-    );
-  });
-
-  it("works without destinations: no commutes, no commute criterion, no near matches", async () => {
-    const { app } = createTestApp();
-    const { body: result } = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [] }));
-    expect(result.destinations).toEqual([]);
-    expect(result.nearMatches).toEqual([]);
-    for (const item of result.results) {
-      expect(item.commutes).toEqual([]);
-      expect(item.evaluation.criteria.map((c: { key: string }) => c.key)).toEqual([
-        "budget",
-        "quiet",
-        "traffic",
-      ]);
-    }
-  });
-
-  it("treats a missing destinations field like an empty list", async () => {
-    const { app } = createTestApp();
-    const payload = body();
-    delete (payload as { destinations?: unknown }).destinations;
-    const response = await request(app).post("/api/v1/searches").send(payload);
-    expect(response.status).toBe(201);
-    expect(response.body.destinations).toEqual([]);
-  });
-
-  it("supports up to 3 destinations and averages minutes weighted by priority", async () => {
-    const { app } = createTestApp();
-    const response = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [BACH_KHOA, KINH_TE, BITEXCO] }));
-    expect(response.status).toBe(201);
-    const first = response.body.results[0];
-    expect(first.commutes.map((c: { destinationName: string }) => c.destinationName)).toEqual([
-      BACH_KHOA.name,
-      KINH_TE.name,
-      BITEXCO.name,
-    ]);
-    expect(first.evaluation.criteria[1].reason).toMatch(
-      /^\d+ phút xe máy trung bình đến 3 điểm đến$/,
-    );
-  });
-
-  it("applies district and amenity filters from the query", async () => {
-    const { app } = createTestApp();
-    const { body: result } = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ query: "phòng quận 10 có gác" }));
-    expect(result.parsed).toMatchObject({ district: ["Quận 10"], amenities: ["Gác lửng"] });
-    expect(ids(result.results)).toEqual(["1"]);
-  });
-
-  it("only returns AVAILABLE rooms", async () => {
-    const rooms = createSeedRooms().map((room) =>
-      room.id === "1"
-        ? { ...room, status: "REMOVED" as const }
-        : room.id === "2"
-          ? { ...room, status: "RENTED" as const }
-          : room,
-    );
-    const { app } = createTestApp({ rooms });
-    const { body: result } = await request(app).post("/api/v1/searches").send(body());
-    expect(ids(result.results)).not.toContain("1");
-    expect(ids(result.results)).not.toContain("2");
-    expect(result.results.length).toBe(5);
-  });
-
-  it("reflects importance in the evaluation", async () => {
-    const { app } = createTestApp();
-    const high = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ importance: { ...IMPORTANCE_MEDIUM, budget: "high", commute: "low" } }));
-    const criteria = high.body.results[0].evaluation.criteria;
-    expect(criteria[0].importance).toBe("high");
-    expect(criteria[1].importance).toBe("low");
-  });
-
-  describe("400 validation errors", () => {
-    const invalid: Array<[string, Record<string, unknown>]> = [
-      ["missing query", { query: undefined }],
-      ["blank query", { query: "   " }],
-      ["missing budget", { budget: undefined }],
-      ["negative budget", { budget: -1 }],
+  describe("400 VALIDATION_ERROR", () => {
+    it.each([
+      ["an empty body", {}],
+      ["null fields", { query: null, budget: null, filters: null }],
+      ["a blank query", { query: "   " }],
+      ["empty filters", { filters: {} }],
+      ["filters with empty lists", { filters: { districts: [], amenities: [] } }],
       ["budget as text", { budget: "4 triệu" }],
-      ["missing importance", { importance: undefined }],
-      ["unknown importance level", { importance: { ...IMPORTANCE_MEDIUM, quiet: "very high" } }],
-      ["incomplete importance", { importance: { budget: "low" } }],
-      ["destination without name", { destinations: [{ ...BACH_KHOA, name: undefined }] }],
-      ["destination without lat", { destinations: [{ ...BACH_KHOA, lat: undefined }] }],
-      ["destination without lng", { destinations: [{ ...BACH_KHOA, lng: undefined }] }],
-      ["destination priority out of range", { destinations: [{ ...BACH_KHOA, priority: 4 }] }],
-      ["destinations not a list", { destinations: "ĐH Bách Khoa" }],
-    ];
-
-    it.each(invalid)("rejects %s", async (_name, overrides) => {
-      const { app } = createTestApp();
-      const response = await request(app).post("/api/v1/searches").send(body(overrides));
+      ["a negative budget", { budget: -1 }],
+      ["unknown importance level", { budget: 1_000_000, importance: { quiet: "very high" } }],
+      ["analyze as text", { budget: 1_000_000, analyze: "yes" }],
+      ["filters as text", { budget: 1_000_000, filters: "Quận 10" }],
+      ["a negative minArea", { filters: { minArea: -5 } }],
+      [
+        "destination without name",
+        { budget: 1_000_000, destinations: [{ ...DEST_A, name: undefined }] },
+      ],
+      [
+        "destination without lat",
+        { budget: 1_000_000, destinations: [{ ...DEST_A, lat: undefined }] },
+      ],
+      [
+        "destination without lng",
+        { budget: 1_000_000, destinations: [{ ...DEST_A, lng: undefined }] },
+      ],
+      [
+        "destination priority out of range",
+        { budget: 1_000_000, destinations: [{ ...DEST_A, priority: 4 }] },
+      ],
+    ])("rejects %s", async (_name, body) => {
+      const { app } = await fixtureApp();
+      const response = await search(app, body);
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
-      expect(response.body.error.message).toEqual(expect.any(String));
     });
 
     it("rejects a body that is not JSON", async () => {
-      const { app } = createTestApp();
+      const { app } = await fixtureApp();
       const response = await request(app)
         .post("/api/v1/searches")
         .set("Content-Type", "application/json")
@@ -215,20 +108,32 @@ describe("POST /api/v1/searches", () => {
     });
   });
 
-  describe("422 unprocessable destinations", () => {
-    it("rejects more than 3 destinations", async () => {
-      const { app } = createTestApp();
-      const response = await request(app)
-        .post("/api/v1/searches")
-        .send(
-          body({ destinations: [BACH_KHOA, KINH_TE, BITEXCO, { ...BACH_KHOA, name: "Thêm" }] }),
-        );
+  describe("422 errors", () => {
+    it("QUERY_NOT_UNDERSTOOD when the text has no budget, filter or usable word", async () => {
+      const { app } = await fixtureApp();
+      for (const body of [{ query: "xin chào bạn" }, { query: "xin chào", filters: {} }]) {
+        const response = await search(app, body);
+        expect(response.status).toBe(422);
+        expect(response.body.error.code).toBe("QUERY_NOT_UNDERSTOOD");
+      }
+    });
+
+    it("is not triggered when explicit budget or filters rescue a useless text", async () => {
+      const { app } = await fixtureApp();
+      expect((await search(app, { query: "xin chào", budget: 4_000_000 })).status).toBe(201);
+      expect((await search(app, { query: "xin chào", filters: { minArea: 18 } })).status).toBe(201);
+    });
+
+    it("UNPROCESSABLE_ENTITY for more than 3 destinations", async () => {
+      const { app } = await fixtureApp();
+      const four = [DEST_A, DEST_B, { ...DEST_A, name: "C" }, { ...DEST_A, name: "D" }];
+      const response = await search(app, { budget: 4_000_000, destinations: four });
       expect(response.status).toBe(422);
       expect(response.body.error.code).toBe("UNPROCESSABLE_ENTITY");
     });
 
-    it("rejects a destination outside Ho Chi Minh City", async () => {
-      const { app } = createTestApp();
+    it("UNPROCESSABLE_ENTITY for a destination outside Ho Chi Minh City", async () => {
+      const { app } = await fixtureApp();
       const hanoi = {
         name: "Hồ Gươm",
         address: "Hà Nội",
@@ -236,147 +141,188 @@ describe("POST /api/v1/searches", () => {
         lng: 105.8542,
         priority: 1,
       };
-      const response = await request(app)
-        .post("/api/v1/searches")
-        .send(body({ destinations: [hanoi] }));
+      const response = await search(app, { budget: 4_000_000, destinations: [hanoi] });
       expect(response.status).toBe(422);
+      expect(response.body.error.code).toBe("UNPROCESSABLE_ENTITY");
       expect(response.body.error.message).toContain("Hồ Gươm");
+    });
+
+    it("accepts exactly 3 destinations", async () => {
+      const { app } = await fixtureApp();
+      const three = [DEST_A, DEST_B, { ...DEST_A, name: "C", priority: 2 }];
+      expect((await search(app, { budget: 4_000_000, destinations: three })).status).toBe(201);
     });
   });
 });
 
-describe("GET /api/v1/searches/:searchId", () => {
-  it("returns the same body as the creation response", async () => {
-    const { app } = createTestApp();
-    const created = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [KINH_TE] }));
-    const fetched = await request(app).get(`/api/v1/searches/${created.body.searchId}`);
-    expect(fetched.status).toBe(200);
-    expect(fetched.body).toEqual(created.body);
+describe("POST /api/v1/searches: filtering and ordering without analysis", () => {
+  it("keeps AVAILABLE rooms within the budget, sorted by price (lowest first), with no scores", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { budget: 4_000_000, destinations: [DEST_A] });
+    expect(response.status).toBe(201);
+    expect(response.body.analyzed).toBe(false);
+    // RENTED, REMOVED and the 4.4M room are out; the room without AC is in because there is no filter
+    expect(ids(response.body.results)).toEqual([
+      fx(FIXTURE.AC_FASTEST), // 3.0M
+      fx(FIXTURE.AC_2), // 3.2M
+      fx(FIXTURE.AC_3), // 3.4M
+      fx(FIXTURE.NO_AC), // 3.5M
+      fx(FIXTURE.AC_SLOWEST), // 3.6M
+    ]);
+    for (const item of response.body.results) expect(item.evaluation).toBeNull();
+    expect(response.body.nearMatches).toEqual([]);
   });
 
-  it("returns 404 for an unknown searchId", async () => {
-    const { app } = createTestApp();
-    const response = await request(app).get("/api/v1/searches/does-not-exist");
-    expect(response.status).toBe(404);
-    expect(response.body.error.code).toBe("NOT_FOUND");
+  it("returns a commute per destination and [] when there is no destination", async () => {
+    const { app } = await fixtureApp();
+    const withDest = await search(app, { budget: 4_000_000, destinations: [DEST_A, DEST_B] });
+    expect(
+      withDest.body.results[0].commutes.map((c: { destinationName: string }) => c.destinationName),
+    ).toEqual([DEST_A.name, DEST_B.name]);
+    const without = await search(app, { budget: 4_000_000 });
+    for (const item of without.body.results) expect(item.commutes).toEqual([]);
+  });
+
+  it("applies the filters: districts, minArea, amenities and roomType", async () => {
+    const rooms = [
+      makeRoom(1, {
+        price: 3_000_000,
+        district: "Quận 3",
+        area: 30,
+        amenities: ["Máy lạnh", "Gác lửng"],
+      }),
+      makeRoom(2, {
+        price: 3_100_000,
+        district: "Quận 10",
+        area: 30,
+        amenities: ["Máy lạnh", "Gác lửng"],
+      }),
+      makeRoom(3, {
+        price: 3_200_000,
+        district: "Quận 3",
+        area: 15,
+        amenities: ["Máy lạnh", "Gác lửng"],
+      }),
+      makeRoom(4, { price: 3_300_000, district: "Quận 3", area: 30, amenities: ["Máy lạnh"] }),
+      makeRoom(5, {
+        price: 3_400_000,
+        district: "Quận 3",
+        area: 30,
+        amenities: ["Máy lạnh", "Gác lửng"],
+        roomType: "CAN_HO",
+      }),
+    ];
+    const { app } = await createTestApp({ rooms });
+    const response = await search(app, {
+      filters: {
+        districts: ["quận 3"],
+        minArea: 20,
+        amenities: ["Máy lạnh", "Gác lửng"],
+        roomType: "PHONG_TRO",
+      },
+    });
+    expect(ids(response.body.results)).toEqual([fixtureId(1)]);
+  });
+
+  it("returns nothing, not an error, when no room matches", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { budget: 1_000_000 });
+    expect(response.status).toBe(201);
+    expect(response.body.results).toEqual([]);
+  });
+
+  it("breaks price ties by room id", async () => {
+    const rooms = [
+      makeRoom(3, { price: 3_000_000 }),
+      makeRoom(1, { price: 3_000_000 }),
+      makeRoom(2, { price: 3_000_000 }),
+    ];
+    const { app } = await createTestApp({ rooms });
+    const response = await search(app, { budget: 4_000_000 });
+    expect(ids(response.body.results)).toEqual([fixtureId(1), fixtureId(2), fixtureId(3)]);
+  });
+
+  it("only returns AVAILABLE rooms", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { budget: 10_000_000 });
+    expect(ids(response.body.results)).not.toContain(fx(FIXTURE.RENTED));
+    expect(ids(response.body.results)).not.toContain(fx(FIXTURE.REMOVED));
+  });
+
+  it("returns the room summary without internal fields", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { budget: 4_000_000 });
+    const room = response.body.results[0].room;
+    expect(room).toEqual({
+      id: fx(FIXTURE.AC_FASTEST),
+      title: "Phòng thử nghiệm 1",
+      address: "1 Đường thử nghiệm, Quận 10",
+      district: "Quận 10",
+      price: 3_000_000,
+      area: 20,
+      amenities: ["Máy lạnh", "WC riêng"],
+      images: [],
+      lat: expect.any(Number),
+      lng: expect.any(Number),
+      status: "AVAILABLE",
+    });
   });
 });
 
-describe("PUT /api/v1/searches/:searchId/destinations", () => {
-  async function createSearch(app: ReturnType<typeof createTestApp>["app"]) {
-    const response = await request(app)
-      .post("/api/v1/searches")
-      .send(body({ destinations: [] }));
-    return response.body.searchId as string;
-  }
+describe("POST /api/v1/searches: explicit values override the query", () => {
+  it("uses the explicit budget even when the query states another one", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { query: "phòng dưới 3 triệu", budget: 4_000_000 });
+    expect(response.body.parsed.budget).toBe(3_000_000); // what the text said
+    expect(ids(response.body.results)).toContain(fx(FIXTURE.AC_SLOWEST)); // 3.6M is within 4M
+  });
 
-  it("replaces the destinations and recalculates commutes and evaluation", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const before = await request(app).get(`/api/v1/searches/${searchId}`);
-    expect(before.body.results[0].commutes).toEqual([]);
+  it("uses the budget of the query when there is no explicit one", async () => {
+    const { app } = await fixtureApp();
+    const response = await search(app, { query: "phòng dưới 3 triệu" });
+    expect(ids(response.body.results)).toEqual([fx(FIXTURE.AC_FASTEST)]);
+  });
 
-    const response = await request(app)
+  it("lets explicit filters replace the parsed ones", async () => {
+    const rooms = [
+      makeRoom(1, { price: 3_000_000, district: "Quận 3", amenities: ["Gác lửng"] }),
+      makeRoom(2, { price: 3_100_000, district: "Quận 10", amenities: ["Máy lạnh"] }),
+    ];
+    const { app } = await createTestApp({ rooms });
+    const parsedOnly = await search(app, { query: "quận 10 có máy lạnh" });
+    expect(ids(parsedOnly.body.results)).toEqual([fixtureId(2)]);
+
+    const overridden = await search(app, {
+      query: "quận 10 có máy lạnh",
+      filters: { districts: ["Quận 3"], amenities: ["Gác lửng"] },
+    });
+    expect(ids(overridden.body.results)).toEqual([fixtureId(1)]);
+  });
+
+  it("keeps a parsed filter for fields the request does not set", async () => {
+    const rooms = [
+      makeRoom(1, { price: 3_000_000, district: "Quận 10", amenities: ["Máy lạnh"], area: 30 }),
+      makeRoom(2, { price: 3_100_000, district: "Quận 10", amenities: ["Máy lạnh"], area: 15 }),
+      makeRoom(3, { price: 3_200_000, district: "Quận 3", amenities: ["Máy lạnh"], area: 30 }),
+    ];
+    const { app } = await createTestApp({ rooms });
+    const response = await search(app, { query: "quận 10", filters: { minArea: 20 } });
+    expect(ids(response.body.results)).toEqual([fixtureId(1)]);
+  });
+});
+
+describe("trustScore stays internal", () => {
+  it("is absent from the create, get and destinations responses", async () => {
+    const { app } = await fixtureApp();
+    const created = await search(app, { budget: 4_000_000, destinations: [DEST_A], analyze: true });
+    const searchId = created.body.searchId as string;
+    const fetched = await request(app).get(`/api/v1/searches/${searchId}`);
+    const updated = await request(app)
       .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [KINH_TE] });
-    expect(response.status).toBe(200);
-    expect(response.body.searchId).toBe(searchId);
-    expect(response.body.destinations).toEqual([KINH_TE]);
-    expect(response.body.results[0].commutes[0].destinationName).toBe(KINH_TE.name);
-    expect(response.body.results[0].evaluation.criteria).toHaveLength(4);
-    expect(response.body.nearMatches.length).toBeGreaterThan(0);
-
-    const after = await request(app).get(`/api/v1/searches/${searchId}`);
-    expect(after.body).toEqual(response.body);
-  });
-
-  it("replaces the previous list instead of adding to it", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [BACH_KHOA, KINH_TE] });
-    const response = await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [BITEXCO] });
-    expect(response.body.destinations.map((d: { name: string }) => d.name)).toEqual([BITEXCO.name]);
-    expect(response.body.results[0].commutes).toHaveLength(1);
-  });
-
-  it("removes all destinations with an empty list", async () => {
-    const { app } = createTestApp();
-    const created = await request(app).post("/api/v1/searches").send(body());
-    const response = await request(app)
-      .put(`/api/v1/searches/${created.body.searchId}/destinations`)
-      .send({ destinations: [] });
-    expect(response.status).toBe(200);
-    expect(response.body.destinations).toEqual([]);
-    expect(response.body.nearMatches).toEqual([]);
-    expect(response.body.results[0].commutes).toEqual([]);
-    expect(response.body.results[0].evaluation.criteria).toHaveLength(3);
-  });
-
-  it("returns 404 for an unknown searchId", async () => {
-    const { app } = createTestApp();
-    const response = await request(app)
-      .put("/api/v1/searches/nope/destinations")
-      .send({ destinations: [BACH_KHOA] });
-    expect(response.status).toBe(404);
-  });
-
-  it.each([
-    ["name", { ...BACH_KHOA, name: undefined }],
-    ["lat", { ...BACH_KHOA, lat: undefined }],
-    ["lng", { ...BACH_KHOA, lng: undefined }],
-  ])("returns 400 when a destination has no %s", async (_field, destination) => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const response = await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [destination] });
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe("VALIDATION_ERROR");
-  });
-
-  it("returns 400 when the body has no destinations list", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const response = await request(app).put(`/api/v1/searches/${searchId}/destinations`).send({});
-    expect(response.status).toBe(400);
-  });
-
-  it("returns 422 for a destination outside Ho Chi Minh City", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const danang = { name: "Đà Nẵng", address: "", lat: 16.0544, lng: 108.2022, priority: 1 };
-    const response = await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [danang] });
-    expect(response.status).toBe(422);
-  });
-
-  it("returns 422 for more than 3 destinations and keeps the old list", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const four = [BACH_KHOA, KINH_TE, BITEXCO, { ...BACH_KHOA, name: "Thứ tư" }];
-    const response = await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: four });
-    expect(response.status).toBe(422);
-    const after = await request(app).get(`/api/v1/searches/${searchId}`);
-    expect(after.body.destinations).toEqual([]);
-  });
-
-  it("defaults the priority to 1 and the address to an empty string", async () => {
-    const { app } = createTestApp();
-    const searchId = await createSearch(app);
-    const response = await request(app)
-      .put(`/api/v1/searches/${searchId}/destinations`)
-      .send({ destinations: [{ name: "Chợ", lat: 10.77, lng: 106.69 }] });
-    expect(response.body.destinations).toEqual([
-      { name: "Chợ", address: "", lat: 10.77, lng: 106.69, priority: 1 },
-    ]);
+      .send({ destinations: [DEST_B] });
+    for (const response of [created, fetched, updated]) {
+      expect(response.status).toBeLessThan(300);
+      expect(JSON.stringify(response.body)).not.toContain("trustScore");
+    }
   });
 });

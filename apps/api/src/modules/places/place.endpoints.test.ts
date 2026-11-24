@@ -9,7 +9,7 @@ import { PlaceService } from "./place.service.js";
 
 describe("GET /api/v1/places/suggest", () => {
   it("suggests places from the built-in list in the contract shape", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app).get("/api/v1/places/suggest").query({ q: "bach khoa" });
     expect(response.status).toBe(200);
     expect(response.body).toEqual([
@@ -23,7 +23,7 @@ describe("GET /api/v1/places/suggest", () => {
   });
 
   it("matches by address and ignores case", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app).get("/api/v1/places/suggest").query({ q: "QUẬN 5" });
     expect(response.body.map((p: { name: string }) => p.name)).toEqual([
       "ĐH Khoa học Tự nhiên",
@@ -32,14 +32,14 @@ describe("GET /api/v1/places/suggest", () => {
   });
 
   it("returns an empty list when nothing matches", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app).get("/api/v1/places/suggest").query({ q: "zzzz" });
     expect(response.status).toBe(200);
     expect(response.body).toEqual([]);
   });
 
   it("requires a non-empty q", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     for (const query of [{}, { q: "" }, { q: "   " }]) {
       const response = await request(app).get("/api/v1/places/suggest").query(query);
       expect(response.status).toBe(400);

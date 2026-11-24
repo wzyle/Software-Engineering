@@ -1,13 +1,14 @@
 import type { Commute } from "../../domain/commute.js";
-import type { Evaluation, NearMatchInfo } from "../../domain/evaluation.js";
+import type { Evaluation } from "../../domain/evaluation.js";
+import type { Room } from "../../domain/room.js";
 import type { Destination, ParsedQuery, Search } from "../../domain/search.js";
-import type { ScoredRoom } from "../scoring/room-scorer.js";
 import { toRoomSummary, type RoomSummaryDto } from "../rooms/room.mapper.js";
 
 export interface ResultDto {
   room: RoomSummaryDto;
   commutes: Commute[];
-  evaluation: Evaluation;
+  /** null when the search was not analyzed or cannot be scored */
+  evaluation: Evaluation | null;
 }
 
 export interface NearMatchDto extends ResultDto {
@@ -19,30 +20,34 @@ export interface SearchResponse {
   searchId: string;
   parsed: ParsedQuery;
   destinations: Destination[];
+  analyzed: boolean;
   results: ResultDto[];
   nearMatches: NearMatchDto[];
 }
 
-export type NearScoredRoom = ScoredRoom & NearMatchInfo;
+/**
+ * Builds the response from the saved snapshot. Room data is read live (title, status...), but the
+ * order, commutes and evaluations are exactly what was saved. A room that no longer exists is skipped.
+ */
+export function toSearchResponse(search: Search, rooms: ReadonlyMap<string, Room>): SearchResponse {
+  const toDto = (item: { roomId: string; commutes: Commute[]; evaluation: Evaluation | null }) => {
+    const room = rooms.get(item.roomId);
+    return room
+      ? { room: toRoomSummary(room), commutes: item.commutes, evaluation: item.evaluation }
+      : null;
+  };
 
-export function toResultDto({ room, commutes, evaluation }: ScoredRoom): ResultDto {
-  return { room: toRoomSummary(room), commutes, evaluation };
-}
-
-export function toSearchResponse(
-  search: Search,
-  results: readonly ScoredRoom[],
-  nearMatches: readonly NearScoredRoom[],
-): SearchResponse {
   return {
     searchId: search.id,
     parsed: search.parsed,
     destinations: search.destinations.map((destination) => ({ ...destination })),
-    results: results.map(toResultDto),
-    nearMatches: nearMatches.map((near) => ({
-      ...toResultDto(near),
-      overBudget: near.overBudget,
-      closerByMinutes: near.closerByMinutes,
-    })),
+    analyzed: search.analyzed,
+    results: search.results.flatMap((item) => toDto(item) ?? []),
+    nearMatches: search.nearMatches.flatMap((item) => {
+      const dto = toDto(item);
+      return dto
+        ? [{ ...dto, overBudget: item.overBudget, closerByMinutes: item.closerByMinutes }]
+        : [];
+    }),
   };
 }

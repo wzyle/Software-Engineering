@@ -1,7 +1,15 @@
+import { Types } from "mongoose";
 import type { Room, RoomStatus, RoomType } from "../../../domain/room.js";
 import type { Importance, Search } from "../../../domain/search.js";
 import type { CachedCommute } from "../commute-cache.repository.js";
 import type { CommuteCacheDoc, GeoPointDoc, RoomDoc, SearchDoc } from "../../db/schemas.js";
+
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
+/** True when the string can be an ObjectId. Used to answer "not found" instead of failing on a bad id. */
+export const isObjectId = (id: string): boolean => OBJECT_ID.test(id);
+
+export const toObjectId = (id: string): Types.ObjectId => new Types.ObjectId(id);
 
 const point = (lat: number, lng: number): GeoPointDoc => ({
   type: "Point",
@@ -10,7 +18,7 @@ const point = (lat: number, lng: number): GeoPointDoc => ({
 
 export function roomToDoc(room: Room): RoomDoc {
   return {
-    _id: room.id,
+    _id: toObjectId(room.id),
     title: room.title,
     address: room.address,
     district: room.district,
@@ -28,7 +36,11 @@ export function roomToDoc(room: Room): RoomDoc {
     trafficScore: room.trafficScore,
     host: { ...room.host },
     source: { ...room.source },
-    images: room.images.map((image) => ({ url: image.url, order: image.order })),
+    images: room.images.map((image) => ({
+      url: image.url,
+      order: image.order,
+      ...(image.publicId ? { publicId: image.publicId } : {}),
+    })),
     status: room.status,
     trustScore: room.trustScore,
     createdAt: room.createdAt,
@@ -39,7 +51,7 @@ export function roomToDoc(room: Room): RoomDoc {
 export function docToRoom(doc: RoomDoc): Room {
   const [lng, lat] = doc.location.coordinates;
   return {
-    id: doc._id,
+    id: doc._id.toHexString(),
     title: doc.title,
     address: doc.address,
     district: doc.district,
@@ -57,7 +69,11 @@ export function docToRoom(doc: RoomDoc): Room {
     trafficScore: doc.trafficScore,
     host: { ...doc.host },
     source: { ...doc.source },
-    images: (doc.images ?? []).map((image) => ({ url: image.url, order: image.order })),
+    images: (doc.images ?? []).map((image) => ({
+      url: image.url,
+      order: image.order,
+      ...(image.publicId ? { publicId: image.publicId } : {}),
+    })),
     status: doc.status as RoomStatus,
     trustScore: doc.trustScore,
     createdAt: doc.createdAt,
@@ -67,7 +83,7 @@ export function docToRoom(doc: RoomDoc): Room {
 
 export function searchToDoc(search: Search): SearchDoc {
   return {
-    _id: search.id,
+    _id: toObjectId(search.id),
     query: search.query,
     parsed: {
       ...search.parsed,
@@ -82,22 +98,31 @@ export function searchToDoc(search: Search): SearchDoc {
       location: point(d.lat, d.lng),
       priority: d.priority,
     })),
-    resultRoomIds: [...search.resultRoomIds],
+    analyzed: search.analyzed,
+    filters: {
+      districts: [...search.filters.districts],
+      minArea: search.filters.minArea,
+      amenities: [...search.filters.amenities],
+      roomType: search.filters.roomType,
+    },
+    results: search.results.map((item) => ({ ...item, roomId: toObjectId(item.roomId) })),
+    nearMatches: search.nearMatches.map((item) => ({ ...item, roomId: toObjectId(item.roomId) })),
     createdAt: search.createdAt,
+    updatedAt: search.updatedAt,
   };
 }
 
 export function docToSearch(doc: SearchDoc): Search {
   return {
-    id: doc._id,
-    query: doc.query,
+    id: doc._id.toHexString(),
+    query: doc.query ?? null,
     parsed: {
       budget: doc.parsed.budget ?? null,
       district: [...doc.parsed.district],
       amenities: [...doc.parsed.amenities],
       roomType: doc.parsed.roomType ?? null,
     },
-    budget: doc.budget,
+    budget: doc.budget ?? null,
     importance: doc.importance as Importance,
     destinations: doc.destinations.map((d) => ({
       name: d.name,
@@ -106,18 +131,37 @@ export function docToSearch(doc: SearchDoc): Search {
       lng: d.location.coordinates[0],
       priority: d.priority,
     })),
-    resultRoomIds: [...doc.resultRoomIds],
+    analyzed: doc.analyzed ?? false,
+    filters: {
+      districts: [...doc.filters.districts],
+      minArea: doc.filters.minArea ?? null,
+      amenities: [...doc.filters.amenities],
+      roomType: doc.filters.roomType ?? null,
+    },
+    results: doc.results.map((item) => ({
+      roomId: item.roomId.toHexString(),
+      commutes: item.commutes,
+      evaluation: item.evaluation ?? null,
+    })),
+    nearMatches: doc.nearMatches.map((item) => ({
+      roomId: item.roomId.toHexString(),
+      commutes: item.commutes,
+      evaluation: item.evaluation ?? null,
+      overBudget: item.overBudget,
+      closerByMinutes: item.closerByMinutes,
+    })),
     createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
   };
 }
 
 export function cacheToDoc(entry: CachedCommute): CommuteCacheDoc {
-  return { ...entry };
+  return { ...entry, roomId: toObjectId(entry.roomId) };
 }
 
 export function docToCache(doc: CommuteCacheDoc): CachedCommute {
   return {
-    roomId: doc.roomId,
+    roomId: doc.roomId.toHexString(),
     destinationKey: doc.destinationKey,
     distanceKm: doc.distanceKm,
     motorbikeMin: doc.motorbikeMin,

@@ -4,6 +4,7 @@ import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import { estimateCommute } from "./estimator.js";
 import { haversineKm } from "./geo.js";
 import { weightedMotorbikeMinutes } from "./weighted-minutes.js";
+import { rid } from "../../test-utils/ids.js";
 
 const rooms = createSeedRooms();
 
@@ -19,7 +20,7 @@ function commuteOf(roomId: string, placeName: string) {
 
 describe("estimateCommute (golden values from geo-data.js)", () => {
   it("computes motorbike, walking and bus times from the road distance", () => {
-    const c = commuteOf("5", "Làng Đại học Thủ Đức");
+    const c = commuteOf(rid(5), "Làng Đại học Thủ Đức");
     expect(c).toMatchObject({
       destinationName: "Làng Đại học Thủ Đức",
       distanceKm: 4.7,
@@ -30,14 +31,14 @@ describe("estimateCommute (golden values from geo-data.js)", () => {
   });
 
   it("applies the 1.35 road factor and a 3 minute floor for the motorbike", () => {
-    const c = commuteOf("1", "ĐH Bách Khoa");
+    const c = commuteOf(rid(1), "ĐH Bách Khoa");
     const straight = haversineKm({ lat: 10.7742, lng: 106.6665 }, { lat: 10.7721, lng: 106.6604 });
     expect(c.motorbike.km).toBe(Math.round(straight * 1.35 * 10) / 10);
     expect(c.motorbike.minutes).toBe(3);
   });
 
   it("offers metro when stations are within 1.3 km of both ends", () => {
-    const c = commuteOf("4", "ĐH Kinh tế TP.HCM");
+    const c = commuteOf(rid(4), "ĐH Kinh tế TP.HCM");
     expect(c.metro).toEqual({
       available: true,
       minutes: 43,
@@ -47,12 +48,12 @@ describe("estimateCommute (golden values from geo-data.js)", () => {
   });
 
   it("offers metro for a central room too", () => {
-    const c = commuteOf("11", "Tòa nhà Bitexco (Q.1)");
+    const c = commuteOf(rid(11), "Tòa nhà Bitexco (Q.1)");
     expect(c.metro).toMatchObject({ available: true, minutes: 31, station: "Bến Thành" });
   });
 
   it("marks metro unavailable when no station is within 1.3 km", () => {
-    const c = commuteOf("1", "ĐH Bách Khoa");
+    const c = commuteOf(rid(1), "ĐH Bách Khoa");
     expect(c.metro).toEqual({ available: false, minutes: null, station: null, source: "estimate" });
   });
 
@@ -72,7 +73,7 @@ describe("estimateCommute (golden values from geo-data.js)", () => {
 });
 
 describe("weightedMotorbikeMinutes", () => {
-  const commutes = [commuteOf("1", "ĐH Bách Khoa"), commuteOf("5", "Làng Đại học Thủ Đức")];
+  const commutes = [commuteOf(rid(1), "ĐH Bách Khoa"), commuteOf(rid(5), "Làng Đại học Thủ Đức")];
 
   it("weights minutes by destination priority", () => {
     const minutes = weightedMotorbikeMinutes(commutes, [{ priority: 3 }, { priority: 1 }]);

@@ -1,52 +1,83 @@
 import { AppError } from "../../common/errors.js";
-import type { Destination, Search } from "../../domain/search.js";
+import type { Room } from "../../domain/room.js";
+import {
+  DEFAULT_IMPORTANCE,
+  type Destination,
+  type Importance,
+  type Search,
+} from "../../domain/search.js";
 import type { RoomRepository } from "../../infrastructure/repositories/room.repository.js";
 import type { SearchRepository } from "../../infrastructure/repositories/search.repository.js";
+import type { CommuteService } from "../commute/commute.service.js";
 import type { QueryParser } from "../nlp/query-parser.js";
-import { findNearMatch } from "../scoring/near-match.js";
-import type { RoomScorer, ScoredRoom } from "../scoring/room-scorer.js";
+import type { RoomScorer } from "../scoring/room-scorer.js";
 import { assertValidDestinations } from "./destination-rules.js";
-import { matchesParsedQuery } from "./room-filter.js";
-import { toSearchResponse, type NearScoredRoom, type SearchResponse } from "./search.mapper.js";
+import { EMPTY_PARSED_QUERY, explicitFilters, isEmptyFilters, mergeFilters } from "./filters.js";
+import { SearchEngine, type EngineResult } from "./search-engine.js";
+import { toSearchResponse, type SearchResponse } from "./search.mapper.js";
 import type { CreateSearchInput } from "./search.schemas.js";
-
-const MAX_NEAR_MATCHES = 3;
-
-/** Last tie-break so the order does not depend on how a repository returns rooms. */
-const compareIds = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
 
 export interface SearchServiceDeps {
   rooms: RoomRepository;
   searches: SearchRepository;
   scorer: RoomScorer;
+  commute: CommuteService;
   parser: QueryParser;
   newId: () => string;
   now: () => Date;
 }
 
 export class SearchService {
-  constructor(private readonly deps: SearchServiceDeps) {}
+  private readonly engine: SearchEngine;
 
-  async create(input: CreateSearchInput): Promise<SearchResponse> {
-    assertValidDestinations(input.destinations);
-    const parsed = await this.deps.parser.parse(input.query);
-    const search: Search = {
-      id: this.deps.newId(),
-      query: input.query,
-      parsed,
-      budget: input.budget,
-      importance: input.importance,
-      destinations: input.destinations,
-      resultRoomIds: [],
-      createdAt: this.deps.now(),
-    };
-    return this.runAndSave(search);
+  constructor(private readonly deps: SearchServiceDeps) {
+    this.engine = new SearchEngine(deps.rooms, deps.scorer);
   }
 
+  async create(input: CreateSearchInput): Promise<SearchResponse> {
+    const query = input.query?.trim() || null;
+    const explicit = explicitFilters(input.filters);
+    const explicitBudget = input.budget ?? null;
+    if (query === null && explicitBudget === null && isEmptyFilters(explicit)) {
+      throw AppError.validation("Provide at least one of query, budget and filters");
+    }
+    const destinations: Destination[] = input.destinations ?? [];
+    assertValidDestinations(destinations);
+
+    const parsed = query === null ? EMPTY_PARSED_QUERY : await this.deps.parser.parse(query);
+    const budget = explicitBudget ?? parsed.budget;
+    const filters = mergeFilters(explicit, parsed);
+    if (budget === null && isEmptyFilters(filters)) {
+      throw AppError.queryNotUnderstood(
+        "Could not find a budget, a district, an amenity or a room type in the query",
+      );
+    }
+
+    const now = this.deps.now();
+    const importance: Importance = { ...DEFAULT_IMPORTANCE, ...input.importance };
+    const search: Search = {
+      id: this.deps.newId(),
+      query,
+      parsed,
+      budget,
+      importance,
+      destinations,
+      analyzed: input.analyze ?? false,
+      filters,
+      results: [],
+      nearMatches: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    return this.recalculate(search, now);
+  }
+
+  /** Returns the saved snapshot. Nothing is recalculated and no routing service is called. */
   async get(searchId: string): Promise<SearchResponse> {
     const search = await this.find(searchId);
-    const { response } = await this.run(search);
-    return response;
+    const ids = [...search.results, ...search.nearMatches].map((item) => item.roomId);
+    const rooms = await this.deps.rooms.findByIds(ids);
+    return toSearchResponse(search, new Map(rooms.map((room) => [room.id, room])));
   }
 
   async replaceDestinations(
@@ -55,7 +86,11 @@ export class SearchService {
   ): Promise<SearchResponse> {
     assertValidDestinations(destinations);
     const search = await this.find(searchId);
-    return this.runAndSave({ ...search, destinations: [...destinations] });
+    const updated: Search = { ...search, destinations: [...destinations] };
+    const now = this.deps.now();
+    return search.analyzed
+      ? this.recalculate(updated, now)
+      : this.recalculateCommutesOnly(updated, now);
   }
 
   private async find(searchId: string): Promise<Search> {
@@ -64,59 +99,59 @@ export class SearchService {
     return search;
   }
 
-  private async runAndSave(search: Search): Promise<SearchResponse> {
-    const { response, resultRoomIds } = await this.run(search);
-    await this.deps.searches.save({ ...search, resultRoomIds });
-    return response;
-  }
-
-  /** Scores every available room once, then splits them into results and near matches. */
-  private async run(
-    search: Search,
-  ): Promise<{ response: SearchResponse; resultRoomIds: string[] }> {
-    const available = await this.deps.rooms.findAll({ status: "AVAILABLE" });
-    const scored = await this.deps.scorer.scoreRooms(available, search);
-    const matching = scored.filter((s) => matchesParsedQuery(s.room, search.parsed));
-
-    const inBudget = (s: ScoredRoom) => s.room.price <= search.budget;
-    const results = matching
-      .filter(inBudget)
-      .sort(
-        (a, b) =>
-          b.evaluation.total - a.evaluation.total ||
-          a.room.price - b.room.price ||
-          compareIds(a.room.id, b.room.id),
-      );
-
-    const nearMatches = this.findNearMatches(search, scored, matching);
-    return {
-      response: toSearchResponse(search, results, nearMatches),
-      resultRoomIds: results.map((s) => s.room.id),
+  /**
+   * Not analyzed: the saved rooms and their order stay, only their commutes are recalculated.
+   * With no destination the commutes are []. There is never an evaluation or a near match.
+   */
+  private async recalculateCommutesOnly(search: Search, now: Date): Promise<SearchResponse> {
+    const savedRooms = await this.deps.rooms.findByIds(search.results.map((item) => item.roomId));
+    const commutes = await this.deps.commute.commutesForRooms(savedRooms, search.destinations);
+    const saved: Search = {
+      ...search,
+      results: savedRooms.map((room) => ({
+        roomId: room.id,
+        commutes: commutes.get(room.id) ?? [],
+        evaluation: null,
+      })),
+      nearMatches: [],
+      updatedAt: now,
     };
+    await this.deps.searches.save(saved);
+    return toSearchResponse(saved, new Map(savedRooms.map((room) => [room.id, room])));
   }
 
-  private findNearMatches(
-    search: Search,
-    allScored: readonly ScoredRoom[],
-    matching: readonly ScoredRoom[],
-  ): NearScoredRoom[] {
-    if (search.destinations.length === 0) return [];
-    const inBudgetMinutes = allScored
-      .filter((s) => s.room.price <= search.budget)
-      .flatMap((s) => (s.minutes === null ? [] : [s.minutes]));
+  /** Runs the search for the stored parameters, saves the new snapshot and builds the response. */
+  private async recalculate(search: Search, now: Date): Promise<SearchResponse> {
+    const outcome = await this.engine.run({
+      budget: search.budget,
+      filters: search.filters,
+      importance: search.importance,
+      destinations: search.destinations,
+      analyze: search.analyzed,
+    });
+    const saved: Search = { ...search, ...toSnapshot(outcome), updatedAt: now };
+    await this.deps.searches.save(saved);
 
-    return matching
-      .flatMap((scoredRoom) => {
-        if (scoredRoom.minutes === null) return [];
-        const near = findNearMatch({
-          price: scoredRoom.room.price,
-          minutes: scoredRoom.minutes,
-          budget: search.budget,
-          inBudgetMinutes,
-        });
-        return near ? [{ ...scoredRoom, ...near }] : [];
-      })
-      .sort((a, b) => b.closerByMinutes - a.closerByMinutes || compareIds(a.room.id, b.room.id))
-      .slice(0, MAX_NEAR_MATCHES);
+    const rooms = new Map<string, Room>(
+      [...outcome.results, ...outcome.nearMatches].map((item) => [item.room.id, item.room]),
+    );
+    return toSearchResponse(saved, rooms);
   }
+}
+
+function toSnapshot(outcome: EngineResult): Pick<Search, "results" | "nearMatches"> {
+  return {
+    results: outcome.results.map(({ room, commutes, evaluation }) => ({
+      roomId: room.id,
+      commutes,
+      evaluation,
+    })),
+    nearMatches: outcome.nearMatches.map((near) => ({
+      roomId: near.room.id,
+      commutes: near.commutes,
+      evaluation: near.evaluation,
+      overBudget: near.overBudget,
+      closerByMinutes: near.closerByMinutes,
+    })),
+  };
 }

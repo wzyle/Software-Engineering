@@ -3,6 +3,7 @@ import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import type { Importance } from "../../domain/search.js";
 import { matchLabel } from "./criteria.js";
 import { evaluateRoom } from "./evaluate.js";
+import { rid } from "../../test-utils/ids.js";
 
 const medium: Importance = {
   budget: "medium",
@@ -26,7 +27,7 @@ function room(id: string) {
 describe("evaluateRoom (golden values from scoring.js)", () => {
   const cases = [
     {
-      id: "1",
+      id: rid(1),
       dest: "ĐH Bách Khoa",
       minutes: 3,
       budget: 4000000,
@@ -41,7 +42,7 @@ describe("evaluateRoom (golden values from scoring.js)", () => {
       ],
     },
     {
-      id: "4",
+      id: rid(4),
       dest: "ĐH Kinh tế TP.HCM",
       minutes: 10,
       budget: 4000000,
@@ -56,7 +57,7 @@ describe("evaluateRoom (golden values from scoring.js)", () => {
       ],
     },
     {
-      id: "11",
+      id: rid(11),
       dest: "Tòa nhà Bitexco (Q.1)",
       minutes: 4,
       budget: 4000000,
@@ -71,7 +72,7 @@ describe("evaluateRoom (golden values from scoring.js)", () => {
       ],
     },
     {
-      id: "5",
+      id: rid(5),
       dest: "Làng Đại học Thủ Đức",
       minutes: 16,
       budget: 3500000,
@@ -107,11 +108,11 @@ describe("evaluateRoom rules", () => {
 
   it("weights criteria by importance (low 1, medium 2, high 3)", () => {
     const base = { budget: 4000000, commute };
-    const budgetHigh = evaluateRoom(room("11"), {
+    const budgetHigh = evaluateRoom(room(rid(11)), {
       ...base,
       importance: { ...medium, budget: "high" },
     });
-    const budgetLow = evaluateRoom(room("11"), {
+    const budgetLow = evaluateRoom(room(rid(11)), {
       ...base,
       importance: { ...medium, budget: "low" },
     });
@@ -121,7 +122,11 @@ describe("evaluateRoom rules", () => {
   });
 
   it("skips the commute criterion when there is no destination", () => {
-    const result = evaluateRoom(room("1"), { budget: 4000000, importance: medium, commute: null });
+    const result = evaluateRoom(room(rid(1)), {
+      budget: 4000000,
+      importance: medium,
+      commute: null,
+    });
     expect(result.criteria.map((c) => c.key)).toEqual(["budget", "quiet", "traffic"]);
     // weights are taken over the three remaining criteria only
     const budgetRaw = 10 - ((3800000 / 4000000 - 0.8) / 0.2) * 2;
@@ -129,7 +134,7 @@ describe("evaluateRoom rules", () => {
   });
 
   it("describes several destinations with the averaged minutes", () => {
-    const result = evaluateRoom(room("1"), {
+    const result = evaluateRoom(room(rid(1)), {
       budget: 4000000,
       importance: medium,
       commute: { minutes: 14.4, destinationNames: ["A", "B"] },
@@ -138,9 +143,9 @@ describe("evaluateRoom rules", () => {
   });
 
   it("clamps scores to 0..10", () => {
-    const cheap = evaluateRoom(room("1"), { budget: 40000000, importance: medium, commute });
+    const cheap = evaluateRoom(room(rid(1)), { budget: 40000000, importance: medium, commute });
     expect(cheap.criteria[0]?.score).toBe(10);
-    const far = evaluateRoom(room("1"), {
+    const far = evaluateRoom(room(rid(1)), {
       budget: 4000000,
       importance: medium,
       commute: { minutes: 90, destinationNames: ["Xa"] },
