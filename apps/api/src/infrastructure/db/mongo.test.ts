@@ -25,7 +25,17 @@ describe("Mongo mappers", () => {
     expect(docToRoom(doc)).toEqual(room);
   });
 
-  it("round-trips a search", () => {
+  it("round-trips a search with its snapshot", () => {
+    const commutes = [
+      {
+        destinationName: "ĐH Bách Khoa",
+        distanceKm: 0.7,
+        motorbike: { minutes: 3, km: 1, source: "estimate" as const, fromCache: false },
+        walking: { minutes: 12, source: "estimate" as const, fromCache: false },
+        bus: { minutes: 12, route: "93", source: "estimate" as const },
+        metro: { available: false, minutes: null, station: null, source: "estimate" as const },
+      },
+    ];
     const search: Search = {
       id: rid(1),
       query: "phòng quận 10",
@@ -35,12 +45,37 @@ describe("Mongo mappers", () => {
       destinations: [
         { name: "ĐH Bách Khoa", address: "Q10", lat: 10.7721, lng: 106.6604, priority: 3 },
       ],
-      resultRoomIds: [rid(1), rid(3)],
+      analyzed: true,
+      filters: { districts: ["Quận 10"], minArea: 20, amenities: ["Máy lạnh"], roomType: null },
+      results: [{ roomId: rid(1), commutes, evaluation: null }],
+      nearMatches: [
+        { roomId: rid(3), commutes, evaluation: null, overBudget: 400_000, closerByMinutes: 6 },
+      ],
       createdAt: new Date("2026-11-24T10:00:00Z"),
+      updatedAt: new Date("2026-11-24T10:05:00Z"),
     };
     const doc = searchToDoc(search);
     expect(doc.destinations[0]?.location.coordinates).toEqual([106.6604, 10.7721]);
+    expect(doc.results[0]?.roomId.toHexString()).toBe(rid(1));
     expect(docToSearch(doc)).toEqual(search);
+  });
+
+  it("round-trips a search without text, budget or analysis", () => {
+    const search: Search = {
+      id: rid(2),
+      query: null,
+      parsed: { budget: null, district: [], amenities: [], roomType: null },
+      budget: null,
+      importance: { budget: "medium", commute: "medium", quiet: "medium", traffic: "medium" },
+      destinations: [],
+      analyzed: false,
+      filters: { districts: [], minArea: null, amenities: ["Gác lửng"], roomType: null },
+      results: [],
+      nearMatches: [],
+      createdAt: new Date("2026-11-24T10:00:00Z"),
+      updatedAt: new Date("2026-11-24T10:00:00Z"),
+    };
+    expect(docToSearch(searchToDoc(search))).toEqual(search);
   });
 
   it("round-trips a commute cache entry and treats missing metro fields as null", () => {

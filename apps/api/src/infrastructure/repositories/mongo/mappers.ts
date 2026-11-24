@@ -98,22 +98,31 @@ export function searchToDoc(search: Search): SearchDoc {
       location: point(d.lat, d.lng),
       priority: d.priority,
     })),
-    resultRoomIds: search.resultRoomIds.map(toObjectId),
+    analyzed: search.analyzed,
+    filters: {
+      districts: [...search.filters.districts],
+      minArea: search.filters.minArea,
+      amenities: [...search.filters.amenities],
+      roomType: search.filters.roomType,
+    },
+    results: search.results.map((item) => ({ ...item, roomId: toObjectId(item.roomId) })),
+    nearMatches: search.nearMatches.map((item) => ({ ...item, roomId: toObjectId(item.roomId) })),
     createdAt: search.createdAt,
+    updatedAt: search.updatedAt,
   };
 }
 
 export function docToSearch(doc: SearchDoc): Search {
   return {
     id: doc._id.toHexString(),
-    query: doc.query,
+    query: doc.query ?? null,
     parsed: {
       budget: doc.parsed.budget ?? null,
       district: [...doc.parsed.district],
       amenities: [...doc.parsed.amenities],
       roomType: doc.parsed.roomType ?? null,
     },
-    budget: doc.budget,
+    budget: doc.budget ?? null,
     importance: doc.importance as Importance,
     destinations: doc.destinations.map((d) => ({
       name: d.name,
@@ -122,8 +131,27 @@ export function docToSearch(doc: SearchDoc): Search {
       lng: d.location.coordinates[0],
       priority: d.priority,
     })),
-    resultRoomIds: doc.resultRoomIds.map((id) => id.toHexString()),
+    analyzed: doc.analyzed ?? false,
+    filters: {
+      districts: [...doc.filters.districts],
+      minArea: doc.filters.minArea ?? null,
+      amenities: [...doc.filters.amenities],
+      roomType: doc.filters.roomType ?? null,
+    },
+    results: doc.results.map((item) => ({
+      roomId: item.roomId.toHexString(),
+      commutes: item.commutes,
+      evaluation: item.evaluation ?? null,
+    })),
+    nearMatches: doc.nearMatches.map((item) => ({
+      roomId: item.roomId.toHexString(),
+      commutes: item.commutes,
+      evaluation: item.evaluation ?? null,
+      overBudget: item.overBudget,
+      closerByMinutes: item.closerByMinutes,
+    })),
     createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
   };
 }
 

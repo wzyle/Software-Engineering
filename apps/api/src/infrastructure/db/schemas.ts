@@ -1,4 +1,6 @@
 import { Schema, type Connection, type Model, type Types } from "mongoose";
+import type { Commute } from "../../domain/commute.js";
+import type { Evaluation } from "../../domain/evaluation.js";
 
 /** GeoJSON Point, coordinates are [lng, lat]. */
 export interface GeoPointDoc {
@@ -38,21 +40,41 @@ export interface RoomDoc {
   updatedAt: Date;
 }
 
+interface SnapshotItemDoc {
+  roomId: Types.ObjectId;
+  commutes: Commute[];
+  evaluation: Evaluation | null;
+}
+
+interface NearSnapshotItemDoc extends SnapshotItemDoc {
+  overBudget: number;
+  closerByMinutes: number;
+}
+
 export interface SearchDoc {
   _id: Types.ObjectId;
   userId?: string;
-  query: string;
+  query: string | null;
   parsed: {
     budget: number | null;
     district: string[];
     amenities: string[];
     roomType: string | null;
   };
-  budget: number;
+  budget: number | null;
   importance: { budget: string; commute: string; quiet: string; traffic: string };
   destinations: Array<{ name: string; address: string; location: GeoPointDoc; priority: number }>;
-  resultRoomIds: Types.ObjectId[];
+  analyzed: boolean;
+  filters: {
+    districts: string[];
+    minArea: number | null;
+    amenities: string[];
+    roomType: string | null;
+  };
+  results: SnapshotItemDoc[];
+  nearMatches: NearSnapshotItemDoc[];
   createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface CommuteCacheDoc {
@@ -117,19 +139,25 @@ export function createRoomSchema(): Schema<RoomDoc> {
   return schema;
 }
 
+const snapshotItem = {
+  roomId: { type: Schema.Types.ObjectId, required: true },
+  commutes: { type: Schema.Types.Mixed, default: [] },
+  evaluation: { type: Schema.Types.Mixed, default: null },
+};
+
 export function createSearchSchema(): Schema<SearchDoc> {
   return new Schema<SearchDoc>(
     {
       _id: { type: Schema.Types.ObjectId, required: true },
       userId: String,
-      query: { type: String, required: true },
+      query: { type: String, default: null },
       parsed: {
         budget: { type: Number, default: null },
         district: [String],
         amenities: [String],
         roomType: { type: String, default: null },
       },
-      budget: { type: Number, required: true },
+      budget: { type: Number, default: null },
       importance: {
         budget: String,
         commute: String,
@@ -145,10 +173,26 @@ export function createSearchSchema(): Schema<SearchDoc> {
           _id: false,
         },
       ],
-      resultRoomIds: [Schema.Types.ObjectId],
+      analyzed: { type: Boolean, default: false },
+      filters: {
+        districts: [String],
+        minArea: { type: Number, default: null },
+        amenities: [String],
+        roomType: { type: String, default: null },
+      },
+      results: [{ ...snapshotItem, _id: false }],
+      nearMatches: [
+        {
+          ...snapshotItem,
+          overBudget: Number,
+          closerByMinutes: Number,
+          _id: false,
+        },
+      ],
       createdAt: { type: Date, required: true },
+      updatedAt: { type: Date, required: true },
     },
-    { collection: "searches", versionKey: false },
+    { collection: "searches", versionKey: false, minimize: false },
   );
 }
 

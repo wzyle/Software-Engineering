@@ -13,16 +13,28 @@ export const destinationSchema = z.object({
 /** The limit of 3 destinations is checked by the service (422), not here (400). */
 export const destinationListSchema = z.array(destinationSchema).max(50);
 
+const filtersSchema = z.object({
+  districts: z.array(z.string().max(100)).max(30).nullish(),
+  minArea: z.number().positive().max(10_000).nullish(),
+  amenities: z.array(z.string().max(100)).max(30).nullish(),
+  roomType: z.string().max(50).nullish(),
+});
+
+/** Every field is optional; the service requires at least one of query, budget and filters. */
 export const createSearchSchema = z.object({
-  query: z.string().trim().min(1).max(500),
-  budget: z.number().positive().max(1_000_000_000),
-  importance: z.object({
-    budget: importanceLevel,
-    commute: importanceLevel,
-    quiet: importanceLevel,
-    traffic: importanceLevel,
-  }),
-  destinations: destinationListSchema.default([]),
+  query: z.string().max(500).nullish(),
+  budget: z.number().positive().max(1_000_000_000).nullish(),
+  filters: filtersSchema.nullish(),
+  importance: z
+    .object({
+      budget: importanceLevel.default("medium"),
+      commute: importanceLevel.default("medium"),
+      quiet: importanceLevel.default("medium"),
+      traffic: importanceLevel.default("medium"),
+    })
+    .nullish(),
+  destinations: destinationListSchema.nullish(),
+  analyze: z.boolean().nullish(),
 });
 
 export const replaceDestinationsSchema = z.object({

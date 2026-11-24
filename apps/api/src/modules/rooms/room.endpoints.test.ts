@@ -7,14 +7,12 @@ import {
   IMPORTANCE_MEDIUM,
   KINH_TE,
   createTestApp,
+  type TestApp,
   type TestAppOptions,
 } from "../../test-utils/test-app.js";
 import { rid } from "../../test-utils/ids.js";
 
-async function createSearch(
-  app: ReturnType<typeof createTestApp>["app"],
-  destinations: unknown[] = [KINH_TE],
-) {
+async function createSearch(app: TestApp["app"], destinations: unknown[] = [KINH_TE]) {
   const response = await request(app).post("/api/v1/searches").send({
     query: "Phòng dưới 4 triệu có máy lạnh",
     budget: 4_000_000,
@@ -26,7 +24,7 @@ async function createSearch(
 
 describe("GET /api/v1/rooms/:roomId", () => {
   it("returns the room with all detail fields and no commute data without searchId", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app).get(`/api/v1/rooms/${rid(1)}`);
     expect(response.status).toBe(200);
     expect(response.body.room).toEqual({
@@ -55,7 +53,7 @@ describe("GET /api/v1/rooms/:roomId", () => {
   });
 
   it("adds commutes and evaluation when a searchId is given", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const searchId = await createSearch(app);
     const response = await request(app)
       .get(`/api/v1/rooms/${rid(4)}`)
@@ -70,17 +68,17 @@ describe("GET /api/v1/rooms/:roomId", () => {
   });
 
   it("returns an evaluation without commutes when the search has no destination", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const searchId = await createSearch(app, []);
     const response = await request(app)
       .get(`/api/v1/rooms/${rid(4)}`)
       .query({ searchId });
     expect(response.body.commutes).toEqual([]);
-    expect(response.body.evaluation.criteria).toHaveLength(3);
+    expect(response.body.evaluation).toBeNull(); // v0.2: no destination means no evaluation
   });
 
   it("never exposes internal fields", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const { body } = await request(app).get(`/api/v1/rooms/${rid(1)}`);
     for (const hidden of ["_id", "__v", "noiseScore", "trafficScore", "location", "createdAt"]) {
       expect(body.room).not.toHaveProperty(hidden);
@@ -88,7 +86,7 @@ describe("GET /api/v1/rooms/:roomId", () => {
   });
 
   it("returns 404 for an unknown room", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app).get(`/api/v1/rooms/${rid(999)}`);
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
@@ -102,7 +100,7 @@ describe("GET /api/v1/rooms/:roomId", () => {
           ? { ...room, status: "RENTED" as const }
           : room,
     );
-    const { app } = createTestApp({ rooms });
+    const { app } = await createTestApp({ rooms });
     expect((await request(app).get(`/api/v1/rooms/${rid(1)}`)).status).toBe(404);
     const rented = await request(app).get(`/api/v1/rooms/${rid(2)}`);
     expect(rented.status).toBe(200);
@@ -110,7 +108,7 @@ describe("GET /api/v1/rooms/:roomId", () => {
   });
 
   it("returns 404 when the searchId is unknown", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const response = await request(app)
       .get(`/api/v1/rooms/${rid(1)}`)
       .query({ searchId: "nope" });
@@ -120,7 +118,7 @@ describe("GET /api/v1/rooms/:roomId", () => {
 
 describe("POST /api/v1/rooms/compare", () => {
   it("compares rooms in the requested order with commutes, evaluation and a summary", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const searchId = await createSearch(app);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
@@ -154,7 +152,7 @@ describe("POST /api/v1/rooms/compare", () => {
   });
 
   it("chooses the closest room as bestCommute and names the cheapest separately", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const searchId = await createSearch(app);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
@@ -166,7 +164,7 @@ describe("POST /api/v1/rooms/compare", () => {
   });
 
   it("returns bestCommute null when the search has no destination", async () => {
-    const { app } = createTestApp();
+    const { app } = await createTestApp();
     const searchId = await createSearch(app, []);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
@@ -183,7 +181,7 @@ describe("POST /api/v1/rooms/compare", () => {
       ["five rooms", [rid(1), rid(2), rid(3), rid(4), rid(5)]],
       ["duplicated ids", [rid(1), rid(1)]],
     ])("rejects %s", async (_name, roomIds) => {
-      const { app } = createTestApp();
+      const { app } = await createTestApp();
       const searchId = await createSearch(app);
       const response = await request(app).post("/api/v1/rooms/compare").send({ roomIds, searchId });
       expect(response.status).toBe(422);
@@ -191,7 +189,7 @@ describe("POST /api/v1/rooms/compare", () => {
     });
 
     it("accepts exactly 2 and exactly 4 rooms", async () => {
-      const { app } = createTestApp();
+      const { app } = await createTestApp();
       const searchId = await createSearch(app);
       for (const roomIds of [
         [rid(1), rid(2)],
@@ -207,7 +205,7 @@ describe("POST /api/v1/rooms/compare", () => {
 
   describe("404 errors", () => {
     it("returns 404 when a room does not exist", async () => {
-      const { app } = createTestApp();
+      const { app } = await createTestApp();
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")
@@ -220,7 +218,7 @@ describe("POST /api/v1/rooms/compare", () => {
       const rooms = createSeedRooms().map((room) =>
         room.id === rid(2) ? { ...room, status: "REMOVED" as const } : room,
       );
-      const { app } = createTestApp({ rooms });
+      const { app } = await createTestApp({ rooms });
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")
@@ -229,7 +227,7 @@ describe("POST /api/v1/rooms/compare", () => {
     });
 
     it("returns 404 when the searchId is unknown", async () => {
-      const { app } = createTestApp();
+      const { app } = await createTestApp();
       const response = await request(app)
         .post("/api/v1/rooms/compare")
         .send({ roomIds: [rid(1), rid(2)], searchId: "nope" });
@@ -245,7 +243,7 @@ describe("POST /api/v1/rooms/compare", () => {
       ["missing searchId", { roomIds: [rid(1), rid(2)] }],
       ["blank searchId", { roomIds: [rid(1), rid(2)], searchId: "" }],
     ])("rejects %s", async (_name, payload) => {
-      const { app } = createTestApp();
+      const { app } = await createTestApp();
       const response = await request(app).post("/api/v1/rooms/compare").send(payload);
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
@@ -259,7 +257,7 @@ describe("POST /api/v1/rooms/compare", () => {
 
     it("uses Gemini's text when it answers", async () => {
       const generateText = vi.fn().mockResolvedValue("  Phòng 4 là lựa chọn tốt nhất.  ");
-      const { app } = createTestApp(gemini(generateText));
+      const { app } = await createTestApp(gemini(generateText));
       const searchId = await createSearch(app);
       generateText.mockClear(); // creating the search also asks Gemini to parse the query
       const response = await request(app)
@@ -273,7 +271,7 @@ describe("POST /api/v1/rooms/compare", () => {
       const generateText = vi
         .fn()
         .mockRejectedValue(new ExternalServiceError("gemini", "timed out"));
-      const { app } = createTestApp(gemini(generateText));
+      const { app } = await createTestApp(gemini(generateText));
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")

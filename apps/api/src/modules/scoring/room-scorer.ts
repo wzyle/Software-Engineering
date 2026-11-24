@@ -7,9 +7,12 @@ import { weightedMotorbikeMinutes } from "../commute/weighted-minutes.js";
 import { evaluateRoom } from "./evaluate.js";
 
 export interface ScoringContext {
-  budget: number;
+  /** null means no price limit */
+  budget: number | null;
   importance: Importance;
   destinations: readonly Destination[];
+  /** Whether the user asked for the analysis (Phân tích). */
+  analyze: boolean;
 }
 
 export interface ScoredRoom {
@@ -17,26 +20,35 @@ export interface ScoredRoom {
   commutes: Commute[];
   /** Priority-weighted motorbike minutes, null without destinations */
   minutes: number | null;
-  evaluation: Evaluation;
+  /** null unless the search is analyzed and has both a budget and a destination */
+  evaluation: Evaluation | null;
 }
 
-/** Computes commutes and an evaluation for rooms against a search. Shared by search, details and compare. */
+/** True when scoring is possible: the user asked for it and a budget and a destination are known. */
+export function canAnalyze(context: ScoringContext): boolean {
+  return context.analyze && context.budget !== null && context.destinations.length > 0;
+}
+
+/** Computes commutes for rooms and, when the search can be analyzed, an evaluation for each. */
 export class RoomScorer {
   constructor(private readonly commute: CommuteService) {}
 
   async scoreRooms(rooms: readonly Room[], context: ScoringContext): Promise<ScoredRoom[]> {
     const commutesByRoom = await this.commute.commutesForRooms(rooms, context.destinations);
+    const budget = context.budget;
+    const analyzable = canAnalyze(context);
+
     return rooms.map((room) => {
       const commutes = commutesByRoom.get(room.id) ?? [];
       const minutes = weightedMotorbikeMinutes(commutes, context.destinations);
-      const evaluation = evaluateRoom(room, {
-        budget: context.budget,
-        importance: context.importance,
-        commute:
-          minutes === null
-            ? null
-            : { minutes, destinationNames: context.destinations.map((d) => d.name) },
-      });
+      const evaluation =
+        analyzable && budget !== null && minutes !== null
+          ? evaluateRoom(room, {
+              budget,
+              importance: context.importance,
+              commute: { minutes, destinationNames: context.destinations.map((d) => d.name) },
+            })
+          : null;
       return { room, commutes, minutes, evaluation };
     });
   }

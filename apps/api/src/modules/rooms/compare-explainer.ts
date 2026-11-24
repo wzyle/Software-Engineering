@@ -24,7 +24,7 @@ function find(input: ExplainInput, id: string): ScoredRoom | undefined {
 export class TemplateCompareExplainer implements CompareExplainer {
   async explain(input: ExplainInput): Promise<string> {
     const best = find(input, input.bestOverallId);
-    if (!best) return "";
+    if (!best?.evaluation) return "";
     const strengths = [...best.evaluation.criteria].sort((a, b) => b.score - a.score).slice(0, 2);
     const sentences = [
       `${best.room.title} phù hợp nhất với ưu tiên của bạn (${best.evaluation.total}/100, ${best.evaluation.label.toLowerCase()}): ${strengths.map((c) => c.reason).join("; ")}.`,
@@ -58,9 +58,9 @@ function buildPrompt(input: ExplainInput): string {
     title: scored.room.title,
     pricePerMonth: scored.room.price,
     area: scored.room.area,
-    score: scored.evaluation.total,
-    label: scored.evaluation.label,
-    reasons: scored.evaluation.criteria.map((c) => c.reason),
+    score: scored.evaluation?.total ?? null,
+    label: scored.evaluation?.label ?? null,
+    reasons: (scored.evaluation?.criteria ?? []).map((c) => c.reason),
     motorbikeMinutes: scored.minutes === null ? null : Math.round(scored.minutes),
   }));
   return [

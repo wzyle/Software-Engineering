@@ -1,28 +1,36 @@
 import type { Express } from "express";
+import { vi } from "vitest";
 import { createApp } from "../app.js";
 import { createLogger } from "../common/logger.js";
 import { loadConfig } from "../config/env.js";
 import { createContainer } from "../container.js";
-import type { Repositories } from "../infrastructure/repositories/index.js";
 import type { Room } from "../domain/room.js";
 import type { Clients } from "../infrastructure/clients/index.js";
-import { NoopRoutingClient } from "../infrastructure/clients/routing.client.js";
 import { StaticGeocodingClient } from "../infrastructure/clients/geocoding.client.js";
+import { NoopRoutingClient, type RoutingClient } from "../infrastructure/clients/routing.client.js";
+import type { CachedCommute } from "../infrastructure/repositories/commute-cache.repository.js";
+import type { Repositories } from "../infrastructure/repositories/index.js";
 import { createMemoryRepositories } from "../infrastructure/repositories/memory/index.js";
 
 export interface TestAppOptions {
   rooms?: readonly Room[];
   clients?: Partial<Clients>;
+  /** Routed commutes that are already saved in the cache. */
+  cache?: readonly CachedCommute[];
+}
+
+export interface TestApp {
+  app: Express;
+  repositories: Repositories;
 }
 
 /** The real app wired with in-memory repositories and offline clients, for end-to-end tests. */
-export function createTestApp(options: TestAppOptions = {}): {
-  app: Express;
-  repositories: Repositories;
-} {
+export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const config = loadConfig({});
   const logger = createLogger("silent");
   const repositories = createMemoryRepositories(options.rooms);
+  for (const entry of options.cache ?? []) await repositories.commuteCache.save(entry);
+
   const clients: Clients = {
     gemini: undefined,
     routing: new NoopRoutingClient(),
@@ -36,11 +44,23 @@ export function createTestApp(options: TestAppOptions = {}): {
     logger,
     repositories,
     clients,
-    newId: () => `search-${++counter}`,
+    newId: () => (++counter).toString(16).padStart(24, "0"),
     now: () => new Date("2026-11-24T10:00:00.000Z"),
   });
   const app = createApp({ logger, corsOrigins: config.corsOrigins, apiRouter });
   return { app, repositories };
+}
+
+/** A routing client that answers with a fixed road distance (km) and records its calls. */
+export function routingAnswering(distanceKm: number) {
+  const route = vi.fn<RoutingClient["route"]>().mockResolvedValue({ distanceKm });
+  return { route } satisfies RoutingClient;
+}
+
+/** A routing client that always fails. */
+export function routingFailing() {
+  const route = vi.fn<RoutingClient["route"]>().mockRejectedValue(new Error("routing is down"));
+  return { route } satisfies RoutingClient;
 }
 
 export const IMPORTANCE_MEDIUM = {
@@ -50,14 +70,7 @@ export const IMPORTANCE_MEDIUM = {
   traffic: "medium",
 } as const;
 
-export const BACH_KHOA = {
-  name: "ĐH Bách Khoa",
-  address: "268 Lý Thường Kiệt, Quận 10",
-  lat: 10.7721,
-  lng: 106.6604,
-  priority: 3,
-};
-
+/** Real places of the prototype, for tests that use the 12 sample rooms. */
 export const KINH_TE = {
   name: "ĐH Kinh tế TP.HCM",
   address: "59C Nguyễn Đình Chiểu, Quận 3",

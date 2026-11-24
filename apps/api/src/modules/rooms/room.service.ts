@@ -21,11 +21,11 @@ export const MAX_COMPARE_ROOMS = 4;
 export interface RoomDetailsResponse {
   room: RoomDetailsDto;
   commutes?: Commute[];
-  evaluation?: Evaluation;
+  evaluation?: Evaluation | null;
 }
 
 export interface CompareResponse {
-  rooms: Array<{ room: RoomCompareDto; commutes: Commute[]; evaluation: Evaluation }>;
+  rooms: Array<{ room: RoomCompareDto; commutes: Commute[]; evaluation: Evaluation | null }>;
   summary: {
     bestOverall: string;
     bestPrice: string;
@@ -51,7 +51,7 @@ export class RoomService {
     if (searchId === undefined) return response;
 
     const search = await this.findSearch(searchId);
-    const [scored] = await this.deps.scorer.scoreRooms([room], search);
+    const [scored] = await this.deps.scorer.scoreRooms([room], { ...search, analyze: true });
     if (scored) {
       response.commutes = scored.commutes;
       response.evaluation = scored.evaluation;
@@ -71,9 +71,12 @@ export class RoomService {
     }
     const search = await this.findSearch(input.searchId);
     const rooms = await Promise.all(roomIds.map((id) => this.findVisibleRoom(id)));
-    const scored = await this.deps.scorer.scoreRooms(rooms, search);
+    const scored = await this.deps.scorer.scoreRooms(rooms, { ...search, analyze: true });
 
-    const bestOverall = pickBest(scored, (a, b) => b.evaluation.total - a.evaluation.total);
+    const bestOverall = pickBest(
+      scored,
+      (a, b) => (b.evaluation?.total ?? 0) - (a.evaluation?.total ?? 0),
+    );
     const bestPrice = pickBest(scored, (a, b) => a.room.price - b.room.price);
     const withCommute = scored.filter((s) => s.minutes !== null);
     const bestCommute =
