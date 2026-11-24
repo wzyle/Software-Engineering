@@ -1,4 +1,4 @@
-import type { Room, RoomFees, RoomStatus } from "../../domain/room.js";
+import type { Room, RoomFees, RoomStatus, RoomType } from "../../domain/room.js";
 
 export interface RoomSummaryDto {
   id: string;
@@ -22,6 +22,7 @@ export interface RoomCompareDto extends RoomSummaryDto {
 
 export interface RoomDetailsDto extends RoomCompareDto {
   dimensions: string;
+  roomType: RoomType;
   pros: string;
   cons: string;
   host: { name: string; phone: string; zalo: string };
@@ -57,6 +58,7 @@ export function toRoomDetails(room: Room): RoomDetailsDto {
   return {
     ...toRoomCompare(room),
     dimensions: room.dimensions,
+    roomType: room.roomType,
     pros: room.pros,
     cons: room.cons,
     host: { ...room.host },

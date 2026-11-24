@@ -45,17 +45,38 @@ export interface RoomServiceDeps {
 export class RoomService {
   constructor(private readonly deps: RoomServiceDeps) {}
 
+  /**
+   * 404 when the room is unknown or REMOVED, or the search is unknown; 410 when the room is RENTED.
+   * With a searchId the commutes and the evaluation come from the saved snapshot; a room that is not
+   * in the snapshot is calculated with the destinations of the search. The evaluation is null when
+   * the search was not analyzed.
+   */
   async getDetails(roomId: string, searchId: string | undefined): Promise<RoomDetailsResponse> {
-    const room = await this.findVisibleRoom(roomId);
+    const room = await this.deps.rooms.findById(roomId);
+    if (!room || room.status === "REMOVED") throw AppError.notFound(`Room not found: ${roomId}`);
+    if (room.status === "RENTED") throw AppError.roomRented(`Room is rented: ${roomId}`);
+
     const response: RoomDetailsResponse = { room: toRoomDetails(room) };
     if (searchId === undefined) return response;
 
     const search = await this.findSearch(searchId);
-    const [scored] = await this.deps.scorer.scoreRooms([room], { ...search, analyze: true });
-    if (scored) {
-      response.commutes = scored.commutes;
-      response.evaluation = scored.evaluation;
+    const saved =
+      search.results.find((item) => item.roomId === room.id) ??
+      search.nearMatches.find((item) => item.roomId === room.id);
+    if (saved) {
+      response.commutes = saved.commutes;
+      response.evaluation = saved.evaluation;
+      return response;
     }
+
+    const [scored] = await this.deps.scorer.scoreRooms([room], {
+      budget: search.budget,
+      importance: search.importance,
+      destinations: search.destinations,
+      analyze: search.analyzed,
+    });
+    response.commutes = scored?.commutes ?? [];
+    response.evaluation = scored?.evaluation ?? null;
     return response;
   }
 
