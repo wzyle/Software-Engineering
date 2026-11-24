@@ -8,7 +8,7 @@ import type {
   CommuteCacheRepository,
 } from "../../infrastructure/repositories/commute-cache.repository.js";
 import type { RoutingClient } from "../../infrastructure/clients/routing.client.js";
-import { estimateCommute, motorbikeMinutes } from "./estimator.js";
+import { estimateCommute, motorbikeMinutes, walkingMinutes } from "./estimator.js";
 import { destinationKey } from "./geo.js";
 
 export interface CommuteService {
@@ -30,8 +30,13 @@ function fromCache(cached: CachedCommute, destination: Destination): Commute {
   return {
     destinationName: destination.name,
     distanceKm: cached.distanceKm,
-    motorbike: { minutes: cached.motorbikeMin, km: cached.motorbikeKm, source: "routing" },
-    walking: { minutes: cached.walkingMin, source: "estimate" },
+    motorbike: {
+      minutes: cached.motorbikeMin,
+      km: cached.motorbikeKm,
+      source: "routing",
+      fromCache: true,
+    },
+    walking: { minutes: cached.walkingMin, source: "routing", fromCache: true },
     bus: { minutes: cached.busMin, route: cached.busRoute, source: "estimate" },
     metro: {
       available: cached.metroMin !== null,
@@ -59,9 +64,10 @@ function toCacheEntry(roomId: string, key: string, commute: Commute, now: Date):
 }
 
 /**
- * Estimates commutes with the pure estimator, and upgrades the motorbike leg to a routed distance
- * when a routing service answers. A routing or cache failure is logged and never fails the request.
- * `source` is "routing" only when the routing service really answered (or its cached answer is used).
+ * Commute lookup, in this order: commuteCache (fromCache is true), then the routing service (OSRM),
+ * then the estimate from the straight-line distance. Only routed answers are saved in the cache,
+ * never estimates. Motorbike and walking times use the routed road distance; bus and metro are
+ * always estimates. A routing or cache failure is logged and never fails the request.
  */
 export class DefaultCommuteService implements CommuteService {
   constructor(
@@ -102,7 +108,13 @@ export class DefaultCommuteService implements CommuteService {
 
     const routed: Commute = {
       ...estimate,
-      motorbike: { minutes: motorbikeMinutes(routedKm), km: round1(routedKm), source: "routing" },
+      motorbike: {
+        minutes: motorbikeMinutes(routedKm),
+        km: round1(routedKm),
+        source: "routing",
+        fromCache: false,
+      },
+      walking: { minutes: walkingMinutes(routedKm), source: "routing", fromCache: false },
     };
     await this.writeCache(toCacheEntry(room.id, key, routed, this.now()));
     return routed;

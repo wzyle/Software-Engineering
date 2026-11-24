@@ -40,6 +40,10 @@ export function motorbikeMinutes(roadKm: number): number {
   return Math.max(3, Math.round((roadKm / MOTORBIKE_KMH) * 60));
 }
 
+export function walkingMinutes(roadKm: number): number {
+  return Math.round((roadKm / WALKING_KMH) * 60);
+}
+
 /** Pure estimate of travel times from a room to one destination. No I/O. */
 export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): Commute {
   const distance = haversineKm(origin, target);
@@ -67,8 +71,13 @@ export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): C
   return {
     destinationName: target.name,
     distanceKm: round1(distance),
-    motorbike: { minutes: motorbikeMinutes(road), km: round1(road), source: "estimate" },
-    walking: { minutes: Math.round((road / WALKING_KMH) * 60), source: "estimate" },
+    motorbike: {
+      minutes: motorbikeMinutes(road),
+      km: round1(road),
+      source: "estimate",
+      fromCache: false,
+    },
+    walking: { minutes: walkingMinutes(road), source: "estimate", fromCache: false },
     bus: {
       minutes: Math.round((road / BUS_KMH) * 60 + BUS_WAITING_MINUTES),
       route:
