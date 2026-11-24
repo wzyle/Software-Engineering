@@ -172,4 +172,5 @@ Only routed answers are saved (upsert by `roomId` + `destinationKey`, no expiry)
 - **Same-station metro.** Metro is unavailable when the room and the destination share the nearest station, as in the prototype.
 - **Compare order of checks.** Body (400), number and repeated ids (422), search (404), ids not in the search (422).
 - **Several destinations.** The commute score uses the motorbike minutes averaged by priority; the reason says "trung bình" for more than one destination.
+- **Destination priority.** `priority` is optional on every destination (`POST /searches` and `PUT /searches/:id/destinations`). A missing priority becomes `1` before anything else happens, so the response, the saved snapshot and the weighted average all use `1`. A value that is not an integer from 1 to 3 is a 400.
 - **Kept on purpose.** The near-match rule (15% over budget and 70% of the average time), the speeds and formulas of the estimator from `geo-data.js`, and no separate `tags` field.
