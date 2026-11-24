@@ -8,6 +8,7 @@ import {
 } from "../../domain/search.js";
 import type { RoomRepository } from "../../infrastructure/repositories/room.repository.js";
 import type { SearchRepository } from "../../infrastructure/repositories/search.repository.js";
+import type { CommuteService } from "../commute/commute.service.js";
 import type { QueryParser } from "../nlp/query-parser.js";
 import type { RoomScorer } from "../scoring/room-scorer.js";
 import { assertValidDestinations } from "./destination-rules.js";
@@ -20,6 +21,7 @@ export interface SearchServiceDeps {
   rooms: RoomRepository;
   searches: SearchRepository;
   scorer: RoomScorer;
+  commute: CommuteService;
   parser: QueryParser;
   newId: () => string;
   now: () => Date;
@@ -84,13 +86,38 @@ export class SearchService {
   ): Promise<SearchResponse> {
     assertValidDestinations(destinations);
     const search = await this.find(searchId);
-    return this.recalculate({ ...search, destinations: [...destinations] }, this.deps.now());
+    const updated: Search = { ...search, destinations: [...destinations] };
+    const now = this.deps.now();
+    return search.analyzed
+      ? this.recalculate(updated, now)
+      : this.recalculateCommutesOnly(updated, now);
   }
 
   private async find(searchId: string): Promise<Search> {
     const search = await this.deps.searches.findById(searchId);
     if (!search) throw AppError.notFound(`Search not found: ${searchId}`);
     return search;
+  }
+
+  /**
+   * Not analyzed: the saved rooms and their order stay, only their commutes are recalculated.
+   * With no destination the commutes are []. There is never an evaluation or a near match.
+   */
+  private async recalculateCommutesOnly(search: Search, now: Date): Promise<SearchResponse> {
+    const savedRooms = await this.deps.rooms.findByIds(search.results.map((item) => item.roomId));
+    const commutes = await this.deps.commute.commutesForRooms(savedRooms, search.destinations);
+    const saved: Search = {
+      ...search,
+      results: savedRooms.map((room) => ({
+        roomId: room.id,
+        commutes: commutes.get(room.id) ?? [],
+        evaluation: null,
+      })),
+      nearMatches: [],
+      updatedAt: now,
+    };
+    await this.deps.searches.save(saved);
+    return toSearchResponse(saved, new Map(savedRooms.map((room) => [room.id, room])));
   }
 
   /** Runs the search for the stored parameters, saves the new snapshot and builds the response. */

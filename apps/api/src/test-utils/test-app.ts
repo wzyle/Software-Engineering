@@ -39,13 +39,14 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     ...options.clients,
   };
   let counter = 0;
+  let tick = 0;
   const { apiRouter } = createContainer({
     config,
     logger,
     repositories,
     clients,
     newId: () => (++counter).toString(16).padStart(24, "0"),
-    now: () => new Date("2026-11-24T10:00:00.000Z"),
+    now: () => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++)),
   });
   const app = createApp({ logger, corsOrigins: config.corsOrigins, apiRouter });
   return { app, repositories };

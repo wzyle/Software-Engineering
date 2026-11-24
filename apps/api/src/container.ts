@@ -54,6 +54,7 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
     rooms: repositories.rooms,
     searches: repositories.searches,
     scorer,
+    commute,
     parser,
     newId,
     now,
