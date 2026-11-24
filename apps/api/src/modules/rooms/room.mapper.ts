@@ -15,12 +15,9 @@ export interface RoomSummaryDto {
   status: RoomStatus;
 }
 
-export interface RoomCompareDto extends RoomSummaryDto {
+export interface RoomDetailsDto extends RoomSummaryDto {
   fees: RoomFees;
   depositMonths: number;
-}
-
-export interface RoomDetailsDto extends RoomCompareDto {
   dimensions: string;
   roomType: RoomType;
   pros: string;
@@ -50,13 +47,11 @@ export function toRoomSummary(room: Room): RoomSummaryDto {
   };
 }
 
-export function toRoomCompare(room: Room): RoomCompareDto {
-  return { ...toRoomSummary(room), fees: { ...room.fees }, depositMonths: room.depositMonths };
-}
-
 export function toRoomDetails(room: Room): RoomDetailsDto {
   return {
-    ...toRoomCompare(room),
+    ...toRoomSummary(room),
+    fees: { ...room.fees },
+    depositMonths: room.depositMonths,
     dimensions: room.dimensions,
     roomType: room.roomType,
     pros: room.pros,

@@ -310,3 +310,19 @@ describe("POST /api/v1/searches: explicit values override the query", () => {
     expect(ids(response.body.results)).toEqual([fixtureId(1)]);
   });
 });
+
+describe("trustScore stays internal", () => {
+  it("is absent from the create, get and destinations responses", async () => {
+    const { app } = await fixtureApp();
+    const created = await search(app, { budget: 4_000_000, destinations: [DEST_A], analyze: true });
+    const searchId = created.body.searchId as string;
+    const fetched = await request(app).get(`/api/v1/searches/${searchId}`);
+    const updated = await request(app)
+      .put(`/api/v1/searches/${searchId}/destinations`)
+      .send({ destinations: [DEST_B] });
+    for (const response of [created, fetched, updated]) {
+      expect(response.status).toBeLessThan(300);
+      expect(JSON.stringify(response.body)).not.toContain("trustScore");
+    }
+  });
+});
