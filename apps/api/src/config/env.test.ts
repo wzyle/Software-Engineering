@@ -36,6 +36,16 @@ describe("loadConfig", () => {
     ).toBe("mongodb://localhost/homie");
   });
 
+  it("reads the MongoDB database name next to the URI", () => {
+    expect(loadConfig({}).mongoDbName).toBe("homie");
+    const config = loadConfig({
+      DATA_SOURCE: "mongo",
+      MONGODB_URI: "mongodb://localhost",
+      MONGODB_DB_NAME: "homie_test",
+    });
+    expect(config.mongoDbName).toBe("homie_test");
+  });
+
   it("fails fast with a readable message for invalid values", () => {
     expect(() => loadConfig({ PORT: "abc" })).toThrow(/PORT/);
     expect(() => loadConfig({ DATA_SOURCE: "sqlite" })).toThrow(/DATA_SOURCE/);

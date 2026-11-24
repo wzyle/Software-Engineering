@@ -11,6 +11,7 @@ import {
   searchToDoc,
 } from "../repositories/mongo/mappers.js";
 import { createCommuteCacheSchema, createRoomSchema, type CommuteCacheDoc } from "./schemas.js";
+import { rid } from "../../test-utils/ids.js";
 
 // These tests cover the pure parts of the Mongo layer. Queries against a real server are not
 // exercised here (no database in CI); see apps/api/README.md.
@@ -19,14 +20,14 @@ describe("Mongo mappers", () => {
     const room = createSeedRooms()[0];
     if (!room) throw new Error("seed missing");
     const doc = roomToDoc(room);
-    expect(doc._id).toBe("1");
+    expect(doc._id.toHexString()).toBe(rid(1));
     expect(doc.location).toEqual({ type: "Point", coordinates: [106.6665, 10.7742] });
     expect(docToRoom(doc)).toEqual(room);
   });
 
   it("round-trips a search", () => {
     const search: Search = {
-      id: "abc",
+      id: rid(1),
       query: "phòng quận 10",
       parsed: { budget: 4_000_000, district: ["Quận 10"], amenities: ["Máy lạnh"], roomType: null },
       budget: 4_000_000,
@@ -34,7 +35,7 @@ describe("Mongo mappers", () => {
       destinations: [
         { name: "ĐH Bách Khoa", address: "Q10", lat: 10.7721, lng: 106.6604, priority: 3 },
       ],
-      resultRoomIds: ["1", "3"],
+      resultRoomIds: [rid(1), rid(3)],
       createdAt: new Date("2026-11-24T10:00:00Z"),
     };
     const doc = searchToDoc(search);
@@ -44,14 +45,14 @@ describe("Mongo mappers", () => {
 
   it("round-trips a commute cache entry and treats missing metro fields as null", () => {
     const entry: CachedCommute = {
-      roomId: "1",
+      roomId: rid(1),
       destinationKey: "10.7721,106.6604",
       distanceKm: 0.7,
       motorbikeMin: 3,
       motorbikeKm: 1,
       walkingMin: 12,
       busMin: 12,
-      busRoute: "93",
+      busRoute: rid(93),
       metroMin: null,
       metroStation: null,
       computedAt: new Date("2026-11-24T10:00:00Z"),

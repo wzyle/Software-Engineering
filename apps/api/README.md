@@ -26,6 +26,7 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 | `HOST`                | `127.0.0.1`                                   | Listening address                                            |
 | `DATA_SOURCE`         | `memory`                                      | `memory` or `mongo`                                          |
 | `MONGODB_URI`         | –                                             | Required when `DATA_SOURCE=mongo`                            |
+| `MONGODB_DB_NAME`     | `homie`                                       | Database name used on the MongoDB server                     |
 | `CORS_ORIGIN`         | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                              |
 | `LOG_LEVEL`           | `info`                                        | pino level (`silent` to mute)                                |
 | `GEMINI_API_KEY`      | –                                             | Enables Gemini for query parsing and the compare explanation |

@@ -255,11 +255,16 @@ const SEEDS: RoomSeed[] = [
 const CREATED_AT = new Date("2026-11-01T08:00:00.000Z");
 const UPDATED_AT = new Date("2026-11-12T09:30:00.000Z");
 
+/** Fixed ObjectId of the n-th sample room, so every environment seeds the same records. */
+export function seedRoomId(n: number): string {
+  return `65f0c0de${"0".repeat(13)}${n.toString(16).padStart(3, "0")}`;
+}
+
 function toRoom(seed: RoomSeed): Room {
   const [electricity, water, internet, parking] = seed.fees;
   const [quiet, traffic] = seed.environment;
   return {
-    id: seed.id,
+    id: seedRoomId(Number(seed.id)),
     title: seed.title,
     address: seed.address,
     district: seed.district,

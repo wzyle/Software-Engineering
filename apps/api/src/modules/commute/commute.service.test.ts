@@ -7,6 +7,7 @@ import type { RoutingClient } from "../../infrastructure/clients/routing.client.
 import type { CommuteCacheRepository } from "../../infrastructure/repositories/commute-cache.repository.js";
 import { MemoryCommuteCacheRepository } from "../../infrastructure/repositories/memory/memory-commute-cache.repository.js";
 import { DefaultCommuteService } from "./commute.service.js";
+import { rid } from "../../test-utils/ids.js";
 
 const room = (() => {
   const found = createSeedRooms()[0];
@@ -102,7 +103,7 @@ describe("DefaultCommuteService", () => {
     const rooms = createSeedRooms();
     const map = await service.commutesForRooms(rooms, [destination]);
     expect(map.size).toBe(12);
-    expect(map.get("4")?.[0]?.destinationName).toBe(destination.name);
-    expect((await service.commutesForRooms(rooms, [])).get("1")).toEqual([]);
+    expect(map.get(rid(4))?.[0]?.destinationName).toBe(destination.name);
+    expect((await service.commutesForRooms(rooms, [])).get(rid(1))).toEqual([]);
   });
 });

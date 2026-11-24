@@ -8,6 +8,7 @@ import {
   KINH_TE,
   createTestApp,
 } from "../../test-utils/test-app.js";
+import { rid } from "../../test-utils/ids.js";
 
 const DEFAULT_QUERY = "Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh";
 
@@ -39,7 +40,15 @@ describe("POST /api/v1/searches", () => {
     expect(response.body.destinations).toEqual([BACH_KHOA]);
 
     // available rooms within budget that have air conditioning (room 12 has none, 7/8/10/11 cost more)
-    expect([...ids(response.body.results)].sort()).toEqual(["1", "2", "3", "4", "5", "6", "9"]);
+    expect([...ids(response.body.results)].sort()).toEqual([
+      rid(1),
+      rid(2),
+      rid(3),
+      rid(4),
+      rid(5),
+      rid(6),
+      rid(9),
+    ]);
     const totals = response.body.results.map(
       (r: { evaluation: { total: number } }) => r.evaluation.total,
     );
@@ -83,12 +92,15 @@ describe("POST /api/v1/searches", () => {
       .post("/api/v1/searches")
       .send(body({ destinations: [KINH_TE] }));
 
-    expect(result.nearMatches.map((n: { room: { id: string } }) => n.room.id)).toEqual(["10", "7"]);
+    expect(result.nearMatches.map((n: { room: { id: string } }) => n.room.id)).toEqual([
+      rid(10),
+      rid(7),
+    ]);
     expect(result.nearMatches[0]).toMatchObject({ overBudget: 500_000, closerByMinutes: 13 });
     expect(result.nearMatches[1]).toMatchObject({ overBudget: 400_000, closerByMinutes: 10 });
     expect(result.nearMatches[0].evaluation.total).toBe(50);
     expect(result.nearMatches[0].commutes[0].destinationName).toBe(KINH_TE.name);
-    expect(ids(result.results)).not.toContain("10");
+    expect(ids(result.results)).not.toContain(rid(10));
   });
 
   it("scores like the prototype (room 4 to ĐH Kinh tế is 85, room 10 is 50)", async () => {
@@ -96,7 +108,7 @@ describe("POST /api/v1/searches", () => {
     const { body: result } = await request(app)
       .post("/api/v1/searches")
       .send(body({ destinations: [KINH_TE] }));
-    const room4 = result.results.find((r: { room: { id: string } }) => r.room.id === "4");
+    const room4 = result.results.find((r: { room: { id: string } }) => r.room.id === rid(4));
     expect(room4.evaluation).toMatchObject({ total: 85, label: "Rất phù hợp", criteriaMet: 3 });
     expect(room4.evaluation.criteria[0].reason).toBe(
       "Giá 2.900.000đ, thấp hơn ngân sách 1.100.000đ",
@@ -152,21 +164,21 @@ describe("POST /api/v1/searches", () => {
       .post("/api/v1/searches")
       .send(body({ query: "phòng quận 10 có gác" }));
     expect(result.parsed).toMatchObject({ district: ["Quận 10"], amenities: ["Gác lửng"] });
-    expect(ids(result.results)).toEqual(["1"]);
+    expect(ids(result.results)).toEqual([rid(1)]);
   });
 
   it("only returns AVAILABLE rooms", async () => {
     const rooms = createSeedRooms().map((room) =>
-      room.id === "1"
+      room.id === rid(1)
         ? { ...room, status: "REMOVED" as const }
-        : room.id === "2"
+        : room.id === rid(2)
           ? { ...room, status: "RENTED" as const }
           : room,
     );
     const { app } = createTestApp({ rooms });
     const { body: result } = await request(app).post("/api/v1/searches").send(body());
-    expect(ids(result.results)).not.toContain("1");
-    expect(ids(result.results)).not.toContain("2");
+    expect(ids(result.results)).not.toContain(rid(1));
+    expect(ids(result.results)).not.toContain(rid(2));
     expect(result.results.length).toBe(5);
   });
 

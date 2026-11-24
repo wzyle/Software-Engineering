@@ -5,6 +5,7 @@ export interface AppConfig {
   host: string;
   dataSource: "memory" | "mongo";
   mongoUri: string | undefined;
+  mongoDbName: string;
   corsOrigins: string[];
   logLevel: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
   geminiApiKey: string | undefined;
@@ -20,6 +21,7 @@ const schema = z
     HOST: z.string().min(1).default("127.0.0.1"),
     DATA_SOURCE: z.enum(["memory", "mongo"]).default("memory"),
     MONGODB_URI: z.string().min(1).optional(),
+    MONGODB_DB_NAME: z.string().min(1).default("homie"),
     CORS_ORIGIN: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -65,6 +67,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host: e.HOST,
     dataSource: e.DATA_SOURCE,
     mongoUri: e.MONGODB_URI,
+    mongoDbName: e.MONGODB_DB_NAME,
     corsOrigins: e.CORS_ORIGIN.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),

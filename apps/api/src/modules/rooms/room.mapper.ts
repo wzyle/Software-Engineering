@@ -8,7 +8,8 @@ export interface RoomSummaryDto {
   price: number;
   area: number;
   amenities: string[];
-  images: Array<{ url: string; order: number }>;
+  /** Image URLs sorted by their order */
+  images: string[];
   lat: number;
   lng: number;
   status: RoomStatus;
@@ -25,11 +26,13 @@ export interface RoomDetailsDto extends RoomCompareDto {
   cons: string;
   host: { name: string; phone: string; zalo: string };
   source: { name: string; url: string };
-  trustScore: number;
   updatedAt: string;
 }
 
-/** Documents are mapped explicitly so internal fields (_id, __v, noise and traffic scores) never leak. */
+/**
+ * Documents are mapped explicitly so internal fields never leak: _id, __v, noise and traffic scores,
+ * and the internal trustScore, which stays in the database and the domain but is never returned.
+ */
 export function toRoomSummary(room: Room): RoomSummaryDto {
   return {
     id: room.id,
@@ -39,7 +42,7 @@ export function toRoomSummary(room: Room): RoomSummaryDto {
     price: room.price,
     area: room.area,
     amenities: [...room.amenities],
-    images: room.images.map((image) => ({ url: image.url, order: image.order })),
+    images: [...room.images].sort((a, b) => a.order - b.order).map((image) => image.url),
     lat: room.location.lat,
     lng: room.location.lng,
     status: room.status,
@@ -58,7 +61,6 @@ export function toRoomDetails(room: Room): RoomDetailsDto {
     cons: room.cons,
     host: { ...room.host },
     source: { ...room.source },
-    trustScore: room.trustScore,
     updatedAt: room.updatedAt.toISOString(),
   };
 }

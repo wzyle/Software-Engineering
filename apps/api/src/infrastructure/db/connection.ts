@@ -13,9 +13,13 @@ export interface MongoHandle {
 const SERVER_SELECTION_TIMEOUT_MS = 5000;
 
 /** Connects, builds the contract indexes and seeds the sample rooms when the collection is empty. */
-export async function connectMongo(uri: string, logger: Logger): Promise<MongoHandle> {
+export async function connectMongo(
+  uri: string,
+  dbName: string,
+  logger: Logger,
+): Promise<MongoHandle> {
   const connection = await mongoose
-    .createConnection(uri, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
+    .createConnection(uri, { dbName, serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
     .asPromise();
   const models = createModels(connection);
   await Promise.all([models.rooms.init(), models.searches.init(), models.commuteCache.init()]);

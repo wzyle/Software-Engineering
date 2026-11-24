@@ -1,4 +1,4 @@
-import { Schema, type Connection, type Model } from "mongoose";
+import { Schema, type Connection, type Model, type Types } from "mongoose";
 
 /** GeoJSON Point, coordinates are [lng, lat]. */
 export interface GeoPointDoc {
@@ -7,7 +7,7 @@ export interface GeoPointDoc {
 }
 
 export interface RoomDoc {
-  _id: string;
+  _id: Types.ObjectId;
   providerId?: string;
   title: string;
   address: string;
@@ -18,7 +18,12 @@ export interface RoomDoc {
   dimensions: string;
   roomType: string;
   amenities: string[];
-  fees: { electricity: number; water: number; internet: number; parking: number };
+  fees: {
+    electricity: number | null;
+    water: number | null;
+    internet: number | null;
+    parking: number | null;
+  };
   depositMonths: number;
   pros: string;
   cons: string;
@@ -26,7 +31,7 @@ export interface RoomDoc {
   trafficScore: number;
   host: { name: string; phone: string; zalo: string };
   source: { name: string; url: string };
-  images: Array<{ url: string; order: number }>;
+  images: Array<{ url: string; order: number; publicId?: string }>;
   status: string;
   trustScore: number;
   createdAt: Date;
@@ -34,7 +39,7 @@ export interface RoomDoc {
 }
 
 export interface SearchDoc {
-  _id: string;
+  _id: Types.ObjectId;
   userId?: string;
   query: string;
   parsed: {
@@ -46,12 +51,12 @@ export interface SearchDoc {
   budget: number;
   importance: { budget: string; commute: string; quiet: string; traffic: string };
   destinations: Array<{ name: string; address: string; location: GeoPointDoc; priority: number }>;
-  resultRoomIds: string[];
+  resultRoomIds: Types.ObjectId[];
   createdAt: Date;
 }
 
 export interface CommuteCacheDoc {
-  roomId: string;
+  roomId: Types.ObjectId;
   destinationKey: string;
   distanceKm: number;
   motorbikeMin: number;
@@ -75,7 +80,7 @@ const pointSchema = new Schema<GeoPointDoc>(
 export function createRoomSchema(): Schema<RoomDoc> {
   const schema = new Schema<RoomDoc>(
     {
-      _id: { type: String, required: true },
+      _id: { type: Schema.Types.ObjectId, required: true },
       providerId: String,
       title: { type: String, required: true },
       address: { type: String, required: true },
@@ -87,10 +92,10 @@ export function createRoomSchema(): Schema<RoomDoc> {
       roomType: { type: String, required: true },
       amenities: [String],
       fees: {
-        electricity: Number,
-        water: Number,
-        internet: Number,
-        parking: Number,
+        electricity: { type: Number, default: null },
+        water: { type: Number, default: null },
+        internet: { type: Number, default: null },
+        parking: { type: Number, default: null },
       },
       depositMonths: Number,
       pros: String,
@@ -99,7 +104,7 @@ export function createRoomSchema(): Schema<RoomDoc> {
       trafficScore: { type: Number, min: 0, max: 10 },
       host: { name: String, phone: String, zalo: String },
       source: { name: String, url: String },
-      images: [{ url: String, order: Number, _id: false }],
+      images: [{ url: String, order: Number, publicId: String, _id: false }],
       status: { type: String, enum: ["AVAILABLE", "RENTED", "REMOVED"], required: true },
       trustScore: Number,
       createdAt: { type: Date, required: true },
@@ -115,7 +120,7 @@ export function createRoomSchema(): Schema<RoomDoc> {
 export function createSearchSchema(): Schema<SearchDoc> {
   return new Schema<SearchDoc>(
     {
-      _id: { type: String, required: true },
+      _id: { type: Schema.Types.ObjectId, required: true },
       userId: String,
       query: { type: String, required: true },
       parsed: {
@@ -140,7 +145,7 @@ export function createSearchSchema(): Schema<SearchDoc> {
           _id: false,
         },
       ],
-      resultRoomIds: [String],
+      resultRoomIds: [Schema.Types.ObjectId],
       createdAt: { type: Date, required: true },
     },
     { collection: "searches", versionKey: false },
@@ -150,7 +155,7 @@ export function createSearchSchema(): Schema<SearchDoc> {
 export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
   const schema = new Schema<CommuteCacheDoc>(
     {
-      roomId: { type: String, required: true },
+      roomId: { type: Schema.Types.ObjectId, required: true },
       destinationKey: { type: String, required: true },
       distanceKm: Number,
       motorbikeMin: Number,

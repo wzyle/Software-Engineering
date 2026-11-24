@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { MemoryRoomRepository } from "../../infrastructure/repositories/memory/memory-room.repository.js";
 import { createSeedRooms } from "./rooms.seed.js";
+import { rid } from "../../test-utils/ids.js";
 
 describe("room seed", () => {
   const rooms = createSeedRooms();
 
   it("contains the 12 prototype rooms with string ids and AVAILABLE status", () => {
     expect(rooms).toHaveLength(12);
-    expect(rooms.map((r) => r.id)).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(rooms.map((r) => r.id)).toEqual(Array.from({ length: 12 }, (_, i) => rid(i + 1)));
+    expect(rooms.every((r) => /^[0-9a-f]{24}$/.test(r.id))).toBe(true);
     expect(rooms.every((r) => r.status === "AVAILABLE")).toBe(true);
   });
 
@@ -44,8 +46,11 @@ describe("MemoryRoomRepository", () => {
   });
 
   it("finds by id and by ids, skipping unknown ones", async () => {
-    expect((await repo.findById("2"))?.id).toBe("2");
+    expect((await repo.findById(rid(2)))?.id).toBe(rid(2));
     expect(await repo.findById("999")).toBeNull();
-    expect((await repo.findByIds(["3", "999", "1"])).map((r) => r.id)).toEqual(["3", "1"]);
+    expect((await repo.findByIds([rid(3), "999", rid(1)])).map((r) => r.id)).toEqual([
+      rid(3),
+      rid(1),
+    ]);
   });
 });

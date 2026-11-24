@@ -9,6 +9,7 @@ import {
   createTestApp,
   type TestAppOptions,
 } from "../../test-utils/test-app.js";
+import { rid } from "../../test-utils/ids.js";
 
 async function createSearch(
   app: ReturnType<typeof createTestApp>["app"],
@@ -26,10 +27,10 @@ async function createSearch(
 describe("GET /api/v1/rooms/:roomId", () => {
   it("returns the room with all detail fields and no commute data without searchId", async () => {
     const { app } = createTestApp();
-    const response = await request(app).get("/api/v1/rooms/1");
+    const response = await request(app).get(`/api/v1/rooms/${rid(1)}`);
     expect(response.status).toBe(200);
     expect(response.body.room).toEqual({
-      id: "1",
+      id: rid(1),
       title: "Phòng có gác gần Bách Khoa",
       address: "125/4 Tô Hiến Thành, P.13, Quận 10",
       district: "Quận 10",
@@ -47,7 +48,6 @@ describe("GET /api/v1/rooms/:roomId", () => {
       cons: "Không có máy giặt riêng.",
       host: { name: "Chị Lan", phone: "0909 412 128", zalo: "0909412128" },
       source: { name: "Nhóm cho thuê phòng Quận 10", url: "https://example.com/tin-dang/phong-1" },
-      trustScore: expect.any(Number),
       updatedAt: "2026-11-12T09:30:00.000Z",
     });
     expect(response.body).not.toHaveProperty("commutes");
@@ -57,7 +57,9 @@ describe("GET /api/v1/rooms/:roomId", () => {
   it("adds commutes and evaluation when a searchId is given", async () => {
     const { app } = createTestApp();
     const searchId = await createSearch(app);
-    const response = await request(app).get("/api/v1/rooms/4").query({ searchId });
+    const response = await request(app)
+      .get(`/api/v1/rooms/${rid(4)}`)
+      .query({ searchId });
     expect(response.status).toBe(200);
     expect(response.body.commutes).toHaveLength(1);
     expect(response.body.commutes[0]).toMatchObject({
@@ -70,14 +72,16 @@ describe("GET /api/v1/rooms/:roomId", () => {
   it("returns an evaluation without commutes when the search has no destination", async () => {
     const { app } = createTestApp();
     const searchId = await createSearch(app, []);
-    const response = await request(app).get("/api/v1/rooms/4").query({ searchId });
+    const response = await request(app)
+      .get(`/api/v1/rooms/${rid(4)}`)
+      .query({ searchId });
     expect(response.body.commutes).toEqual([]);
     expect(response.body.evaluation.criteria).toHaveLength(3);
   });
 
   it("never exposes internal fields", async () => {
     const { app } = createTestApp();
-    const { body } = await request(app).get("/api/v1/rooms/1");
+    const { body } = await request(app).get(`/api/v1/rooms/${rid(1)}`);
     for (const hidden of ["_id", "__v", "noiseScore", "trafficScore", "location", "createdAt"]) {
       expect(body.room).not.toHaveProperty(hidden);
     }
@@ -85,29 +89,31 @@ describe("GET /api/v1/rooms/:roomId", () => {
 
   it("returns 404 for an unknown room", async () => {
     const { app } = createTestApp();
-    const response = await request(app).get("/api/v1/rooms/999");
+    const response = await request(app).get(`/api/v1/rooms/${rid(999)}`);
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
   });
 
   it("returns 404 for a REMOVED room but still shows a RENTED one", async () => {
     const rooms = createSeedRooms().map((room) =>
-      room.id === "1"
+      room.id === rid(1)
         ? { ...room, status: "REMOVED" as const }
-        : room.id === "2"
+        : room.id === rid(2)
           ? { ...room, status: "RENTED" as const }
           : room,
     );
     const { app } = createTestApp({ rooms });
-    expect((await request(app).get("/api/v1/rooms/1")).status).toBe(404);
-    const rented = await request(app).get("/api/v1/rooms/2");
+    expect((await request(app).get(`/api/v1/rooms/${rid(1)}`)).status).toBe(404);
+    const rented = await request(app).get(`/api/v1/rooms/${rid(2)}`);
     expect(rented.status).toBe(200);
     expect(rented.body.room.status).toBe("RENTED");
   });
 
   it("returns 404 when the searchId is unknown", async () => {
     const { app } = createTestApp();
-    const response = await request(app).get("/api/v1/rooms/1").query({ searchId: "nope" });
+    const response = await request(app)
+      .get(`/api/v1/rooms/${rid(1)}`)
+      .query({ searchId: "nope" });
     expect(response.status).toBe(404);
   });
 });
@@ -118,13 +124,13 @@ describe("POST /api/v1/rooms/compare", () => {
     const searchId = await createSearch(app);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
-      .send({ roomIds: ["3", "1", "4"], searchId });
+      .send({ roomIds: [rid(3), rid(1), rid(4)], searchId });
 
     expect(response.status).toBe(200);
     expect(response.body.rooms.map((r: { room: { id: string } }) => r.room.id)).toEqual([
-      "3",
-      "1",
-      "4",
+      rid(3),
+      rid(1),
+      rid(4),
     ]);
     const first = response.body.rooms[0];
     expect(first.room).toEqual(
@@ -139,10 +145,10 @@ describe("POST /api/v1/rooms/compare", () => {
 
     // room 4 scores 85 for ĐH Kinh tế, 2.9 triệu is the cheapest of 3.6 / 3.8 / 2.9
     expect(response.body.summary).toMatchObject({
-      bestOverall: "4",
-      bestPrice: "4",
+      bestOverall: rid(4),
+      bestPrice: rid(4),
     });
-    expect(["1", "3", "4"]).toContain(response.body.summary.bestCommute);
+    expect([rid(1), rid(3), rid(4)]).toContain(response.body.summary.bestCommute);
     expect(response.body.summary.explanation).toContain("Phòng yên tĩnh Xô Viết Nghệ Tĩnh");
     expect(response.body.summary.explanation).toContain("85/100");
   });
@@ -152,9 +158,9 @@ describe("POST /api/v1/rooms/compare", () => {
     const searchId = await createSearch(app);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
-      .send({ roomIds: ["10", "2"], searchId });
+      .send({ roomIds: [rid(10), rid(2)], searchId });
     // room 10 is 3 minutes away, room 2 is the cheapest
-    expect(response.body.summary).toMatchObject({ bestCommute: "10", bestPrice: "2" });
+    expect(response.body.summary).toMatchObject({ bestCommute: rid(10), bestPrice: rid(2) });
     expect(response.body.summary.explanation).toContain("giá thấp nhất");
     expect(response.body.summary.explanation).toContain("gần điểm đến nhất");
   });
@@ -164,7 +170,7 @@ describe("POST /api/v1/rooms/compare", () => {
     const searchId = await createSearch(app, []);
     const response = await request(app)
       .post("/api/v1/rooms/compare")
-      .send({ roomIds: ["1", "2"], searchId });
+      .send({ roomIds: [rid(1), rid(2)], searchId });
     expect(response.status).toBe(200);
     expect(response.body.summary.bestCommute).toBeNull();
     expect(response.body.rooms[0].commutes).toEqual([]);
@@ -173,9 +179,9 @@ describe("POST /api/v1/rooms/compare", () => {
   describe("422 when the number of rooms is not 2 to 4", () => {
     it.each([
       ["no rooms", []],
-      ["one room", ["1"]],
-      ["five rooms", ["1", "2", "3", "4", "5"]],
-      ["duplicated ids", ["1", "1"]],
+      ["one room", [rid(1)]],
+      ["five rooms", [rid(1), rid(2), rid(3), rid(4), rid(5)]],
+      ["duplicated ids", [rid(1), rid(1)]],
     ])("rejects %s", async (_name, roomIds) => {
       const { app } = createTestApp();
       const searchId = await createSearch(app);
@@ -188,8 +194,8 @@ describe("POST /api/v1/rooms/compare", () => {
       const { app } = createTestApp();
       const searchId = await createSearch(app);
       for (const roomIds of [
-        ["1", "2"],
-        ["1", "2", "3", "4"],
+        [rid(1), rid(2)],
+        [rid(1), rid(2), rid(3), rid(4)],
       ]) {
         const response = await request(app)
           .post("/api/v1/rooms/compare")
@@ -205,20 +211,20 @@ describe("POST /api/v1/rooms/compare", () => {
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")
-        .send({ roomIds: ["1", "999"], searchId });
+        .send({ roomIds: [rid(1), "999"], searchId });
       expect(response.status).toBe(404);
       expect(response.body.error.message).toContain("999");
     });
 
     it("returns 404 when a room is REMOVED", async () => {
       const rooms = createSeedRooms().map((room) =>
-        room.id === "2" ? { ...room, status: "REMOVED" as const } : room,
+        room.id === rid(2) ? { ...room, status: "REMOVED" as const } : room,
       );
       const { app } = createTestApp({ rooms });
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")
-        .send({ roomIds: ["1", "2"], searchId });
+        .send({ roomIds: [rid(1), rid(2)], searchId });
       expect(response.status).toBe(404);
     });
 
@@ -226,7 +232,7 @@ describe("POST /api/v1/rooms/compare", () => {
       const { app } = createTestApp();
       const response = await request(app)
         .post("/api/v1/rooms/compare")
-        .send({ roomIds: ["1", "2"], searchId: "nope" });
+        .send({ roomIds: [rid(1), rid(2)], searchId: "nope" });
       expect(response.status).toBe(404);
     });
   });
@@ -236,8 +242,8 @@ describe("POST /api/v1/rooms/compare", () => {
       ["missing roomIds", { searchId: "search-1" }],
       ["roomIds not a list", { roomIds: "1,2", searchId: "search-1" }],
       ["roomIds with a number", { roomIds: [1, 2], searchId: "search-1" }],
-      ["missing searchId", { roomIds: ["1", "2"] }],
-      ["blank searchId", { roomIds: ["1", "2"], searchId: "" }],
+      ["missing searchId", { roomIds: [rid(1), rid(2)] }],
+      ["blank searchId", { roomIds: [rid(1), rid(2)], searchId: "" }],
     ])("rejects %s", async (_name, payload) => {
       const { app } = createTestApp();
       const response = await request(app).post("/api/v1/rooms/compare").send(payload);
@@ -258,7 +264,7 @@ describe("POST /api/v1/rooms/compare", () => {
       generateText.mockClear(); // creating the search also asks Gemini to parse the query
       const response = await request(app)
         .post("/api/v1/rooms/compare")
-        .send({ roomIds: ["1", "4"], searchId });
+        .send({ roomIds: [rid(1), rid(4)], searchId });
       expect(response.body.summary.explanation).toBe("Phòng 4 là lựa chọn tốt nhất.");
       expect(generateText).toHaveBeenCalledTimes(1);
     });
@@ -271,7 +277,7 @@ describe("POST /api/v1/rooms/compare", () => {
       const searchId = await createSearch(app);
       const response = await request(app)
         .post("/api/v1/rooms/compare")
-        .send({ roomIds: ["1", "4"], searchId });
+        .send({ roomIds: [rid(1), rid(4)], searchId });
       expect(response.status).toBe(200);
       expect(response.body.summary.explanation).toContain("phù hợp nhất");
     });
