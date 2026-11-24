@@ -1,15 +1,16 @@
-import { createSeedRooms } from "../../../data/seed/rooms.seed.js";
+import { createSeedData } from "../../../data/seed/index.js";
 import type { Room } from "../../../domain/room.js";
 import type { Repositories } from "../index.js";
 import { MemoryCommuteCacheRepository } from "./memory-commute-cache.repository.js";
 import { MemoryRoomRepository } from "./memory-room.repository.js";
 import { MemorySearchRepository } from "./memory-search.repository.js";
 
-/** In-process repositories. Rooms default to the 12 prototype rooms. */
-export function createMemoryRepositories(rooms: readonly Room[] = createSeedRooms()): Repositories {
+/** In-process repositories. They start with the seed rooms and the seeded cached route. */
+export function createMemoryRepositories(rooms?: readonly Room[]): Repositories {
+  const seed = createSeedData();
   return {
-    rooms: new MemoryRoomRepository(rooms),
+    rooms: new MemoryRoomRepository(rooms ?? seed.rooms),
     searches: new MemorySearchRepository(),
-    commuteCache: new MemoryCommuteCacheRepository(),
+    commuteCache: new MemoryCommuteCacheRepository(rooms ? [] : seed.commuteCache),
   };
 }

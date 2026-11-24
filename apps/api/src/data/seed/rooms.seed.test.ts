@@ -6,11 +6,13 @@ import { rid } from "../../test-utils/ids.js";
 describe("room seed", () => {
   const rooms = createSeedRooms();
 
-  it("contains the 12 prototype rooms with string ids and AVAILABLE status", () => {
-    expect(rooms).toHaveLength(12);
-    expect(rooms.map((r) => r.id)).toEqual(Array.from({ length: 12 }, (_, i) => rid(i + 1)));
+  it("contains the 12 prototype rooms (AVAILABLE) plus one RENTED and one REMOVED room", () => {
+    expect(rooms).toHaveLength(14);
+    expect(rooms.map((r) => r.id)).toEqual(Array.from({ length: 14 }, (_, i) => rid(i + 1)));
     expect(rooms.every((r) => /^[0-9a-f]{24}$/.test(r.id))).toBe(true);
-    expect(rooms.every((r) => r.status === "AVAILABLE")).toBe(true);
+    expect(rooms.slice(0, 12).every((r) => r.status === "AVAILABLE")).toBe(true);
+    expect(rooms[12]?.status).toBe("RENTED");
+    expect(rooms[13]?.status).toBe("REMOVED");
   });
 
   it("stores noise and traffic as 'higher is worse' scores", () => {
@@ -41,8 +43,8 @@ describe("MemoryRoomRepository", () => {
   );
 
   it("filters by status", async () => {
-    expect(await repo.findAll()).toHaveLength(12);
-    expect(await repo.findAll({ status: "AVAILABLE" })).toHaveLength(11);
+    expect(await repo.findAll()).toHaveLength(14);
+    expect(await repo.findAll({ status: "AVAILABLE" })).toHaveLength(11); // first room made REMOVED
   });
 
   it("finds by id and by ids, skipping unknown ones", async () => {

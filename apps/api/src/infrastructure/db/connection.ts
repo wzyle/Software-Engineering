@@ -1,7 +1,6 @@
 import mongoose, { type Connection } from "mongoose";
 import type { Logger } from "../../common/logger.js";
-import { createSeedRooms } from "../../data/seed/rooms.seed.js";
-import { roomToDoc } from "../repositories/mongo/mappers.js";
+import { seedDatabase } from "./seed.js";
 import { createModels, type Models } from "./schemas.js";
 
 export interface MongoHandle {
@@ -25,8 +24,8 @@ export async function connectMongo(
   await Promise.all([models.rooms.init(), models.searches.init(), models.commuteCache.init()]);
 
   if ((await models.rooms.estimatedDocumentCount()) === 0) {
-    await models.rooms.insertMany(createSeedRooms().map(roomToDoc));
-    logger.info("seeded the rooms collection with the sample rooms");
+    await seedDatabase(models);
+    logger.info("seeded the database with the sample rooms (rooms collection was empty)");
   }
   return { connection, models, close: () => connection.close() };
 }
