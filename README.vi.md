@@ -4,6 +4,8 @@
 
 Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Ứng dụng web hiện là bản chuyển giao diện Homie (trang chủ, kết quả tìm kiếm, chi tiết phòng, so sánh), chạy trên dữ liệu giả lập đặt sau các interface service. Tích hợp MongoDB Atlas và hai luồng demo PA4 sẽ được triển khai ở bước sau.
 
+Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) để biết quy trình Git, quy tắc commit và quy trình pull request.
+
 ## Cấu trúc thư mục
 
 ```text

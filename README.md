@@ -4,6 +4,8 @@
 
 Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app is a UI-only port of the Homie design (home, search results, room details, compare) running on mock data behind service interfaces. MongoDB Atlas integration and the two PA4 demo flows are planned for a later step.
 
+Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflow, commit rules and pull request process.
+
 ## Repository structure
 
 ```text
