@@ -1,13 +1,68 @@
-import express from "express";
+import { createApp } from "./app.js";
+import { createLogger } from "./common/logger.js";
+import { ConfigError, loadConfig, type AppConfig } from "./config/env.js";
+import { createContainer } from "./container.js";
+import type { Repositories } from "./infrastructure/repositories/index.js";
+import { createMemoryRepositories } from "./infrastructure/repositories/memory/index.js";
 
-const host = "127.0.0.1";
-const port = 3000;
-const app = express();
+interface DataLayer {
+  repositories: Repositories;
+  close: () => Promise<void>;
+}
 
-app.get("/health", (_request, response) => {
-  response.json({ status: "ok" });
-});
+/** Memory needs nothing; MongoDB is only imported and connected when DATA_SOURCE=mongo. */
+async function createDataLayer(
+  config: AppConfig,
+  logger: ReturnType<typeof createLogger>,
+): Promise<DataLayer> {
+  if (config.dataSource === "mongo") {
+    if (!config.mongoUri) throw new ConfigError("MONGODB_URI is required when DATA_SOURCE=mongo");
+    const { connectMongo } = await import("./infrastructure/db/connection.js");
+    const { createMongoRepositories } =
+      await import("./infrastructure/repositories/mongo/index.js");
+    const mongo = await connectMongo(config.mongoUri, logger);
+    logger.info("connected to MongoDB");
+    return { repositories: createMongoRepositories(mongo.models), close: mongo.close };
+  }
+  return { repositories: createMemoryRepositories(), close: async () => undefined };
+}
 
-app.listen(port, host).once("listening", () => {
-  console.log(`Homie API listening at http://${host}:${port}`);
+async function main(): Promise<void> {
+  let config: AppConfig;
+  try {
+    config = loadConfig();
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    throw error;
+  }
+
+  const logger = createLogger(config.logLevel);
+  const data = await createDataLayer(config, logger);
+  const { apiRouter } = createContainer({ config, logger, repositories: data.repositories });
+  const app = createApp({ logger, corsOrigins: config.corsOrigins, apiRouter });
+
+  const server = app.listen(config.port, config.host);
+  server.once("listening", () => {
+    logger.info(
+      `Homie API listening at http://${config.host}:${config.port} (data source: ${config.dataSource})`,
+    );
+  });
+
+  const shutdown = (signal: string) => {
+    logger.info(`${signal} received, shutting down`);
+    server.close(() => {
+      data.close().finally(() => process.exit(0));
+    });
+  };
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`Failed to start the API: ${message}`);
+  process.exit(1);
 });

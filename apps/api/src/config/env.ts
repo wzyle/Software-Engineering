@@ -1,0 +1,78 @@
+import { z } from "zod";
+
+export interface AppConfig {
+  port: number;
+  host: string;
+  dataSource: "memory" | "mongo";
+  mongoUri: string | undefined;
+  corsOrigins: string[];
+  logLevel: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
+  geminiApiKey: string | undefined;
+  geminiModel: string;
+  mapboxToken: string | undefined;
+  routingUrl: string | undefined;
+  externalTimeoutMs: number;
+}
+
+const schema = z
+  .object({
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    HOST: z.string().min(1).default("127.0.0.1"),
+    DATA_SOURCE: z.enum(["memory", "mongo"]).default("memory"),
+    MONGODB_URI: z.string().min(1).optional(),
+    CORS_ORIGIN: z.string().default("http://localhost:5173,http://127.0.0.1:5173"),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z.string().min(1).default("gemini-2.0-flash"),
+    MAPBOX_TOKEN: z.string().min(1).optional(),
+    ROUTING_URL: z.url().optional(),
+    EXTERNAL_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(4000),
+  })
+  .refine((env) => env.DATA_SOURCE !== "mongo" || env.MONGODB_URI, {
+    path: ["MONGODB_URI"],
+    message: "is required when DATA_SOURCE=mongo",
+  });
+
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfigError";
+  }
+}
+
+/** Treats empty strings (as in `KEY=` lines of a .env file) as "not set". */
+function withoutEmptyValues(env: NodeJS.ProcessEnv): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value !== undefined && value.trim() !== "") result[key] = value.trim();
+  }
+  return result;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = schema.safeParse(withoutEmptyValues(env));
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `  - ${issue.path.join(".") || "env"}: ${issue.message}`)
+      .join("\n");
+    throw new ConfigError(`Invalid environment configuration:\n${details}`);
+  }
+  const e = parsed.data;
+  return {
+    port: e.PORT,
+    host: e.HOST,
+    dataSource: e.DATA_SOURCE,
+    mongoUri: e.MONGODB_URI,
+    corsOrigins: e.CORS_ORIGIN.split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    logLevel: e.LOG_LEVEL,
+    geminiApiKey: e.GEMINI_API_KEY,
+    geminiModel: e.GEMINI_MODEL,
+    mapboxToken: e.MAPBOX_TOKEN,
+    routingUrl: e.ROUTING_URL,
+    externalTimeoutMs: e.EXTERNAL_TIMEOUT_MS,
+  };
+}

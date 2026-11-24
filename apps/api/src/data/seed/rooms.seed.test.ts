@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { MemoryRoomRepository } from "../../infrastructure/repositories/memory/memory-room.repository.js";
+import { createSeedRooms } from "./rooms.seed.js";
+
+describe("room seed", () => {
+  const rooms = createSeedRooms();
+
+  it("contains the 12 prototype rooms with string ids and AVAILABLE status", () => {
+    expect(rooms).toHaveLength(12);
+    expect(rooms.map((r) => r.id)).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(rooms.every((r) => r.status === "AVAILABLE")).toBe(true);
+  });
+
+  it("stores noise and traffic as 'higher is worse' scores", () => {
+    const first = rooms[0];
+    // prototype ENV[1] = [quiet 6, traffic 5]
+    expect(first?.noiseScore).toBe(4);
+    expect(first?.trafficScore).toBe(5);
+    expect(rooms.every((r) => r.noiseScore >= 0 && r.noiseScore <= 10)).toBe(true);
+  });
+
+  it("fills the contract fields", () => {
+    const room = rooms[2];
+    expect(room?.fees).toEqual({ electricity: 4000, water: 100000, internet: 0, parking: 50000 });
+    expect(room?.depositMonths).toBe(2);
+    expect(room?.host.zalo).toBe("0938221490");
+    expect(room?.trustScore).toBeGreaterThanOrEqual(70);
+    expect(room?.trustScore).toBeLessThanOrEqual(95);
+  });
+
+  it("returns fresh objects on every call", () => {
+    expect(createSeedRooms()[0]).not.toBe(rooms[0]);
+  });
+});
+
+describe("MemoryRoomRepository", () => {
+  const repo = new MemoryRoomRepository(
+    createSeedRooms().map((r, i) => (i === 0 ? { ...r, status: "REMOVED" as const } : r)),
+  );
+
+  it("filters by status", async () => {
+    expect(await repo.findAll()).toHaveLength(12);
+    expect(await repo.findAll({ status: "AVAILABLE" })).toHaveLength(11);
+  });
+
+  it("finds by id and by ids, skipping unknown ones", async () => {
+    expect((await repo.findById("2"))?.id).toBe("2");
+    expect(await repo.findById("999")).toBeNull();
+    expect((await repo.findByIds(["3", "999", "1"])).map((r) => r.id)).toEqual(["3", "1"]);
+  });
+});

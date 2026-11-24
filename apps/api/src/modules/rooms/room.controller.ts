@@ -1,0 +1,19 @@
+import type { Request, Response } from "express";
+import { parseOrThrow } from "../../common/validate.js";
+import { compareBodySchema, roomDetailsQuerySchema, roomIdParamsSchema } from "./room.schemas.js";
+import type { RoomService } from "./room.service.js";
+
+export class RoomController {
+  constructor(private readonly service: RoomService) {}
+
+  details = async (request: Request, response: Response): Promise<void> => {
+    const { roomId } = parseOrThrow(roomIdParamsSchema, request.params);
+    const { searchId } = parseOrThrow(roomDetailsQuerySchema, request.query);
+    response.json(await this.service.getDetails(roomId, searchId));
+  };
+
+  compare = async (request: Request, response: Response): Promise<void> => {
+    const input = parseOrThrow(compareBodySchema, request.body);
+    response.json(await this.service.compare(input));
+  };
+}

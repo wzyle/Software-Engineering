@@ -1,0 +1,132 @@
+import type { Room, RoomStatus, RoomType } from "../../../domain/room.js";
+import type { Importance, Search } from "../../../domain/search.js";
+import type { CachedCommute } from "../commute-cache.repository.js";
+import type { CommuteCacheDoc, GeoPointDoc, RoomDoc, SearchDoc } from "../../db/schemas.js";
+
+const point = (lat: number, lng: number): GeoPointDoc => ({
+  type: "Point",
+  coordinates: [lng, lat],
+});
+
+export function roomToDoc(room: Room): RoomDoc {
+  return {
+    _id: room.id,
+    title: room.title,
+    address: room.address,
+    district: room.district,
+    location: point(room.location.lat, room.location.lng),
+    price: room.price,
+    area: room.area,
+    dimensions: room.dimensions,
+    roomType: room.roomType,
+    amenities: [...room.amenities],
+    fees: { ...room.fees },
+    depositMonths: room.depositMonths,
+    pros: room.pros,
+    cons: room.cons,
+    noiseScore: room.noiseScore,
+    trafficScore: room.trafficScore,
+    host: { ...room.host },
+    source: { ...room.source },
+    images: room.images.map((image) => ({ url: image.url, order: image.order })),
+    status: room.status,
+    trustScore: room.trustScore,
+    createdAt: room.createdAt,
+    updatedAt: room.updatedAt,
+  };
+}
+
+export function docToRoom(doc: RoomDoc): Room {
+  const [lng, lat] = doc.location.coordinates;
+  return {
+    id: doc._id,
+    title: doc.title,
+    address: doc.address,
+    district: doc.district,
+    location: { lat, lng },
+    price: doc.price,
+    area: doc.area,
+    dimensions: doc.dimensions,
+    roomType: doc.roomType as RoomType,
+    amenities: [...doc.amenities],
+    fees: { ...doc.fees },
+    depositMonths: doc.depositMonths,
+    pros: doc.pros,
+    cons: doc.cons,
+    noiseScore: doc.noiseScore,
+    trafficScore: doc.trafficScore,
+    host: { ...doc.host },
+    source: { ...doc.source },
+    images: (doc.images ?? []).map((image) => ({ url: image.url, order: image.order })),
+    status: doc.status as RoomStatus,
+    trustScore: doc.trustScore,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+  };
+}
+
+export function searchToDoc(search: Search): SearchDoc {
+  return {
+    _id: search.id,
+    query: search.query,
+    parsed: {
+      ...search.parsed,
+      district: [...search.parsed.district],
+      amenities: [...search.parsed.amenities],
+    },
+    budget: search.budget,
+    importance: { ...search.importance },
+    destinations: search.destinations.map((d) => ({
+      name: d.name,
+      address: d.address,
+      location: point(d.lat, d.lng),
+      priority: d.priority,
+    })),
+    resultRoomIds: [...search.resultRoomIds],
+    createdAt: search.createdAt,
+  };
+}
+
+export function docToSearch(doc: SearchDoc): Search {
+  return {
+    id: doc._id,
+    query: doc.query,
+    parsed: {
+      budget: doc.parsed.budget ?? null,
+      district: [...doc.parsed.district],
+      amenities: [...doc.parsed.amenities],
+      roomType: doc.parsed.roomType ?? null,
+    },
+    budget: doc.budget,
+    importance: doc.importance as Importance,
+    destinations: doc.destinations.map((d) => ({
+      name: d.name,
+      address: d.address,
+      lat: d.location.coordinates[1],
+      lng: d.location.coordinates[0],
+      priority: d.priority,
+    })),
+    resultRoomIds: [...doc.resultRoomIds],
+    createdAt: doc.createdAt,
+  };
+}
+
+export function cacheToDoc(entry: CachedCommute): CommuteCacheDoc {
+  return { ...entry };
+}
+
+export function docToCache(doc: CommuteCacheDoc): CachedCommute {
+  return {
+    roomId: doc.roomId,
+    destinationKey: doc.destinationKey,
+    distanceKm: doc.distanceKm,
+    motorbikeMin: doc.motorbikeMin,
+    motorbikeKm: doc.motorbikeKm,
+    walkingMin: doc.walkingMin,
+    busMin: doc.busMin,
+    busRoute: doc.busRoute,
+    metroMin: doc.metroMin ?? null,
+    metroStation: doc.metroStation ?? null,
+    computedAt: doc.computedAt,
+  };
+}
