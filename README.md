@@ -56,6 +56,7 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 │       │   │   ├── repositories/  # Memory and MongoDB repositories
 │       │   │   ├── clients/       # Gemini, routing, geocoding
 │       │   │   └── db/            # Mongoose schemas, indexes, seeding
+│       │   ├── scripts/           # Seed command
 │       │   ├── data/seed/         # Sample rooms, places, metro stations
 │       │   └── test-utils/        # Helpers for end-to-end tests
 │       ├── .env.example           # Environment variable template
