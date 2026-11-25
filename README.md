@@ -60,15 +60,24 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 │       │   ├── data/seed/         # Sample rooms, places, metro stations
 │       │   └── test-utils/        # Helpers for end-to-end tests
 │       ├── .env.example           # Environment variable template
+│       ├── .prettierignore        # Files Prettier skips
 │       ├── README.md              # Run, endpoints, decisions
 │       ├── eslint.config.js
 │       ├── vitest.config.ts
 │       ├── package.json
 │       ├── tsconfig.json
 │       └── tsconfig.build.json    # Build config without tests
+├── .editorconfig                  # Editor settings (LF, 2 spaces)
 ├── .gitattributes                 # Forces LF line endings
+├── .github/                       # CI workflow and pull request template
+│   ├── workflows/
+│   │   └── ci.yml                 # CI: typecheck, lint, test, build
+│   └── pull_request_template.md   # Pull request template
 ├── .gitignore
+├── .prettierignore                # Files Prettier skips
 ├── .prettierrc.json               # Prettier settings
+├── CONTRIBUTING.md                # Git workflow, commits, pull requests
+├── CONTRIBUTING.vi.md             # Same guide in Vietnamese
 ├── package.json                   # Workspace configuration and scripts
 ├── package-lock.json              # Dependency versions for both workspaces
 ├── README.md
