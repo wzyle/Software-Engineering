@@ -60,15 +60,24 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 │       │   ├── data/seed/         # Phòng mẫu, địa điểm, ga metro
 │       │   └── test-utils/        # Hàm hỗ trợ test end-to-end
 │       ├── .env.example           # Mẫu biến môi trường
+│       ├── .prettierignore        # File Prettier bỏ qua
 │       ├── README.md              # Cách chạy, endpoint, quyết định thiết kế
 │       ├── eslint.config.js
 │       ├── vitest.config.ts
 │       ├── package.json
 │       ├── tsconfig.json
 │       └── tsconfig.build.json    # Cấu hình build không gồm test
+├── .editorconfig                  # Cài đặt editor (LF, 2 dấu cách)
 ├── .gitattributes                 # Ép dùng xuống dòng LF
+├── .github/                       # CI và mẫu pull request
+│   ├── workflows/
+│   │   └── ci.yml                 # CI: typecheck, lint, test, build
+│   └── pull_request_template.md   # Mẫu pull request
 ├── .gitignore
+├── .prettierignore                # File Prettier bỏ qua
 ├── .prettierrc.json               # Cấu hình Prettier
+├── CONTRIBUTING.md                # Quy trình Git, commit, pull request
+├── CONTRIBUTING.vi.md             # Cùng nội dung bằng tiếng Anh
 ├── package.json                   # Cấu hình workspace và lệnh npm
 ├── package-lock.json              # Phiên bản dependency của cả hai workspace
 ├── README.md
