@@ -4,16 +4,15 @@ import styles from "./CommuteBoxes.module.css";
 
 interface CommuteBoxesProps {
   commute: Commute;
-  /** Name of the metro station nearest the room, shown when there is no metro route. */
-  fallbackStation?: string;
   columns?: 2 | 3;
   showWalk?: boolean;
 }
 
+export const METRO_UNAVAILABLE = "Chưa có phương án Metro cho chặng này";
+
 /** Compact grid of travel times by motorbike, metro and bus (and optionally on foot). */
 export function CommuteBoxes({
   commute,
-  fallbackStation,
   columns = 3,
   showWalk = false,
 }: CommuteBoxesProps) {
@@ -29,10 +28,14 @@ export function CommuteBoxes({
       </div>
       <div>
         <b>Metro</b>
-        <span>{commute.metro ? `${commute.metro.min} phút` : "Không có"}</span>
-        <small>
-          {commute.metro ? `Ga ${commute.metro.station}` : (fallbackStation ?? "Không có ga gần")}
-        </small>
+        {commute.metro ? (
+          <>
+            <span>{commute.metro.min} phút</span>
+            <small>Ga {commute.metro.station}</small>
+          </>
+        ) : (
+          <small className={styles.metroUnavailable}>{METRO_UNAVAILABLE}</small>
+        )}
       </div>
       <div>
         <b>Xe buýt</b>

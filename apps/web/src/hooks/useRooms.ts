@@ -1,27 +1,48 @@
 import { useCallback } from "react";
-import { roomService } from "@/services";
-import type { Room, RoomDetails } from "@/types/room";
-import { useResource, type Resource } from "./useResource";
+import { roomService } from "@/services/roomService";
+import { buildRoomDetails } from "@/lib/roomDetails";
+import {
+  ApiError,
+  fromDestination,
+  readSearch,
+  toCommute,
+  toEvaluation,
+  toRoom,
+} from "@/services/searchApi";
+import { useResource } from "./useResource";
 
-const loadRooms = () => roomService.listRooms();
-const loadSavedIds = () => roomService.listSavedRoomIds();
-
-export function useRooms(): { resource: Resource<Room[]>; reload: () => void } {
-  return useResource("rooms", loadRooms);
+export function useRooms() {
+  return useResource("rooms", roomService.listRooms);
 }
 
-export function useSavedRoomIds(): Resource<number[]> {
-  return useResource("saved-room-ids", loadSavedIds).resource;
+export function useSavedRoomIds() {
+  return useResource("saved-room-ids", roomService.listSavedRoomIds).resource;
 }
 
-/** Loads one room plus its extended listing details. `data` is null when the room does not exist. */
-export function useRoomWithDetails(
-  id: number,
-): Resource<{ room: Room; details: RoomDetails } | null> {
+export function useRoomWithDetails(id: string, searchId: string | null) {
   const load = useCallback(async () => {
-    const room = await roomService.getRoomById(id);
-    if (!room) return null;
-    return { room, details: await roomService.getRoomDetails(room) };
-  }, [id]);
-  return useResource(`room-${id}`, load).resource;
+    try {
+      const snapshot = searchId
+        ? await readSearch(searchId).catch((error: unknown) => {
+            if (error instanceof ApiError && error.status === 404) return null;
+            throw error;
+          })
+        : null;
+      const result = await roomService.getRoomDetails(id, snapshot?.searchId ?? null);
+      if (!result) return { kind: "missing" } as const;
+      const room = toRoom(result.room);
+      return {
+        kind: "available",
+        room,
+        destination: snapshot?.destinations[0] ? fromDestination(snapshot.destinations[0]) : null,
+        details: buildRoomDetails(room, result.room.updatedAt, result.room.source),
+        evaluation: toEvaluation(result.evaluation),
+        commute: toCommute(result.commutes?.[0]),
+      } as const;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 410) return { kind: "rented" } as const;
+      throw error;
+    }
+  }, [id, searchId]);
+  return useResource(`room-${id}-${searchId ?? ""}`, load);
 }

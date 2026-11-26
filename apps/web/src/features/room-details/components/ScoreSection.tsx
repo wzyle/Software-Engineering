@@ -1,20 +1,16 @@
 import { PreferencePrompt } from "@/components/rooms/PreferencePrompt";
 import { Icon } from "@/components/ui/Icon";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
-import type { Scoring } from "@/hooks/useScoring";
-import type { Room } from "@/types/room";
+import type { Evaluation } from "@/types/preferences";
 import styles from "./RoomDetails.module.css";
 
 interface ScoreSectionProps {
-  room: Room;
-  scoring: Scoring;
+  evaluation: Evaluation | null;
 }
 
 /** AI match breakdown for one room, or a prompt to set criteria when none are applied. */
-export function ScoreSection({ room, scoring }: ScoreSectionProps) {
-  const evaluation = scoring.evaluate(room);
+export function ScoreSection({ evaluation }: ScoreSectionProps) {
   if (!evaluation) return <PreferencePrompt />;
-  const tradeoff = scoring.tradeoff(room, evaluation);
 
   return (
     <div className={styles.stack}>
@@ -49,12 +45,6 @@ export function ScoreSection({ room, scoring }: ScoreSectionProps) {
           </div>
         ))}
       </div>
-      {tradeoff && (
-        <div className={styles.scoreBox}>
-          <h3 className={`text-small ${styles.bold}`}>Đánh giá đánh đổi</h3>
-          <p className={`text-small ${styles.pretty}`}>{tradeoff.sentences.join(" ")}</p>
-        </div>
-      )}
       <p className="text-caption muted">Phân tích do AI tạo, chỉ để tham khảo</p>
     </div>
   );

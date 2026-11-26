@@ -22,7 +22,7 @@ export function RoomCard({ room, score, commuteText, saved, onToggleSave }: Room
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
-        <PhotoPlaceholder label="Ảnh phòng" className={styles.photoFill} />
+        <PhotoPlaceholder src={room.images[0]} label="Ảnh minh họa" className={styles.photoFill} />
         <IconButton
           icon="favorite"
           label={saved ? "Bỏ lưu phòng" : "Lưu phòng"}

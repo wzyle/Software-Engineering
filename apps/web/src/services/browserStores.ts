@@ -1,8 +1,16 @@
+import { isRoomId, roomId } from "@/lib/roomId";
 import { createPersistentStore } from "@/lib/createStore";
 import { CRITERIA, DEFAULT_PREFERENCES, IMPORTANCE_LEVELS } from "@/lib/scoring";
 import type { AppliedPreferences, ImportanceLevel, Preferences } from "@/types/preferences";
 
 export const MAX_COMPARE_ROOMS = 4;
+
+export const lastSearchStore = createPersistentStore<string | null>({
+  storage: () => sessionStorage,
+  key: "homie-search-id",
+  initial: null,
+  parse: (value) => (typeof value === "string" && isRoomId(value) ? value : null),
+});
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -34,13 +42,21 @@ export const destinationStore = createPersistentStore<string | null>({
 });
 
 /** Room ids selected for comparison (localStorage). */
-export const compareStore = createPersistentStore<readonly number[]>({
+export const compareStore = createPersistentStore<readonly string[]>({
   storage: () => localStorage,
   key: "homie-cmp-ids",
   initial: [],
   parse: (raw) =>
     Array.isArray(raw)
-      ? raw.filter((id): id is number => typeof id === "number").slice(0, MAX_COMPARE_ROOMS)
+      ? [
+          ...new Set(
+            raw
+              .flatMap((id: unknown) =>
+                typeof id === "number" || typeof id === "string" ? [roomId(id)] : [],
+              )
+              .filter(isRoomId),
+          ),
+        ].slice(0, MAX_COMPARE_ROOMS)
       : null,
 });
 

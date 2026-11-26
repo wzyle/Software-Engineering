@@ -1,30 +1,28 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
-import { placeService } from "@/services";
+import { findDestination, suggestPlaces } from "@/services/searchApi";
+import type { Place } from "@/types/room";
 import styles from "./DestinationDialog.module.css";
 
 interface DestinationDialogProps {
   open: boolean;
-  /** Prefilled value when the dialog opens. */
   initialValue?: string;
   title?: string;
-  /** Short sentence under the title. */
   description?: string;
   label?: string;
   placeholder?: string;
   onClose: () => void;
-  onConfirm: (placeName: string) => void;
+  onConfirm: (name: string) => void;
 }
 
 export function DestinationDialog(props: DestinationDialogProps) {
-  // Remount the form each time the dialog opens so the input starts fresh.
-  return props.open ? <DestinationDialogContent {...props} /> : null;
+  return props.open ? <DestinationForm {...props} /> : null;
 }
 
-function DestinationDialogContent({
+function DestinationForm({
   initialValue = "",
   title = "Đặt điểm đến",
   description,
@@ -35,28 +33,54 @@ function DestinationDialogContent({
 }: DestinationDialogProps) {
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState<Place[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = () => {
-    if (!value.trim()) {
+  useEffect(() => {
+    const query = value.trim();
+    if (query.length < 2) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void suggestPlaces(query, controller.signal).then(
+        (places) => {
+          if (!controller.signal.aborted) setSuggestions(places);
+        },
+        () => {
+          if (!controller.signal.aborted) setSuggestions([]);
+        },
+      );
+    }, 180);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [value]);
+
+  const submit = async () => {
+    const query = value.trim();
+    if (submitting) return;
+    if (!query) {
       setError("Nhập tên địa điểm hoặc địa chỉ.");
       return;
     }
-    const place = placeService.findPlace(value);
-    if (!place) {
-      setError("Chưa tìm thấy địa điểm. Chọn một gợi ý bên dưới.");
-      return;
+    setSubmitting(true);
+    try {
+      const place = suggestions.find(({ n }) => n === query) ?? (await findDestination(query));
+      if (!place) {
+        setError("Chưa tìm thấy địa điểm. Thử nhập tên khác.");
+        return;
+      }
+      onConfirm(place.n);
+    } catch {
+      setError("Chưa tải được địa điểm. Vui lòng thử lại.");
+    } finally {
+      setSubmitting(false);
     }
-    onConfirm(place.n);
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submit();
-  };
-
-  const choose = (name: string) => {
-    setValue(name);
-    setError("");
+    void submit();
   };
 
   return (
@@ -69,8 +93,8 @@ function DestinationDialogContent({
           <Button variant="secondary" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="primary" onClick={submit}>
-            Xác nhận
+          <Button variant="primary" onClick={() => void submit()} disabled={submitting}>
+            {submitting ? "Đang tìm…" : "Xác nhận"}
           </Button>
         </>
       }
@@ -85,16 +109,20 @@ function DestinationDialogContent({
           error={error || undefined}
           onChange={(event) => {
             setValue(event.target.value);
+            setSuggestions([]);
             setError("");
           }}
         />
         <div className={styles.suggestions}>
-          {placeService.listPlaces().map((place) => (
+          {suggestions.map((place) => (
             <Chip
               key={place.n}
               label={place.n}
               selected={value === place.n}
-              onClick={() => choose(place.n)}
+              onClick={() => {
+                setValue(place.n);
+                setError("");
+              }}
             />
           ))}
         </div>

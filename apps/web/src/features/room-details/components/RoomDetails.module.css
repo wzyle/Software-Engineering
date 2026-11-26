@@ -33,22 +33,15 @@
 }
 
 /* Gallery */
-.mosaic {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  grid-template-rows: 200px 200px;
-  gap: 8px;
+.roomPhoto {
+  position: relative;
+  margin: 0;
   overflow: hidden;
   border-radius: var(--radius-card);
 }
 
-.tile {
-  position: relative;
-  min-height: 0;
-}
-
-.tileTall {
-  grid-row: span 2;
+.roomPhotoFill {
+  height: clamp(220px, 42vw, 460px);
 }
 
 .caption {
@@ -59,12 +52,6 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
-}
-
-.morePhotos {
-  position: absolute;
-  right: 8px;
-  top: 8px;
 }
 
 /* Title */
@@ -482,25 +469,12 @@
     position: static;
   }
 
-  .mosaic {
-    grid-template-rows: 160px 160px;
-  }
-
   .skeletonCols {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
-  .mosaic {
-    grid-template-columns: 1fr;
-    grid-template-rows: 220px;
-  }
-
-  .mosaic > :not(:first-child) {
-    display: none;
-  }
-
   .commuteGrid {
     grid-template-columns: minmax(0, 1fr);
   }

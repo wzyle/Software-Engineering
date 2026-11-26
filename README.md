@@ -2,7 +2,7 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app is a UI-only port of the Homie design (home, search results, room details, compare) running on mock data behind service interfaces. The API implements search, destination, room details and compare (see [apps/api/README.md](apps/api/README.md)); connecting the web app to it is planned for a later step.
+Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app uses the API for room search, destination updates, details and comparison. The API reads Atlas for the PA4 demo and supports an in-memory mode for local development. [API documentation](apps/api/README.md)
 
 Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflow, commit rules and pull request process.
 
@@ -31,7 +31,7 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 │   │       │   ├── layout/        # Header, footer, breadcrumbs, app layout
 │   │       │   ├── rooms/         # Room card and prompts
 │   │       │   └── destination/   # Destination chip, dialog and notice
-│   │       ├── services/          # API client and mock services behind interfaces
+│   │       ├── services/          # API client and browser stores
 │   │       ├── data/              # Mock HCMC rooms, places and map geometry
 │   │       ├── lib/               # Pure logic: scoring, commute, formatters
 │   │       ├── hooks/             # Shared React hooks and stores
@@ -106,7 +106,7 @@ From the same directory, start the frontend in a second PowerShell window.
 npm.cmd run dev:web
 ```
 
-Open [http://localhost:5173](http://localhost:5173) to see the Homie home page. The web app does not call the API yet; the Vite development proxy still forwards `/health`. You can open [http://localhost:3000/health](http://localhost:3000/health) directly and expect HTTP 200 with `{"status":"ok"}`.
+Open [Homie](http://127.0.0.1:5173/). Vite forwards `/api/v1` and `/health` to the backend on port 3000. To run the Atlas demo, set `HOMIE_DEMO_MONGODB_URI` in the Git-ignored `apps/api/.env` and use `npm.cmd run dev:demo` for the API terminal. This targets `homie`. [Demo database setup](apps/api/README.md#run-the-atlas-demo)
 
 The default setup works without an environment file. The web and API use ports `5173` and `3000`, respectively.
 

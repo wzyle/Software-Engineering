@@ -9,7 +9,7 @@ import styles from "./CompareBar.module.css";
 
 interface CompareBarProps {
   rooms: readonly Room[];
-  onRemove: (id: number) => void;
+  onRemove: (id: string) => void;
   onClear: () => void;
   onView: () => void;
 }
@@ -31,7 +31,7 @@ export function CompareBar({ rooms, onRemove, onClear, onView }: CompareBarProps
             const room = rooms[index];
             return room ? (
               <div key={room.id} className={styles.slot}>
-                <PhotoPlaceholder iconSize={20} className={styles.thumb} />
+                <PhotoPlaceholder src={room.images[0]} iconSize={20} className={styles.thumb} />
                 <div className={styles.slotText}>
                   <div className={`text-small ellipsis ${styles.slotPrice}`}>
                     {formatVnd(room.price)}

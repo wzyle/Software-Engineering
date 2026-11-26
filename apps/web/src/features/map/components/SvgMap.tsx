@@ -10,12 +10,12 @@ import styles from "./SvgMap.module.css";
 interface SvgMapProps {
   rooms: readonly Room[];
   destination: Place | null;
-  selectedId: number;
+  selectedId: string;
   /** Draw the highlighted route line from the selected room to the destination. */
   showRoute: boolean;
   view: MapView;
   interactive?: boolean;
-  onSelect?: (id: number) => void;
+  onSelect?: (id: string) => void;
 }
 
 const FONT = "Be Vietnam Pro";

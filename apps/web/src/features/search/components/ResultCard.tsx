@@ -15,6 +15,7 @@ interface ResultCardProps {
   commuteMinutes: number | null;
   destinationName: string | null;
   score?: number;
+  searchId?: string;
   near?: NearMatch;
   compared: boolean;
   onToggleCompare: () => void;
@@ -27,6 +28,7 @@ export function ResultCard({
   commuteMinutes,
   destinationName,
   score,
+  searchId,
   near,
   compared,
   onToggleCompare,
@@ -35,7 +37,7 @@ export function ResultCard({
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
-        <PhotoPlaceholder label="Ảnh phòng" className={styles.photoFill} />
+        <PhotoPlaceholder src={room.images[0]} label="Ảnh minh họa" className={styles.photoFill} />
         <IconButton
           icon="favorite"
           label="Lưu phòng"
@@ -81,7 +83,7 @@ export function ResultCard({
             <span className="sr-only"> phòng {room.name}</span>
           </label>
           <LinkButton
-            to={ROUTES.room(room.id)}
+            to={ROUTES.room(room.id, searchId)}
             variant="tertiary"
             iconRight="arrow_forward"
             className={styles.detail}

@@ -2,7 +2,7 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Bộ khung web PA4 dùng React và TypeScript cho frontend, Express trên Node.js và TypeScript cho API. Ứng dụng web hiện là bản chuyển giao diện Homie (trang chủ, kết quả tìm kiếm, chi tiết phòng, so sánh), chạy trên dữ liệu giả lập đặt sau các interface service. API đã có tìm kiếm, đặt điểm đến, chi tiết phòng và so sánh (xem [apps/api/README.md](apps/api/README.md)); nối web với API sẽ làm ở bước sau.
+Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Web PA4 dùng React và TypeScript. Web gọi API Express để tìm phòng, đặt điểm đến, xem chi tiết và so sánh. Bản demo dùng dữ liệu phòng mẫu trên MongoDB Atlas. [Tài liệu API](apps/api/README.md)
 
 Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) để biết quy trình Git, quy tắc commit và quy trình pull request.
 
@@ -31,8 +31,8 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 │   │       │   ├── layout/        # Header, footer, breadcrumb, bố cục chung
 │   │       │   ├── rooms/         # Thẻ phòng và lời nhắc
 │   │       │   └── destination/   # Chip, hộp thoại và thông báo điểm đến
-│   │       ├── services/          # API client và service giả lập sau interface
-│   │       ├── data/              # Dữ liệu giả lập phòng, địa điểm và bản đồ TP.HCM
+│   │       ├── services/          # API client và trạng thái lưu trong trình duyệt
+│   │       ├── data/              # Dữ liệu địa điểm, tiện nghi và bản đồ TP.HCM
 │   │       ├── lib/               # Logic thuần: chấm điểm, di chuyển, định dạng
 │   │       ├── hooks/             # Hook React và store dùng chung
 │   │       ├── types/             # Kiểu TypeScript dùng chung
@@ -106,9 +106,23 @@ Chạy frontend trong cửa sổ PowerShell thứ hai, cũng từ thư mục g�
 npm.cmd run dev:web
 ```
 
-Mở [http://localhost:5173](http://localhost:5173) để xem trang chủ Homie. Web chưa gọi API; proxy phát triển của Vite vẫn chuyển tiếp `/health`. Bạn có thể mở trực tiếp [http://localhost:3000/health](http://localhost:3000/health) để nhận HTTP 200 và `{"status":"ok"}`.
+Mở [Homie](http://127.0.0.1:5173/). Vite chuyển `/api/v1` và `/health` tới backend ở cổng 3000. Để chạy demo với Atlas, cấu hình `HOMIE_DEMO_MONGODB_URI` trong `apps/api/.env` và chạy `npm.cmd run dev:demo` ở terminal API. Lệnh này chọn database `homie`. [Cấu hình database demo](apps/api/README.md#run-the-atlas-demo)
 
 Setup mặc định chạy được mà không cần file môi trường. Web dùng cổng `5173`, API dùng cổng `3000`.
+
+## Tổng duyệt demo PA4
+
+Tình huống 3–5 phút dành cho sinh viên tìm phòng dưới 4 triệu có máy lạnh để đi học tại ĐH Bách Khoa.
+
+| Bước | Thao tác | Kết quả cần thấy |
+| --- | --- | --- |
+| 1 | Chạy `npm.cmd run dev:demo` và `npm.cmd run dev:web` trong hai terminal. Mở [Homie](http://127.0.0.1:5173/) trong cửa sổ trình duyệt mới không dùng lại dữ liệu phiên cũ. | Trang chủ có thẻ phòng và ảnh. [Health qua Vite](http://127.0.0.1:5173/health) trả `{"status":"ok"}`. |
+| 2 | Tìm **Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh**, rồi chọn điểm đến **ĐH Bách Khoa**. | Thẻ phòng hiện thời gian đi. Đặt điểm đến giữ nguyên `searchId` của lượt tìm. |
+| 3 | Bấm **Phân tích** rồi bấm **F5**. | Có điểm phù hợp. Lượt phân tích có `searchId` mới. F5 đọc lại cùng lượt phân tích và giữ thứ tự, điểm, thời gian đi. |
+| 4 | Mở chi tiết một phòng và quay lại kết quả. Chọn **Phòng yên tĩnh Xô Viết Nghệ Tĩnh** và **Phòng có gác gần Bách Khoa**, rồi bấm **Xem so sánh**. | Danh sách, chi tiết và so sánh khớp về tên, giá và ảnh. Hai phòng hiển thị cạnh nhau với hai ảnh riêng. |
+| 5 | Trong màn hình so sánh, mở **Xem bản đồ**. Đổi điểm đến sang **Landmark 81** và mở lại bản đồ nếu cần. | Cùng `searchId`. Metro của phòng Xô Viết Nghệ Tĩnh chuyển từ **Chưa có phương án Metro cho chặng này** sang khoảng **30 phút**, ga **Văn Thánh**. Phòng gần Bách Khoa vẫn hiện thông báo chưa có phương án Metro. |
+
+Có thể mở DevTools → Network và lọc `/api/v1` để kiểm tra lượt tìm mới trả HTTP `201`, còn đổi điểm đến, đọc lại, chi tiết và so sánh trả `200`. Thử các profile fixture trên `homie_test`, dùng `homie` cho buổi demo. [Cấu hình Atlas và lệnh kiểm thử MongoDB](apps/api/README.md#run-the-atlas-demo)
 
 ## Kiểm tra và build
 

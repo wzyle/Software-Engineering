@@ -8,7 +8,6 @@ import { CRITERIA } from "@/lib/scoring";
 import type { Evaluation, Preferences } from "@/types/preferences";
 import type { Room } from "@/types/room";
 import type { AnalysisStatus } from "@/types/search";
-import { ANALYSIS_STEPS } from "../hooks/useAnalysis";
 import styles from "./AnalysisPanel.module.css";
 
 export interface TopRoom {
@@ -18,8 +17,7 @@ export interface TopRoom {
 
 interface AnalysisPanelProps {
   status: AnalysisStatus;
-  step: number;
-  roomCount: number;
+  searchId?: string;
   prefs: Preferences;
   destinationName: string | null;
   /** Whether an analysis was ever run in this session. */
@@ -34,8 +32,7 @@ interface AnalysisPanelProps {
 
 export function AnalysisPanel({
   status,
-  step,
-  roomCount,
+  searchId,
   prefs,
   destinationName,
   hasApplied,
@@ -49,23 +46,7 @@ export function AnalysisPanel({
   if (status === "loading") {
     return (
       <div className={styles.box} role="status" aria-live="polite">
-        <div className={styles.loadingTitle}>
-          Đang phân tích {roomCount} phòng theo ưu tiên của bạn...
-        </div>
-        <ul className={styles.steps}>
-          {ANALYSIS_STEPS.map(
-            (text, index) =>
-              index <= step && (
-                <li key={text} className="text-small">
-                  <Icon
-                    name={index < step ? "check_circle" : "more_horiz"}
-                    color="var(--color-accent)"
-                  />
-                  {text}
-                </li>
-              ),
-          )}
-        </ul>
+        <div className={styles.loadingTitle}>Đang phân tích phòng theo ưu tiên của bạn…</div>
       </div>
     );
   }
@@ -130,7 +111,7 @@ export function AnalysisPanel({
                   <ScoreBadge score={evaluation.total} />
                   <span className={`text-small ${styles.label}`}>{evaluation.label}</span>
                 </div>
-                <LinkButton to={ROUTES.room(room.id)} variant="tertiary">
+                <LinkButton to={ROUTES.room(room.id, searchId)} variant="tertiary">
                   Xem chi tiết
                   <span className="sr-only"> {room.name}</span>
                 </LinkButton>

@@ -1,4 +1,5 @@
 import type { Room, RoomStatus } from "../../domain/room.js";
+import demoRoomPhotos from "./demo-room-photos.json" with { type: "json" };
 
 interface RoomSeed {
   id: string;
@@ -305,6 +306,7 @@ export function seedRoomId(n: number): string {
 function toRoom(seed: RoomSeed): Room {
   const [electricity, water, internet, parking] = seed.fees;
   const [quiet, traffic] = seed.environment;
+  const photo = (demoRoomPhotos as Partial<Record<string, string>>)[seed.id];
   return {
     id: seedRoomId(Number(seed.id)),
     title: seed.title,
@@ -328,7 +330,7 @@ function toRoom(seed: RoomSeed): Room {
       name: `Nhóm cho thuê phòng ${seed.district}`,
       url: `https://example.com/tin-dang/phong-${seed.id}`,
     },
-    images: [],
+    images: photo ? [{ url: photo, order: 1 }] : [],
     status: seed.status ?? "AVAILABLE",
     // Deterministic placeholder in 70..95 until real moderation data exists.
     trustScore: 70 + ((Number(seed.id) * 7) % 26),

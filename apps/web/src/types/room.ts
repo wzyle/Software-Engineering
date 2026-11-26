@@ -6,20 +6,20 @@ export type District =
 
 export interface RoomFees {
   /** Electricity, đ/kWh */
-  e: number;
+  e: number | null;
   /** Water, đ/person */
-  w: number;
+  w: number | null;
   /** Internet, đ/month (0 = free) */
-  i: number;
+  i: number | null;
   /** Parking, đ/month (0 = free) */
-  p: number;
+  p: number | null;
 }
 
 export interface Room {
-  id: number;
+  id: string;
   name: string;
   addr: string;
-  district: District;
+  district: string;
   /** Monthly rent in đ */
   price: number;
   /** Area in m² */
@@ -27,7 +27,7 @@ export interface Room {
   dims: string;
   lat: number;
   lng: number;
-  amen: readonly Amenity[];
+  amen: readonly string[];
   fees: RoomFees;
   /** Deposit in months */
   dep: number;
@@ -35,6 +35,7 @@ export interface Room {
   cons: string;
   host: string;
   phone: string;
+  images: readonly string[];
 }
 
 export interface Place {
@@ -106,8 +107,6 @@ export interface RoomDetails {
   deposit: string;
   contract: string;
   paymentDay: string;
-  captions: string[];
-  photoCount: number;
   nearby: NearbyPlace[];
   host: HostInfo;
   source: { name: string; url: string };

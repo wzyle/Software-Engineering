@@ -9,8 +9,8 @@ import styles from "./PickSavedDialog.module.css";
 interface PickSavedDialogProps {
   open: boolean;
   rooms: readonly Room[];
-  selectedIds: readonly number[];
-  onToggle: (id: number) => void;
+  selectedIds: readonly string[];
+  onToggle: (id: string) => void;
   onClose: () => void;
 }
 

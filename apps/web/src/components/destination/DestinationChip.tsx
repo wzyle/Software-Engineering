@@ -8,10 +8,17 @@ interface DestinationChipProps {
   options: readonly string[];
   onSelect: (name: string) => void;
   onClear: () => void;
+  onSearch?: () => void;
 }
 
 /** Chip that opens a short list of destinations; shows the chosen one as a removable tag. */
-export function DestinationChip({ value, options, onSelect, onClear }: DestinationChipProps) {
+export function DestinationChip({
+  value,
+  options,
+  onSelect,
+  onClear,
+  onSearch,
+}: DestinationChipProps) {
   const { open, setOpen, ref } = usePopover<HTMLSpanElement>();
   return (
     <span ref={ref} className={styles.wrapper}>
@@ -22,6 +29,18 @@ export function DestinationChip({ value, options, onSelect, onClear }: Destinati
       )}
       {open && (
         <PopMenu role="menu">
+          {onSearch && (
+            <PopMenuItem
+              role="menuitem"
+              icon="search"
+              onSelect={() => {
+                onSearch();
+                setOpen(false);
+              }}
+            >
+              Tìm địa điểm khác
+            </PopMenuItem>
+          )}
           {options.map((name) => (
             <PopMenuItem
               key={name}

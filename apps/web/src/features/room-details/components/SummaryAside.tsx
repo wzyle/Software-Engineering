@@ -1,8 +1,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
-import { estimateCommute } from "@/lib/commute";
 import { formatVnd } from "@/lib/formatters";
-import type { Place, Room, RoomDetails } from "@/types/room";
+import type { Commute, Place, Room, RoomDetails } from "@/types/room";
 import { ActionButtons } from "./ActionButtons";
 import { HostCard } from "./HostCard";
 import styles from "./RoomDetails.module.css";
@@ -11,6 +10,7 @@ interface SummaryAsideProps {
   room: Room;
   details: RoomDetails;
   destination: Place | null;
+  commute: Commute | null;
   score: number | undefined;
   compared: boolean;
   phoneVisible: boolean;
@@ -25,6 +25,7 @@ export function SummaryAside({
   room,
   details,
   destination,
+  commute,
   score,
   compared,
   phoneVisible,
@@ -47,10 +48,10 @@ export function SummaryAside({
         </div>
         {score !== undefined && <ScoreBadge score={score} />}
       </div>
-      {destination && (
+      {destination && commute && (
         <div className={`text-small ${styles.commuteLine}`}>
           <Icon name="schedule" color="var(--color-accent)" />
-          {estimateCommute(room, destination).moto.min} phút đến {destination.n}
+          {commute.moto.min} phút đến {destination.n}
         </div>
       )}
       <div className={styles.desktopOnly}>
