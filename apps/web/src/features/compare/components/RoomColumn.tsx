@@ -9,10 +9,9 @@ import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { AMENITIES } from "@/data/amenities";
 import { CommuteBoxes } from "@/features/map/components/CommuteBoxes";
-import { estimateCommute } from "@/lib/commute";
 import { formatFee, formatNumber, formatVnd } from "@/lib/formatters";
-import type { Evaluation, Tradeoff } from "@/types/preferences";
-import type { Place, Room } from "@/types/room";
+import type { Evaluation } from "@/types/preferences";
+import type { Commute, Place, Room } from "@/types/room";
 import type { ViewMode } from "./ViewModeSwitch";
 import styles from "./RoomColumn.module.css";
 
@@ -22,10 +21,11 @@ interface RoomColumnProps {
   destination: Place | null;
   mode: ViewMode;
   evaluation: Evaluation | null;
-  tradeoff: Tradeoff | null;
+  commute: Commute | null;
+  searchId?: string;
   recommended: boolean;
-  onRemove: (id: number) => void;
-  onOpenMap: (id: number) => void;
+  onRemove: (id: string) => void;
+  onOpenMap: (id: string) => void;
 }
 
 function Tag({ icon, children }: { icon: string; children: string }) {
@@ -44,20 +44,24 @@ export function RoomColumn({
   destination,
   mode,
   evaluation,
-  tradeoff,
+  commute,
+  searchId,
   recommended,
   onRemove,
   onOpenMap,
 }: RoomColumnProps) {
   const [phoneVisible, setPhoneVisible] = useState(false);
-  const commute = destination ? estimateCommute(room, destination) : null;
   const { fees } = room;
 
   return (
     <article className={styles.card} aria-label={room.name}>
       <section>
         <div className={styles.photo}>
-          <PhotoPlaceholder iconSize={20} className={styles.photoFill} />
+          <PhotoPlaceholder
+            src={room.images[0]}
+            label="Ảnh minh họa"
+            className={styles.photoFill}
+          />
           <IconButton
             icon="close"
             label={`Bỏ ${room.name} khỏi so sánh`}
@@ -84,7 +88,7 @@ export function RoomColumn({
               {recommended && <Tag icon="thumb_up">Khuyên chọn</Tag>}
             </div>
           )}
-          <Link to={ROUTES.room(room.id)} className={styles.name}>
+          <Link to={ROUTES.room(room.id, searchId)} className={styles.name}>
             {room.name}
           </Link>
           <div>
@@ -123,13 +127,6 @@ export function RoomColumn({
         </div>
       </section>
 
-      {tradeoff && (
-        <section>
-          <h3>Đánh đổi</h3>
-          <p className={`text-small ${styles.pretty}`}>{tradeoff.sentences.join(" ")}</p>
-        </section>
-      )}
-
       <section data-sec="amen" className={mode === "amen" ? styles.highlight : ""}>
         <h3>Tiện ích</h3>
         <ul className={styles.amenities}>
@@ -152,8 +149,8 @@ export function RoomColumn({
       <section>
         <h3>Chi phí</h3>
         <div className={styles.fees}>
-          <FeeLine label="Điện" value={`${formatVnd(fees.e)}/kWh`} />
-          <FeeLine label="Nước" value={`${formatVnd(fees.w)}/người`} />
+          <FeeLine label="Điện" value={formatFee(fees.e, "/kWh")} />
+          <FeeLine label="Nước" value={formatFee(fees.w, "/người")} />
           <FeeLine label="Internet" value={formatFee(fees.i)} />
           <FeeLine label="Giữ xe" value={formatFee(fees.p)} />
           <FeeLine label="Tiền cọc" value={`${formatNumber(room.dep)} tháng`} />
@@ -161,7 +158,7 @@ export function RoomColumn({
       </section>
 
       <section className={styles.actions}>
-        <LinkButton to={ROUTES.room(room.id)} variant="secondary" fullWidth>
+        <LinkButton to={ROUTES.room(room.id, searchId)} variant="secondary" fullWidth>
           Chi tiết phòng
           <span className="sr-only"> {room.name}</span>
         </LinkButton>

@@ -21,7 +21,8 @@ export function formatKm(km: number): string {
 }
 
 /** 0 -> "Miễn phí", otherwise "100.000đ" plus an optional unit. */
-export function formatFee(n: number, unit = ""): string {
+export function formatFee(n: number | null, unit = ""): string {
+  if (n === null) return "Chưa rõ";
   return n === 0 ? "Miễn phí" : `${formatVnd(n)}${unit}`;
 }
 

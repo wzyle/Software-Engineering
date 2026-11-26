@@ -6,7 +6,8 @@ import type {
   RoomDetails,
   RoomFact,
 } from "@/types/room";
-import { formatFee, formatVnd } from "./formatters";
+import { formatFee } from "./formatters";
+import { roomNumber } from "./roomId";
 
 const AMENITY_ICONS: Record<string, string> = {
   "Máy lạnh": "ac_unit",
@@ -21,17 +22,6 @@ const AMENITY_ICONS: Record<string, string> = {
   "Wi-Fi": "wifi",
   "Khóa vân tay": "fingerprint",
 };
-
-export const ROOM_PHOTO_CAPTIONS = [
-  "Phòng chính",
-  "Gác lửng",
-  "Khu vệ sinh",
-  "Cửa sổ và ban công",
-  "Lối vào",
-  "Hành lang",
-  "Khu để xe",
-  "Mặt tiền",
-];
 
 const NEARBY_TEMPLATE: ReadonlyArray<Omit<NearbyPlace, "meters"> & { base: number }> = [
   { icon: "shopping_cart", label: "Siêu thị mini", base: 180 },
@@ -61,16 +51,15 @@ function buildAmenities(room: Room): AmenityEntry[] {
 function buildFees(room: Room): FeeEntry[] {
   const { e, w, i, p } = room.fees;
   return [
-    { icon: "bolt", label: "Điện", value: formatVnd(e), unit: "/kWh" },
-    { icon: "water_drop", label: "Nước", value: formatVnd(w), unit: "/người/tháng" },
-    { icon: "apartment", label: "Phí quản lý", value: formatVnd(50000), unit: "/tháng" },
+    { icon: "bolt", label: "Điện", value: formatFee(e), unit: e ? "/kWh" : "" },
+    { icon: "water_drop", label: "Nước", value: formatFee(w), unit: w ? "/người/tháng" : "" },
     {
       icon: "wifi",
       label: "Internet",
       value: formatFee(i),
-      unit: i === 0 ? "" : "/phòng/tháng",
+      unit: !i ? "" : "/phòng/tháng",
     },
-    { icon: "two_wheeler", label: "Giữ xe", value: formatFee(p), unit: p === 0 ? "" : "/tháng" },
+    { icon: "two_wheeler", label: "Giữ xe", value: formatFee(p), unit: !p ? "" : "/tháng" },
   ];
 }
 
@@ -80,10 +69,6 @@ function buildFacts(room: Room): RoomFact[] {
     { icon: "meeting_room", label: "Phòng trọ" },
   ];
   if (/ban công/i.test(room.pros)) facts.push({ icon: "deck", label: "Có ban công" });
-  facts.push(
-    { icon: "stairs", label: `Tầng ${(room.id % 4) + 1}` },
-    { icon: "group", label: `Tối đa ${room.area >= 24 ? 3 : 2} người` },
-  );
   return facts;
 }
 
@@ -91,13 +76,22 @@ function buildFacts(room: Room): RoomFact[] {
  * Mock "full listing" fields that the list data does not carry. Everything is derived
  * from the room so the output is stable; a real API would return these fields directly.
  */
-export function buildRoomDetails(room: Room): RoomDetails {
+export function buildRoomDetails(
+  room: Room,
+  updatedAt: string,
+  source: RoomDetails["source"],
+): RoomDetails {
+  const updated = new Date(updatedAt);
   const nameParts = room.host.trim().split(/\s+/);
   const lastName = nameParts[nameParts.length - 1] ?? room.host;
   return {
-    code: `HM-2026-${String(room.id).padStart(4, "0")}`,
-    updatedDate: "12/11/2026",
-    updatedTime: "09:30",
+    code: `HM-2026-${room.id.slice(-6).toUpperCase()}`,
+    updatedDate: updated.toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+    updatedTime: updated.toLocaleTimeString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
     address: `${room.addr}, TP.HCM`,
     facts: buildFacts(room),
     amenities: buildAmenities(room),
@@ -105,11 +99,9 @@ export function buildRoomDetails(room: Room): RoomDetails {
     deposit: `${room.dep} tháng tiền phòng`,
     contract: "Tối thiểu 6 tháng",
     paymentDay: "Ngày 5 hằng tháng",
-    captions: ROOM_PHOTO_CAPTIONS,
-    photoCount: ROOM_PHOTO_CAPTIONS.length,
     nearby: NEARBY_TEMPLATE.map(({ base, ...place }) => ({
       ...place,
-      meters: base + ((room.id * 7) % 5) * 10,
+      meters: base + ((roomNumber(room.id) * 7) % 5) * 10,
     })),
     host: {
       name: room.host,
@@ -119,9 +111,6 @@ export function buildRoomDetails(room: Room): RoomDetails {
       phone: room.phone,
       masked: `${room.phone.slice(0, 8)} •••`,
     },
-    source: {
-      name: `Nhóm cho thuê phòng ${room.district}`,
-      url: `https://example.com/tin-dang/phong-${room.id}`,
-    },
+    source,
   };
 }

@@ -1,12 +1,12 @@
 # @homie/api
 
-Backend of Homie (Express 5, TypeScript strict, ESM). It implements API Contract v0.2 for the four use cases of the two demo flows: **search rooms**, **set destination**, **view room details**, **compare rooms**. The contract is the Google Doc "[Homie - PA4] - API Contract"; a plain-text copy was used for the implementation.
+Backend of Homie (Express 5, TypeScript strict, ESM). The four PA4 demo use cases are **search rooms**, **set destination**, **view room details**, and **compare rooms**. [API Contract v0.3](https://docs.google.com/document/d/15yrPqutU4iBqcpbBSTN_xrMjegtqVjMQ9OGtoWEuIZE/edit)
 
 Base path `/api/v1`. JSON only. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
 
 ## Run
 
-Use Node.js 24 and npm 11. From the repository root:
+Use Node.js 24.22.3 or newer within major version 24, with npm 11. Run these commands from the repository root.
 
 ```powershell
 npm.cmd ci
@@ -16,27 +16,40 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run build          # emits apps/api/dist, tests excluded (tsconfig.build.json)
 npm.cmd run start --workspace @homie/api   # run the build
-npm.cmd run seed --workspace @homie/api    # MongoDB only: restore the sample data (see Seed data)
+npm.cmd run seed --workspace @homie/api    # restore the seed data for the configured database
 ```
 
 The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOURCE=memory` (the default) starts from the seed data in memory. Copy `.env.example` to `.env` to change settings; the dev, start and seed scripts load it if it exists.
 
+## Run the Atlas demo
+
+Set `HOMIE_DEMO_MONGODB_URI` for the Atlas account `homie_demo` in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.
+
+```powershell
+npm.cmd run dev:demo
+npm.cmd run dev:web
+```
+
+Open [Homie](http://127.0.0.1:5173/). The demo command selects database `homie`. The Vite dev server proxies `/api/v1` to the API on port 3000. Try a search, select a destination, analyze the results, open a room and compare 2–4 rooms. The search URL carries the saved `searchId` so the browser can reload that snapshot.
+
+For production builds, route `/api/v1` to the API at the same origin, or set the public `VITE_API_ORIGIN` at web build time and configure API CORS. Include the web build's `/demo-rooms/` assets.
+
 ## Environment variables
 
-| Variable              | Default                                       | Meaning                                                              |
-| --------------------- | --------------------------------------------- | -------------------------------------------------------------------- |
-| `PORT`                | `3000`                                        | Listening port                                                       |
-| `HOST`                | `127.0.0.1`                                   | Listening address                                                    |
-| `DATA_SOURCE`         | `memory`                                      | `memory` or `mongo`                                                  |
-| `MONGODB_URI`         | –                                             | Required when `DATA_SOURCE=mongo` (and for `npm run seed`)           |
-| `MONGODB_DB_NAME`     | `homie`                                       | Database name used on the MongoDB server                             |
-| `CORS_ORIGIN`         | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                      |
-| `LOG_LEVEL`           | `info`                                        | pino level (`silent` to mute)                                        |
-| `GEMINI_API_KEY`      | –                                             | Enables Gemini for query parsing and the compare explanation         |
-| `GEMINI_MODEL`        | `gemini-2.0-flash`                            | Gemini model name                                                    |
-| `MAPBOX_TOKEN`        | –                                             | Enables Mapbox geocoding in `/places/suggest`                        |
-| `ROUTING_URL`         | –                                             | Base URL of an OSRM server; empty means every commute is an estimate |
-| `EXTERNAL_TIMEOUT_MS` | `4000`                                        | Timeout of every external call                                       |
+| Variable              | Default                                       | Meaning                                                                            |
+| --------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `PORT`                | `3000`                                        | Listening port                                                                     |
+| `HOST`                | `127.0.0.1`                                   | Listening address                                                                  |
+| `DATA_SOURCE`         | `memory`                                      | `memory` or `mongo`                                                                |
+| `MONGODB_URI`         | –                                             | Required when `DATA_SOURCE=mongo` (and for `npm run seed`)                         |
+| `MONGODB_DB_NAME`     | `homie`                                       | Database name used on the MongoDB server                                           |
+| `CORS_ORIGIN`         | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
+| `LOG_LEVEL`           | `info`                                        | pino level (`silent` to mute)                                                      |
+| `GEMINI_API_KEY`      | –                                             | Enables Gemini for query parsing and the compare explanation                       |
+| `GEMINI_MODEL`        | `gemini-2.0-flash`                            | Gemini model name                                                                  |
+| `MAPBOX_TOKEN`        | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
+| `ROUTING_URL`         | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
+| `EXTERNAL_TIMEOUT_MS` | `4000`                                        | Timeout of every external call                                                     |
 
 Invalid values stop the server at start with a readable message. Every external service has a fallback: when Gemini, Mapbox or OSRM fail or time out, the call is logged (never with keys or URLs) and the built-in behaviour answers, so these failures never produce a 500.
 
@@ -155,11 +168,47 @@ Only routed answers are saved (upsert by `roomId` + `destinationKey`, no expiry)
 
 ## Seed data
 
-`createSeedData()` (`src/data/seed`) has fixed ObjectIds: the 12 rooms of the UI prototype (`AVAILABLE`), one `RENTED` and one `REMOVED` room (to try 410 and 404), and one cached route (room 1 to ĐH Bách Khoa); every other room and destination pair is calculated on demand. The memory mode starts from it. `npm run seed` writes it to MongoDB with upserts by fixed id, so running it again restores the same records and never duplicates them. A server started with `DATA_SOURCE=mongo` seeds an empty `rooms` collection by itself. Test fixtures for the contract rules (four in-budget rooms with an air conditioner at 12, 14, 16 and 18 minutes, one without, a 4,400,000 room at 6 minutes, a rented and a removed room, two destinations and a cached and an uncached pair) are in `src/test-utils/fixtures.ts`.
+Memory mode uses the prototype seed with 12 available rooms, one rented room, one removed room, and one cached route. On `homie`, MongoDB startup loads the prototype when the rooms collection is empty. Startup on `homie_test` creates the collections and indexes, and fixtures are loaded through the seed command.
 
-## MongoDB
+In Atlas, open **Data Explorer → homie-pa4 → homie → rooms → Documents** to browse the demo rooms. Use `{ "images.0": { "$exists": true } }` to find rooms with images. Each of the 12 available demo rooms has its own illustrative photograph. The seed maps room IDs to URLs via `src/data/seed/demo-room-photos.json`. The web app serves the JPEGs from `apps/web/public/demo-rooms`.
 
-`DATA_SOURCE=mongo` connects with mongoose to `MONGODB_DB_NAME`. Collections used: `rooms` (location as a GeoJSON point `[lng, lat]`, `trustScore` kept but never returned), `searches` (the request plus the saved snapshot: `analyzed`, `filters`, `results`, `nearMatches` with commutes and evaluation, `createdAt`, `updatedAt`) and `commuteCache`. Indexes: `rooms.location` 2dsphere, `rooms.status + price`, `commuteCache.roomId + destinationKey` unique. Mappers and index definitions are unit-tested; queries against a real MongoDB or Atlas cluster are not covered by the automated tests.
+### Configure and reset `homie_test`
+
+Copy `apps/api/.env.example` to the Git-ignored `apps/api/.env` if needed. Set `DATA_SOURCE=mongo`, `MONGODB_DB_NAME=homie_test` and `ROUTING_URL=` for time assertions. Set `MONGODB_URI` in the local file using the Atlas connection string for `homie_hm29_test`, with a percent-encoded password. Keep the full URI in the local file.
+
+```powershell
+npm.cmd run seed --workspace @homie/api
+npm.cmd run seed --workspace @homie/api -- --profile=budget-boundary
+npm.cmd run seed --workspace @homie/api -- --profile=near-match-boundary
+```
+
+| Profile               | Fixture numbers | Expected result at VND 4,000,000                                                                                                                                                         |
+| --------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseline` (default)  | 1–8             | Budget alone returns five rooms. With air conditioning, analysis, and destination A, rooms 1–4 take 12/13/14/15 minutes and room 6 is VND 400,000 over budget with `closerByMinutes: 8`. |
+| `budget-boundary`     | 20–22           | Without analysis, only rooms 20 and 21 are within budget.                                                                                                                                |
+| `near-match-boundary` | 30–34           | With analysis and destination A, only room 32 qualifies as a near match, exactly at both thresholds.                                                                                     |
+
+Fixture IDs use `65f1f1f1` followed by thirteen zeros and the three-digit hexadecimal room number. Destination A is ĐH Bách Khoa (268 Lý Thường Kiệt, Quận 10, lat 10.7721, lng 106.6604, priority 3). Destination B is Landmark 81 (208 Nguyễn Hữu Cảnh, Bình Thạnh, lat 10.7951, lng 106.7218, priority 1). The baseline seeds the cache for room 3 at destination B. Destination A uses estimated times after reset. The in-memory contract tests retain their 12/14/16/18-minute rooms. [Database Plan v0.3](https://docs.google.com/document/d/1bd7MwTlNAkYmiORhtroMIAa4mkGfqnswvNSlKWq35MU/edit)
+
+Run the seed command again to restore edited and deleted rooms by fixed ID. Switching profiles removes rooms from the other HM-29 profiles and resets cache entries for HM-29 room IDs. Saved searches are retained. After CR10–CR13, reset baseline and create a fresh `searchId`. Run one profile or test suite at a time against the shared test database. The seed command stops before writing if `homie_test` contains a room outside the HM-29 IDs, and explicit fixture profiles require `homie_test`.
+
+### Run MongoDB-backed tests
+
+```powershell
+npm.cmd run test:mongo --workspace @homie/api
+```
+
+The suite uses Express and the MongoDB repositories. It checks repeated seed, profile switching, reset, SR08, CR05, CR10–CR13, the boundary fixtures, search persistence, and cache hit/miss/failure in a dedicated case. It removes the searches it creates and restores baseline when finished. [PA4 Test Cases](https://docs.google.com/spreadsheets/d/1-Xm4UauUmZD2SP_uBrhIaQslfdgDf5_FvKnjDMOXNPM/edit)
+
+For the shared demo smoke test, add `HOMIE_DEMO_MONGODB_URI` to the local `apps/api/.env` using the Atlas credential for `homie_demo`. The smoke test targets `homie`. It uses the prototype startup flow, exercises search, reload, destination update, details and compare, and removes the search it creates.
+
+```powershell
+npm.cmd run test:mongo:demo --workspace @homie/api
+```
+
+## MongoDB collections and indexes
+
+Mongoose targets `MONGODB_DB_NAME`. PA4 uses `rooms` (GeoJSON point `[lng, lat]`), `searches` (request and saved results with commutes and evaluation), and `commuteCache`. The indexes are `rooms.location` (2dsphere), `rooms.status + price`, and the unique `commuteCache.roomId + destinationKey` pair.
 
 ## Decisions on gaps in the contract
 

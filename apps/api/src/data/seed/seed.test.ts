@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createSeedData } from "./index.js";
+import { HM29_DB_NAME, HM29_ROOM_IDS } from "./hm29.seed.js";
 import { seedDatabase } from "../../infrastructure/db/seed.js";
 import type { Models } from "../../infrastructure/db/schemas.js";
 import { destinationKey } from "../../modules/commute/geo.js";
@@ -39,14 +40,17 @@ describe("seed data", () => {
 });
 
 describe("seedDatabase (idempotent upserts)", () => {
-  function fakeModels() {
+  function fakeModels(dbName = "homie") {
     const rooms = vi.fn().mockResolvedValue({});
     const commuteCache = vi.fn().mockResolvedValue({});
+    const exists = vi.fn().mockResolvedValue(null);
+    const deleteRooms = vi.fn().mockResolvedValue({});
+    const deleteCache = vi.fn().mockResolvedValue({});
     const models = {
-      rooms: { bulkWrite: rooms },
-      commuteCache: { bulkWrite: commuteCache },
+      rooms: { db: { name: dbName }, bulkWrite: rooms, exists, deleteMany: deleteRooms },
+      commuteCache: { bulkWrite: commuteCache, deleteMany: deleteCache },
     } as unknown as Models;
-    return { models, rooms, commuteCache };
+    return { models, rooms, commuteCache, exists, deleteRooms, deleteCache };
   }
 
   it("writes every room and the cached route as upserts keyed by fixed ids", async () => {
@@ -75,6 +79,27 @@ describe("seedDatabase (idempotent upserts)", () => {
       return JSON.stringify([rooms.mock.calls[0]?.[0], commuteCache.mock.calls[0]?.[0]]);
     };
     expect(await run()).toBe(await run());
+  });
+
+  it("rejects a fixture profile on homie before accessing collections", async () => {
+    const { models, exists, rooms, commuteCache } = fakeModels();
+    await expect(seedDatabase(models, "baseline")).rejects.toThrow(
+      "require MONGODB_DB_NAME=homie_test",
+    );
+    expect(exists).not.toHaveBeenCalled();
+    expect(rooms).not.toHaveBeenCalled();
+    expect(commuteCache).not.toHaveBeenCalled();
+  });
+
+  it("aborts before room or cache writes when homie_test contains an unrelated room", async () => {
+    const { models, exists, rooms, commuteCache, deleteRooms, deleteCache } =
+      fakeModels(HM29_DB_NAME);
+    exists.mockResolvedValue({ _id: rid(1) });
+    await expect(seedDatabase(models)).rejects.toThrow("outside the HM-29 fixture IDs");
+    expect(exists).toHaveBeenCalledWith({ _id: { $nin: HM29_ROOM_IDS } });
+    for (const write of [rooms, commuteCache, deleteRooms, deleteCache]) {
+      expect(write).not.toHaveBeenCalled();
+    }
   });
 });
 

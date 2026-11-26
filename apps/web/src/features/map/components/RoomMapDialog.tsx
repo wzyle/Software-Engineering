@@ -2,10 +2,8 @@ import { useState } from "react";
 import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { estimateCommute } from "@/lib/commute";
 import { formatKm, formatVnd } from "@/lib/formatters";
-import { nearestStation } from "@/lib/geo";
-import type { NearbyPlace, Place, Room } from "@/types/room";
+import type { Commute, NearbyPlace, Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { MapDialogShell } from "./MapDialogShell";
@@ -15,6 +13,7 @@ import parts from "./MapDialogParts.module.css";
 interface RoomMapDialogProps {
   room: Room;
   destination: Place | null;
+  commute: Commute | null;
   nearby: readonly NearbyPlace[];
   onClose: () => void;
   onSetDestination: (name: string) => void;
@@ -24,14 +23,13 @@ interface RoomMapDialogProps {
 export function RoomMapDialog({
   room,
   destination,
+  commute,
   nearby,
   onClose,
   onSetDestination,
 }: RoomMapDialogProps) {
   const view = useMapView();
   const [destDialog, setDestDialog] = useState(false);
-  const commute = destination ? estimateCommute(room, destination) : null;
-  const station = nearestStation(room);
   const sortedNearby = [...nearby].sort((a, b) => a.meters - b.meters);
 
   return (
@@ -76,12 +74,7 @@ export function RoomMapDialog({
               </div>
             </div>
             {commute ? (
-              <CommuteBoxes
-                commute={commute}
-                columns={2}
-                showWalk
-                fallbackStation={`Ga gần nhất: ${station.station.n} (${formatKm(station.distance)})`}
-              />
+              <CommuteBoxes commute={commute} columns={2} showWalk />
             ) : (
               <div className={`${parts.room} ${parts.plain}`}>
                 <div className={parts.roomName}>Chưa đặt điểm đến</div>

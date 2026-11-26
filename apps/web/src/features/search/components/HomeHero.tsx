@@ -31,7 +31,10 @@ export function HomeHero() {
 
   const submit = () => {
     const trimmed = query.trim();
-    navigate(trimmed ? `${ROUTES.search}?q=${encodeURIComponent(trimmed)}` : ROUTES.search);
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
+    if (destination) params.set("destination", destination);
+    navigate(`${ROUTES.search}${params.size ? `?${params}` : ""}${active.size ? "#prefs" : ""}`);
   };
 
   return (

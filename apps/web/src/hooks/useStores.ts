@@ -33,21 +33,21 @@ export function applyPreferences(prefs: Preferences, destination: string | null)
 export type CompareToggleResult = "added" | "removed" | "full";
 
 export interface CompareSelection {
-  ids: readonly number[];
+  ids: readonly string[];
   isFull: boolean;
-  has: (id: number) => boolean;
+  has: (id: string) => boolean;
   /** Adds or removes the room; returns "full" without changing anything at the 4-room limit. */
-  toggle: (id: number) => CompareToggleResult;
+  toggle: (id: string) => CompareToggleResult;
   /** Adds as many of the ids as fit. Returns false when some could not be added. */
-  addMany: (ids: readonly number[]) => boolean;
-  setIds: (ids: readonly number[]) => void;
+  addMany: (ids: readonly string[]) => boolean;
+  setIds: (ids: readonly string[]) => void;
   clear: () => void;
 }
 
 export function useCompare(): CompareSelection {
   const ids = useStore(compareStore);
 
-  const toggle = useCallback((id: number): CompareToggleResult => {
+  const toggle = useCallback((id: string): CompareToggleResult => {
     const current = compareStore.getSnapshot();
     if (current.includes(id)) {
       compareStore.set(current.filter((x) => x !== id));
@@ -58,7 +58,7 @@ export function useCompare(): CompareSelection {
     return "added";
   }, []);
 
-  const addMany = useCallback((newIds: readonly number[]): boolean => {
+  const addMany = useCallback((newIds: readonly string[]): boolean => {
     const next = [...compareStore.getSnapshot()];
     let complete = true;
     for (const id of newIds) {

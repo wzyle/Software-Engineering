@@ -1,11 +1,12 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { DestinationChip } from "@/components/destination/DestinationChip";
+import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useDestination } from "@/hooks/useStores";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { placeService } from "@/services";
+import { PLACES } from "@/data/places";
 import { AnalysisPanel } from "@/features/search/components/AnalysisPanel";
 import { CompareBar } from "@/features/search/components/CompareBar";
 import { FilterSheet } from "@/features/search/components/FilterSheet";
@@ -21,38 +22,39 @@ import { useSearchPage } from "@/features/search/hooks/useSearchPage";
 import styles from "./SearchPage.module.css";
 
 const SKELETON_COUNT = 4;
-const PLACE_NAMES = placeService.listPlaces().map((place) => place.n);
+const PLACE_NAMES = PLACES.map((place) => place.n);
 
 export function SearchPage() {
   const page = useSearchPage();
   const navigate = useNavigate();
-  const [, setDestination] = useDestination();
+  const [destinationOpen, setDestinationOpen] = useState(false);
   const narrow = useMediaQuery("(max-width: 719px)");
 
-  const { filtersApi, scoring, compare, analysis } = page;
+  const { filtersApi, compare } = page;
   const loading = page.status === "loading";
   const filterCount = countFilters(filtersApi.filters);
   const selectedRooms = compare.ids.flatMap((id) => {
-    const room = page.allRooms.find((r) => r.id === id);
-    return room ? [room] : [];
+    const item = [...page.list, ...page.nearItems].find(({ room }) => room.id === id);
+    return item ? [item.room] : [];
   });
-  const hasDestination = scoring.destinationName !== null;
+  const hasDestination = page.destinationName !== null;
 
   const analyze = () => {
     page.setSheetOpen(false);
-    analysis.run();
+    page.analyze();
   };
 
   const renderCard = (
-    room: (typeof page.list)[number],
+    { room, commute, evaluation }: (typeof page.list)[number],
     near?: (typeof page.nearItems)[number]["near"],
   ) => (
     <ResultCard
       key={room.id}
       room={room}
-      commuteMinutes={page.commuteMinutes(room)}
-      destinationName={scoring.destinationName}
-      score={scoring.evaluate(room)?.total}
+      commuteMinutes={commute}
+      destinationName={page.destinationName}
+      score={evaluation?.total}
+      searchId={page.snapshot?.searchId}
       near={near}
       compared={compare.has(room.id)}
       onToggleCompare={() => page.toggleCompare(room.id)}
@@ -67,13 +69,14 @@ export function SearchPage() {
     >
       <h1 className="sr-only">Kết quả tìm kiếm</h1>
       <div className={styles.top}>
-        <SearchBox value={page.query} onChange={page.setQuery} onSubmit={page.reload} />
+        <SearchBox value={page.query} onChange={page.setQuery} onSubmit={page.submit} />
         <div className={styles.chips}>
           <DestinationChip
-            value={scoring.destinationName}
+            value={page.destinationName}
             options={PLACE_NAMES}
-            onSelect={setDestination}
-            onClear={() => setDestination(null)}
+            onSelect={page.setDestination}
+            onClear={() => void page.setDestination(null)}
+            onSearch={() => setDestinationOpen(true)}
           />
           <span className={styles.mobileFilter}>
             <Button variant="secondary" iconLeft="tune" onClick={() => page.setSheetOpen(true)}>
@@ -87,18 +90,20 @@ export function SearchPage() {
         <FilterSidebar api={filtersApi} hasDestination={hasDestination} onAnalyze={analyze} />
         <section>
           <AnalysisPanel
-            status={analysis.status}
-            step={analysis.step}
-            roomCount={page.allRooms.length}
-            prefs={scoring.prefs}
-            destinationName={scoring.destinationName}
-            hasApplied={page.hasApplied}
-            fresh={scoring.fresh}
+            status={page.analysisStatus}
+            prefs={page.prefs}
+            searchId={page.snapshot?.searchId}
+            destinationName={page.destinationName}
+            hasApplied={Boolean(page.snapshot?.analyzed)}
+            fresh={page.fresh}
             top={page.topRooms}
             nearCount={page.nearItems.length}
             onAnalyze={analyze}
             onEditCriteria={() => page.setSheetOpen(true)}
-            onCompareTop={page.compareTopRooms}
+            onCompareTop={() => {
+              page.compareTopRooms();
+              navigate(ROUTES.compareSearch(page.snapshot?.searchId));
+            }}
           />
           <div className={styles.toolbar}>
             {loading ? (
@@ -114,10 +119,10 @@ export function SearchPage() {
             ) : page.status === "error" ? (
               <EmptyState
                 icon="cloud_off"
-                message="Chưa tải được danh sách phòng. Thử lại nhé."
+                message={page.errorMessage}
                 actionLabel="Tải lại"
                 actionVariant="secondary"
-                onAction={page.reload}
+                onAction={page.retry}
               />
             ) : page.list.length > 0 ? (
               page.list.map((room) => renderCard(room))
@@ -132,7 +137,7 @@ export function SearchPage() {
             )}
           </div>
           {page.nearItems.length > 0 && (
-            <NearGroup>{page.nearItems.map((item) => renderCard(item.room, item.near))}</NearGroup>
+            <NearGroup>{page.nearItems.map((item) => renderCard(item, item.near))}</NearGroup>
           )}
         </section>
       </div>
@@ -141,7 +146,16 @@ export function SearchPage() {
         rooms={selectedRooms}
         onRemove={compare.toggle}
         onClear={compare.clear}
-        onView={() => navigate(ROUTES.compare)}
+        onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId))}
+      />
+      <DestinationDialog
+        open={destinationOpen}
+        initialValue={page.destinationName ?? ""}
+        onClose={() => setDestinationOpen(false)}
+        onConfirm={(name) => {
+          void page.setDestination(name);
+          setDestinationOpen(false);
+        }}
       />
       <SearchDialogs open={page.dialog} onClose={() => page.setDialog(null)} />
       {page.sheetOpen && (

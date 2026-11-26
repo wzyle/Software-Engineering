@@ -2,9 +2,8 @@ import { useState } from "react";
 import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { estimateCommute } from "@/lib/commute";
 import { formatKm, formatMillion } from "@/lib/formatters";
-import type { Place, Room } from "@/types/room";
+import type { Commute, Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { MapDialogShell } from "./MapDialogShell";
@@ -14,7 +13,8 @@ import dialogStyles from "./MapDialogParts.module.css";
 interface CompareMapDialogProps {
   rooms: readonly Room[];
   destination: Place | null;
-  focusId: number | null;
+  focusId: string | null;
+  commutes: ReadonlyMap<string, Commute | null>;
   onClose: () => void;
   onSetDestination: (name: string) => void;
 }
@@ -24,11 +24,12 @@ export function CompareMapDialog({
   rooms,
   destination,
   focusId,
+  commutes,
   onClose,
   onSetDestination,
 }: CompareMapDialogProps) {
   const view = useMapView();
-  const firstId = rooms[0]?.id ?? 0;
+  const firstId = rooms[0]?.id ?? "";
   const [selectedId, setSelectedId] = useState(
     focusId !== null && rooms.some((r) => r.id === focusId) ? focusId : firstId,
   );
@@ -36,7 +37,7 @@ export function CompareMapDialog({
   const [destDialog, setDestDialog] = useState(false);
 
   const selected = rooms.find((r) => r.id === selectedId) ?? rooms[0];
-  const routeCommute = destination && selected ? estimateCommute(selected, destination) : null;
+  const routeCommute = selected ? commutes.get(selected.id) : null;
 
   return (
     <>
@@ -73,7 +74,7 @@ export function CompareMapDialog({
           </>
         }
         list={rooms.map((room, index) => {
-          const commute = destination ? estimateCommute(room, destination) : null;
+          const commute = commutes.get(room.id);
           return (
             <button
               key={room.id}
@@ -91,7 +92,7 @@ export function CompareMapDialog({
                 <span className={dialogStyles.price}>{formatMillion(room.price)}</span>
               </div>
               {commute ? (
-                <CommuteBoxes commute={commute} fallbackStation="Không có ga gần" />
+                <CommuteBoxes commute={commute} />
               ) : (
                 <div className="muted">Đặt điểm đến để xem thời gian di chuyển.</div>
               )}
@@ -109,7 +110,7 @@ export function CompareMapDialog({
                   Khoảng cách đường chim bay:{" "}
                   <b className={dialogStyles.strong}>{formatKm(routeCommute.km)}</b>
                 </div>
-                <CommuteBoxes commute={routeCommute} fallbackStation="Không có ga gần" />
+                <CommuteBoxes commute={routeCommute} />
               </div>
             )}
             <Button

@@ -3,11 +3,10 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
-import { BUS_ROUTE_ALTERNATIVE, estimateCommute } from "@/lib/commute";
+import { METRO_UNAVAILABLE } from "@/features/map/components/CommuteBoxes";
 import { formatKm } from "@/lib/formatters";
-import { compassDirection, nearestStation } from "@/lib/geo";
-import { placeService } from "@/services";
-import type { Place, Room } from "@/types/room";
+import { compassDirection } from "@/lib/geo";
+import type { Commute, Place, Room } from "@/types/room";
 import styles from "./RoomDetails.module.css";
 
 const QUICK_PLACES = ["ĐH Bách Khoa", "Tòa nhà Bitexco (Q.1)"] as const;
@@ -15,6 +14,7 @@ const QUICK_PLACES = ["ĐH Bách Khoa", "Tòa nhà Bitexco (Q.1)"] as const;
 interface CommuteSectionProps {
   room: Room;
   destination: Place | null;
+  commute: Commute | null;
   onSetDestination: (name: string) => void;
   onOpenDestinationDialog: () => void;
 }
@@ -23,6 +23,7 @@ interface CommuteSectionProps {
 export function CommuteSection({
   room,
   destination,
+  commute,
   onSetDestination,
   onOpenDestinationDialog,
 }: CommuteSectionProps) {
@@ -30,25 +31,19 @@ export function CommuteSection({
   const [error, setError] = useState("");
 
   const apply = (text: string) => {
-    const place = placeService.findPlace(text);
-    if (!place) {
-      setError("Chưa tìm thấy địa điểm. Chọn một gợi ý hoặc nhập tên khác.");
+    if (!text.trim()) {
+      setError("Nhập tên địa điểm hoặc địa chỉ.");
       return;
     }
     setError("");
     setValue("");
-    onSetDestination(place.n);
+    onSetDestination(text.trim());
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     apply(value);
   };
-
-  const commute = destination ? estimateCommute(room, destination) : null;
-  const station = nearestStation(room);
-  const stationMeters = Math.round((station.distance * 1000) / 10) * 10;
-  const busStopMeters = 150 + ((room.id * 37) % 250);
 
   return (
     <div className={styles.stack}>
@@ -111,16 +106,15 @@ export function CommuteSection({
             </CommuteCell>
             <CommuteCell
               icon="subway"
-              value={commute.metro ? `${commute.metro.min} phút` : "Không có"}
+              value={commute.metro ? `${commute.metro.min} phút` : "Metro"}
             >
-              Metro · ga {station.station.n}, cách {stationMeters} m
+              {commute.metro ? `Metro · ga ${commute.metro.station}` : METRO_UNAVAILABLE}
             </CommuteCell>
             <CommuteCell icon="directions_bus" value={`${commute.bus.min} phút`}>
-              Xe buýt · tuyến {commute.bus.route}, {BUS_ROUTE_ALTERNATIVE[commute.bus.route]} · trạm
-              cách {busStopMeters} m
+              Xe buýt · tuyến {commute.bus.route}
             </CommuteCell>
             <CommuteCell icon="directions_walk" value={`${commute.walk.min} phút`}>
-              Đi bộ · {formatKm(commute.moto.km)}
+              Đi bộ
             </CommuteCell>
           </div>
           <p className="text-small muted">

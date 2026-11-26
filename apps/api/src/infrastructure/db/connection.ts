@@ -1,6 +1,4 @@
 import mongoose, { type Connection } from "mongoose";
-import type { Logger } from "../../common/logger.js";
-import { seedDatabase } from "./seed.js";
 import { createModels, type Models } from "./schemas.js";
 
 export interface MongoHandle {
@@ -11,21 +9,29 @@ export interface MongoHandle {
 
 const SERVER_SELECTION_TIMEOUT_MS = 5000;
 
-/** Connects, builds the contract indexes and seeds the sample rooms when the collection is empty. */
-export async function connectMongo(
-  uri: string,
-  dbName: string,
-  logger: Logger,
-): Promise<MongoHandle> {
-  const connection = await mongoose
-    .createConnection(uri, { dbName, serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
-    .asPromise();
-  const models = createModels(connection);
-  await Promise.all([models.rooms.init(), models.searches.init(), models.commuteCache.init()]);
-
-  if ((await models.rooms.estimatedDocumentCount()) === 0) {
-    await seedDatabase(models);
-    logger.info("seeded the database with the sample rooms (rooms collection was empty)");
+/** Connect without creating collections, indexes or sample data. */
+export async function connectMongo(uri: string, dbName: string): Promise<MongoHandle> {
+  const connection = mongoose.createConnection(uri, {
+    dbName,
+    autoCreate: false,
+    autoIndex: false,
+    serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
+  });
+  try {
+    await connection.asPromise();
+    return { connection, models: createModels(connection), close: () => connection.close() };
+  } catch (error) {
+    await connection.close();
+    const name = error instanceof Error ? error.name : "Error";
+    throw new Error(`MongoDB connection failed for ${dbName} (${name}).`);
   }
-  return { connection, models, close: () => connection.close() };
+}
+
+export async function initializeMongo(models: Models): Promise<void> {
+  await Promise.all(
+    [models.rooms, models.searches, models.commuteCache].map(async (model) => {
+      await model.createCollection();
+      await model.createIndexes();
+    }),
+  );
 }

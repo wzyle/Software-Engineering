@@ -1,19 +1,36 @@
-import { createLogger } from "../common/logger.js";
 import { ConfigError, loadConfig } from "../config/env.js";
-import { connectMongo } from "../infrastructure/db/connection.js";
-import { seedDatabase } from "../infrastructure/db/seed.js";
+import { HM29_DB_NAME, HM29_PROFILES, type Hm29Profile } from "../data/seed/hm29.seed.js";
+import { connectMongo, initializeMongo } from "../infrastructure/db/connection.js";
+import {
+  assertFixtureRoomsOnly,
+  assertSeedTarget,
+  SeedTargetError,
+  seedDatabase,
+} from "../infrastructure/db/seed.js";
+
+function parseProfile(args: string[]): Hm29Profile | undefined {
+  if (args.length === 0) return undefined;
+  const profile = HM29_PROFILES.find((name) => args[0] === `--profile=${name}`);
+  if (args.length !== 1 || !profile) {
+    throw new ConfigError(`Use one --profile option: ${HM29_PROFILES.join(", ")}.`);
+  }
+  return profile;
+}
 
 /** `npm run seed --workspace @homie/api`: restores the sample data in MongoDB. Safe to run again. */
 async function main(): Promise<void> {
   const config = loadConfig();
   if (!config.mongoUri) throw new ConfigError("MONGODB_URI is required to seed MongoDB");
-  const logger = createLogger(config.logLevel);
+  const profile = parseProfile(process.argv.slice(2));
+  assertSeedTarget(config.mongoDbName, profile);
 
-  const mongo = await connectMongo(config.mongoUri, config.mongoDbName, logger);
+  const mongo = await connectMongo(config.mongoUri, config.mongoDbName);
   try {
-    const summary = await seedDatabase(mongo.models);
+    if (config.mongoDbName === HM29_DB_NAME) await assertFixtureRoomsOnly(mongo.models);
+    await initializeMongo(mongo.models);
+    const summary = await seedDatabase(mongo.models, profile);
     console.log(
-      `Seeded database "${config.mongoDbName}": ${summary.rooms} rooms, ${summary.commuteCache} cached route.`,
+      `Seeded database "${config.mongoDbName}": ${summary.rooms} rooms, ${summary.commuteCache} cached routes.`,
     );
   } finally {
     await mongo.close();
@@ -21,6 +38,10 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(
+    error instanceof ConfigError || error instanceof SeedTargetError
+      ? error.message
+      : `MongoDB seed failed (${error instanceof Error ? error.name : "Error"}).`,
+  );
   process.exit(1);
 });

@@ -17,10 +17,24 @@ async function createDataLayer(
 ): Promise<DataLayer> {
   if (config.dataSource === "mongo") {
     if (!config.mongoUri) throw new ConfigError("MONGODB_URI is required when DATA_SOURCE=mongo");
-    const { connectMongo } = await import("./infrastructure/db/connection.js");
+    const { HM29_DB_NAME } = await import("./data/seed/hm29.seed.js");
+    const { connectMongo, initializeMongo } = await import("./infrastructure/db/connection.js");
+    const { assertFixtureRoomsOnly, SeedTargetError, seedPrototypeIfEmpty } =
+      await import("./infrastructure/db/seed.js");
     const { createMongoRepositories } =
       await import("./infrastructure/repositories/mongo/index.js");
-    const mongo = await connectMongo(config.mongoUri, config.mongoDbName, logger);
+    const mongo = await connectMongo(config.mongoUri, config.mongoDbName);
+    try {
+      if (config.mongoDbName === HM29_DB_NAME) await assertFixtureRoomsOnly(mongo.models);
+      await initializeMongo(mongo.models);
+      if (await seedPrototypeIfEmpty(mongo.models)) {
+        logger.info("seeded the database with the sample rooms (rooms collection was empty)");
+      }
+    } catch (error) {
+      await mongo.close();
+      if (error instanceof SeedTargetError) throw error;
+      throw new Error("Could not initialize MongoDB collections, indexes or prototype data.");
+    }
     logger.info("connected to MongoDB");
     return { repositories: createMongoRepositories(mongo.models), close: mongo.close };
   }
@@ -30,7 +44,16 @@ async function createDataLayer(
 async function main(): Promise<void> {
   let config: AppConfig;
   try {
-    config = loadConfig();
+    const demo = process.argv.includes("--demo");
+    const demoUri = process.env.HOMIE_DEMO_MONGODB_URI;
+    if (demo && !demoUri?.startsWith("mongodb+srv://homie_demo:")) {
+      throw new ConfigError("Set HOMIE_DEMO_MONGODB_URI for homie_demo in apps/api/.env.");
+    }
+    config = loadConfig(
+      demo
+        ? { ...process.env, DATA_SOURCE: "mongo", MONGODB_DB_NAME: "homie", MONGODB_URI: demoUri }
+        : process.env,
+    );
   } catch (error) {
     if (error instanceof ConfigError) {
       console.error(error.message);

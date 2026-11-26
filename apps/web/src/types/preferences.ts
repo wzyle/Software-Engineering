@@ -41,8 +41,3 @@ export interface NearMatch {
   /** Minutes closer than the in-budget average */
   closer: number;
 }
-
-export interface Tradeoff {
-  sentences: string[];
-  near: NearMatch | null;
-}
