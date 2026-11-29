@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { rid } from "../../test-utils/ids.js";
+import type { RoomRouteResponse } from "./room-route.service.js";
 import { createTestApp, routingAnswering, routingFailing } from "../../test-utils/test-app.js";
 
 /** Room 1 of the seed, and ĐH Bách Khoa. */
@@ -8,6 +9,85 @@ const ROOM = { lat: 10.7742, lng: 106.6665 };
 const TO = { lat: 10.7721, lng: 106.6604 };
 const url = (roomId: string, query: string) => `/api/v1/rooms/${roomId}/route?${query}`;
 const query = (mode: string, to = TO) => `lat=${to.lat}&lng=${to.lng}&mode=${mode}`;
+
+/** Seed room 5 (24 Võ Văn Ngân) and Ga Phước Long: board at Thủ Đức, ride to Phước Long. */
+const PHUOC_LONG = { lat: 10.8210255, lng: 106.758185 };
+
+describe("GET /rooms/:id/route with mode=metro", () => {
+  const metro = (app: Parameters<typeof request>[0]) =>
+    request(app).get(url(rid(5), query("metro", PHUOC_LONG)));
+
+  /** The Metro minutes of the commute the search saves for the same pair. */
+  async function commuteMinutes(app: Parameters<typeof request>[0]) {
+    const response = await request(app)
+      .post("/api/v1/searches")
+      .send({
+        budget: 10_000_000,
+        destinations: [{ name: "Ga Phước Long", ...PHUOC_LONG }],
+      });
+    const item = response.body.results.find((r: { room: { id: string } }) => r.room.id === rid(5));
+    return item.commutes[0].metro.minutes as number;
+  }
+
+  it.each([
+    ["routed walks", () => routingAnswering(4, 0.6)],
+    ["estimated walks", () => routingFailing()],
+  ])("gives walk, train, walk with the minutes of the commute (%s)", async (_name, routing) => {
+    const { app } = await createTestApp({ clients: { routing: routing() } });
+    const response = await metro(app);
+    expect(response.status).toBe(200);
+    const { legs, minutes, source, geometry } = response.body as RoomRouteResponse;
+
+    expect(source).toBe("estimate");
+    expect(legs?.map((leg) => leg.type)).toEqual(["walk", "train", "walk"]);
+    expect(legs?.map((leg) => [leg.from.name, leg.to.name])).toEqual([
+      ["Phòng rộng gần Làng Đại học", "Ga Thủ Đức"],
+      ["Ga Thủ Đức", "Ga Phước Long"],
+      ["Ga Phước Long", null],
+    ]);
+    expect(minutes).toBe(await commuteMinutes(app));
+    expect(legs?.reduce((sum, leg) => sum + leg.minutes, 0)).toBe(minutes);
+    // Thủ Đức, Bình Thái, Phước Long: the train goes through every station, in travel order
+    expect(legs?.[1]?.geometry).toHaveLength(3);
+    expect(legs?.[1]?.geometry[0]?.[0]).toBeGreaterThan(legs?.[1]?.geometry[2]?.[0] ?? 99);
+    expect(geometry).toEqual(legs?.flatMap((leg) => leg.geometry));
+  });
+
+  it("uses the foot route for the walks, and a straight line without one", async () => {
+    const routing = routingAnswering(4, 0.6);
+    const routed = await createTestApp({ clients: { routing } });
+    const withRoute = (await metro(routed.app)).body as RoomRouteResponse;
+    expect(routing.route.mock.calls.map(([, , mode]) => mode)).toEqual(["walking", "walking"]);
+    // 0.6 km at 4.8 km/h is 7.5 minutes
+    expect(withRoute.legs?.[0]?.minutes).toBe(8);
+
+    const offline = await createTestApp();
+    const straight = (await metro(offline.app)).body as RoomRouteResponse;
+    expect(straight.legs?.[0]?.geometry).toHaveLength(2);
+    expect(straight.legs?.[2]?.geometry).toHaveLength(2);
+  });
+
+  it.each([
+    ["no station is near the room", rid(1), PHUOC_LONG],
+    ["both ends use the same station", rid(11), { lat: 10.7719376, lng: 106.6978281 }],
+  ])("answers 422 METRO_NOT_AVAILABLE when %s", async (_name, roomId, to) => {
+    const routing = routingAnswering(4);
+    const { app } = await createTestApp({ clients: { routing } });
+    const response = await request(app).get(url(roomId, query("metro", to)));
+    expect(response.status).toBe(422);
+    expect(response.body.error.code).toBe("METRO_NOT_AVAILABLE");
+    expect(response.body.error.message).toContain("1.3 km");
+    expect(routing.route).not.toHaveBeenCalled();
+  });
+
+  it("keeps the other errors", async () => {
+    const { app } = await createTestApp();
+    const status = async (id: string) =>
+      (await request(app).get(url(id, query("metro", PHUOC_LONG)))).status;
+    expect(await status(rid(14))).toBe(404);
+    expect(await status(rid(13))).toBe(410);
+  });
+});
 
 describe("GET /rooms/:id/route", () => {
   it("returns the routed distance, Homie's minutes and the shape", async () => {

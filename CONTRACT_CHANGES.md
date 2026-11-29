@@ -2,7 +2,7 @@
 
 Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyên theo v0.3. Ví dụ lấy từ API chạy với dữ liệu seed trong memory.
 
-**Trạng thái (29/11/2026):** bản nháp v0.4 trên Google Docs đã có C1 đến C9. Chưa có trong v0.4: **C10** và phần mới của **C7** (đi bộ dùng dịch vụ foot, công thức Metro, điều kiện ghi cache). **Không có C11:** trường `source` của mỗi phương tiện đã có trong Contract (mục 3.3).
+**Trạng thái (29/11/2026):** bản nháp v0.4 trên Google Docs đã có C1 đến C9. Chưa có trong v0.4: **C10** và phần mới của **C7** (đi bộ dùng dịch vụ foot, công thức Metro, điều kiện ghi cache). **C11** (đợt 5) cũng chưa có trong v0.4. Trường `source` của mỗi phương tiện đã có trong Contract (mục 3.3).
 
 ## C1. Cận dưới giá trong request
 
@@ -90,3 +90,13 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 - **Lỗi:** 400 `VALIDATION_ERROR` (thiếu, sai kiểu, ngoài miền, lặp tham số, `mode` lạ); 404 phòng không tồn tại hoặc `REMOVED`; 410 `ROOM_RENTED`; 422 điểm đến ngoài TP.HCM (C8).
 - **Ví dụ (không có routing):** `GET /api/v1/rooms/65f0c0de0000000000000001/route?lat=10.7721&lng=106.6604&mode=motorbike` → `{"distanceKm":1,"minutes":3,"source":"estimate","geometry":[[10.7742,106.6665],[10.7721,106.6604]]}`
 - **Lý do:** bản đồ cần vẽ tuyến đường; kết quả tìm kiếm không chứa hình tuyến.
+
+## C11. Tuyến Metro trong endpoint tuyến đường
+
+- **Endpoint:** `GET /api/v1/rooms/:roomId/route` (C10) nhận thêm `mode=metro`. Kiểm tra tham số và các lỗi 400, 404, 410, 422 (ngoài TP.HCM) giữ như C10.
+- **Trường trả về:** `distanceKm`, `minutes`, `source` (luôn `"estimate"`), `geometry` (ghép hình của ba chặng) và `legs` (chỉ có khi `mode=metro`): đúng 3 phần tử theo thứ tự `walk`, `train`, `walk`, mỗi phần tử `{ type: "walk"|"train", from: { name, lat, lng }, to: { name, lat, lng }, minutes, geometry: [[lat, lng], ...] }`. `name` là tên phòng hoặc `"Ga <tên>"`; `to.name` của chặng cuối là `null` (điểm đến, vì request chỉ gửi tọa độ).
+- **Quy tắc:** cùng cách chọn ga và cùng công thức với Metro của commute (C7), nên `minutes` bằng `commutes[].metro.minutes` khi routing trả cùng quãng đi bộ. Ba chặng là số nguyên cộng đúng bằng `minutes`; chặng `train` gồm cả 5 phút chờ. Chặng đi bộ dùng tuyến của dịch vụ foot, nếu không có thì là đoạn thẳng. Chặng tàu là đường gấp khúc qua các ga theo thứ tự đi. `distanceKm` = hai đoạn đi bộ (routing, hoặc 1,35 lần chim bay) + tổng các đoạn thẳng giữa các ga.
+- **Lỗi mới:** 422 `METRO_NOT_AVAILABLE` khi một đầu cách ga gần nhất hơn 1,3 km, hoặc hai đầu cùng một ga. Ví dụ → `{"error":{"code":"METRO_NOT_AVAILABLE","message":"No Metro trip for this pair: each end must be within 1.3 km of a station, and the two stations must differ"}}`
+- **Ví dụ (không có routing):** `GET /api/v1/rooms/65f0c0de0000000000000005/route?lat=10.8210255&lng=106.758185&mode=metro` → `{"distanceKm":4.3,"minutes":24,"source":"estimate","geometry":[[10.85,106.765],[10.8460086,106.7715498],[10.8460086,106.7715498],[10.8322338,106.7637895],[10.8210255,106.758185],[10.8210255,106.758185],[10.8210255,106.758185]],"legs":[{"type":"walk","from":{"name":"Phòng rộng gần Làng Đại học","lat":10.85,"lng":106.765},"to":{"name":"Ga Thủ Đức","lat":10.8460086,"lng":106.7715498},"minutes":14,"geometry":[[10.85,106.765],[10.8460086,106.7715498]]},{"type":"train","from":{"name":"Ga Thủ Đức","lat":10.8460086,"lng":106.7715498},"to":{"name":"Ga Phước Long","lat":10.8210255,"lng":106.758185},"minutes":10,"geometry":[[10.8460086,106.7715498],[10.8322338,106.7637895],[10.8210255,106.758185]]},{"type":"walk","from":{"name":"Ga Phước Long","lat":10.8210255,"lng":106.758185},"to":{"name":null,"lat":10.8210255,"lng":106.758185},"minutes":0,"geometry":[[10.8210255,106.758185],[10.8210255,106.758185]]}]}`
+- **Lý do:** bản đồ cần vẽ chặng đi bộ, chặng tàu và hai ga lên, xuống.
+

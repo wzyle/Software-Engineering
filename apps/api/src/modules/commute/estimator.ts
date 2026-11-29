@@ -46,14 +46,22 @@ export function walkingMinutes(roadKm: number): number {
   return Math.round((roadKm / WALKING_KMH) * 60);
 }
 
-/** Walk to the station, wait, ride, walk from the station. */
-function metroMinutes(origin: LatLng, target: LatLng, plan: MetroPlan, walks: MetroWalks): number {
-  const walkKm =
-    (walks.boardKm ?? estimateRoadKm(origin, plan.board)) +
-    (walks.alightKm ?? estimateRoadKm(plan.alight, target));
-  return Math.round(
-    (walkKm / WALKING_KMH) * 60 + METRO_ASSUMPTIONS.waitMinutes + rideMinutes(plan),
+/**
+ * Metro time: walk to the station, wait, ride, walk from the station. The commute and the route
+ * endpoint both use this. The three whole parts add up to the total; the train part includes the
+ * wait.
+ */
+export function metroTimes(origin: LatLng, target: LatLng, plan: MetroPlan, walks: MetroWalks) {
+  const boardKm = walks.boardKm ?? estimateRoadKm(origin, plan.board);
+  const alightKm = walks.alightKm ?? estimateRoadKm(plan.alight, target);
+  const toStation = (boardKm / WALKING_KMH) * 60;
+  const fromStation = (alightKm / WALKING_KMH) * 60;
+  const total = Math.round(
+    toStation + fromStation + METRO_ASSUMPTIONS.waitMinutes + rideMinutes(plan),
   );
+  const walkTo = Math.round(toStation);
+  const walkFrom = Math.round(fromStation);
+  return { total, walkTo, train: total - walkTo - walkFrom, walkFrom, boardKm, alightKm };
 }
 
 /** Pure estimate of travel times from a room to one destination. No I/O. */
@@ -84,7 +92,7 @@ export function estimateCommute(
     },
     metro: {
       available: plan !== null,
-      minutes: plan ? metroMinutes(origin, target, plan, metroWalks) : null,
+      minutes: plan ? metroTimes(origin, target, plan, metroWalks).total : null,
       station: plan?.board.name ?? null,
       source: "estimate",
     },

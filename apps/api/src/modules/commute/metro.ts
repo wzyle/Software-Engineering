@@ -32,15 +32,26 @@ export function planMetro(origin: LatLng, target: LatLng): MetroPlan | null {
   return { board: from.station, alight: to.station };
 }
 
-/** Ride time along line 1: the hops between the two stations in order, plus the stops between. */
-export function rideMinutes({ board, alight }: MetroPlan): number {
-  const [first, last] = [board, alight]
-    .map((station) => METRO_STATIONS.findIndex(({ name }) => name === station.name))
-    .sort((a, b) => a - b) as [number, number];
-  const stations = METRO_STATIONS.slice(first, last + 1);
-  const km = stations
+/** The stations of a ride in travel order, from the boarding one to the alighting one. */
+export function stationsOfRide({ board, alight }: MetroPlan): MetroStation[] {
+  const [from, to] = [board, alight].map((station) =>
+    METRO_STATIONS.findIndex(({ name }) => name === station.name),
+  ) as [number, number];
+  const stations = METRO_STATIONS.slice(Math.min(from, to), Math.max(from, to) + 1);
+  return from <= to ? stations : stations.reverse();
+}
+
+/** Length of the straight hops between neighbouring stations of a ride. */
+export function rideKm(plan: MetroPlan): number {
+  const stations = stationsOfRide(plan);
+  return stations
     .slice(1)
     .reduce((sum, station, i) => sum + haversineKm(stations[i] as MetroStation, station), 0);
-  const stops = Math.max(0, stations.length - 2);
+}
+
+/** Ride time along line 1: the hops between the two stations in order, plus the stops between. */
+export function rideMinutes(plan: MetroPlan): number {
+  const km = rideKm(plan);
+  const stops = Math.max(0, stationsOfRide(plan).length - 2);
   return (km / METRO_ASSUMPTIONS.speedKmH) * 60 + stops * METRO_ASSUMPTIONS.stopMinutes;
 }

@@ -13,7 +13,7 @@ const coordinate = (limit: number) =>
 export const roomRouteQuerySchema = z.object({
   lat: coordinate(90),
   lng: coordinate(180),
-  mode: z.enum(["motorbike", "walking"]),
+  mode: z.enum(["motorbike", "walking", "metro"]),
 });
 
 /** The 2 to 4 rooms rule is checked by the service (422), not here (400). */

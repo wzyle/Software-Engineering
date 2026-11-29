@@ -4,6 +4,7 @@ export type ErrorCode =
   | "ROOM_RENTED"
   | "UNPROCESSABLE_ENTITY"
   | "QUERY_NOT_UNDERSTOOD"
+  | "METRO_NOT_AVAILABLE"
   | "INTERNAL_ERROR";
 
 /** An error the API deliberately returns to the client with a contract error body. */
@@ -33,6 +34,11 @@ export class AppError extends Error {
 
   static unprocessable(message: string): AppError {
     return new AppError(422, "UNPROCESSABLE_ENTITY", message);
+  }
+
+  /** 422: no sensible Metro trip between the two points. */
+  static metroNotAvailable(message: string): AppError {
+    return new AppError(422, "METRO_NOT_AVAILABLE", message);
   }
 
   /** 422: the search has no budget, no filter and nothing usable in its text. */
