@@ -2,6 +2,7 @@ import type { Commute as ApiCommute } from "../../../api/src/domain/commute";
 import type { Evaluation as ApiEvaluation } from "../../../api/src/domain/evaluation";
 import type { Destination } from "../../../api/src/domain/search";
 import type { RoomDetailsDto, RoomSummaryDto } from "../../../api/src/modules/rooms/room.mapper";
+import type { RoomRouteResponse } from "../../../api/src/modules/rooms/room-route.service";
 import type {
   CompareResponse,
   RoomDetailsResponse,
@@ -16,7 +17,13 @@ import { CRITERIA } from "@/lib/scoring";
 import type { Evaluation, ImportanceLevel } from "@/types/preferences";
 import type { Commute, Place, Room } from "@/types/room";
 
-export type { CompareResponse, RoomDetailsResponse, SearchResponse, CreateSearchInput };
+export type {
+  CompareResponse,
+  RoomDetailsResponse,
+  RoomRouteResponse,
+  SearchResponse,
+  CreateSearchInput,
+};
 export { ApiError, BROWSE_BUDGET };
 const IMPORTANCE = { low: "Thấp", medium: "Vừa", high: "Cao" } satisfies Record<
   string,
@@ -63,6 +70,22 @@ export const changeDestinations = (id: string, destinations: readonly TripDestin
 export const readRoom = (id: string, searchId?: string | null) =>
   apiRequest<RoomDetailsResponse>(
     `/rooms/${encodeURIComponent(id)}${searchId ? `?searchId=${encodeURIComponent(searchId)}` : ""}`,
+  );
+export const readRoute = (
+  roomId: string,
+  to: { lat: number; lng: number },
+  mode: "motorbike" | "walking",
+  signal?: AbortSignal,
+) =>
+  apiRequest<RoomRouteResponse>(
+    `/rooms/${encodeURIComponent(roomId)}/route?${new URLSearchParams({
+      lat: String(to.lat),
+      lng: String(to.lng),
+      mode,
+    })}`,
+    "GET",
+    undefined,
+    signal,
   );
 export const compareRooms = (searchId: string, roomIds: readonly string[], signal?: AbortSignal) =>
   apiRequest<CompareResponse>("/rooms/compare", "POST", { searchId, roomIds }, signal);

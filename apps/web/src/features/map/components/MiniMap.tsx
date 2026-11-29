@@ -1,6 +1,7 @@
 import type { Place, Room } from "@/types/room";
-import { useMapView } from "../hooks/useMapView";
-import { SvgMap } from "./SvgMap";
+import { useRoomRoute } from "../hooks/useRoomRoute";
+import { routeView } from "../mapLogic";
+import { LeafletMap } from "./LeafletMap";
 import styles from "./MiniMap.module.css";
 
 interface MiniMapProps {
@@ -10,26 +11,22 @@ interface MiniMapProps {
   onOpen: () => void;
 }
 
-/** Small non-interactive map preview. Clicking it opens the large map. */
+/** Small non-interactive map preview with the motorbike route. Clicking it opens the large map. */
 export function MiniMap({ room, destination, height = 260, onOpen }: MiniMapProps) {
-  const view = useMapView();
+  const { state } = useRoomRoute(
+    destination ? { roomId: room.id, to: destination, mode: "motorbike" } : null,
+  );
   return (
-    <button
-      type="button"
-      aria-label="Mở bản đồ lớn"
-      className={styles.mini}
-      style={{ height }}
-      onClick={onOpen}
-    >
-      <SvgMap
+    <div className={styles.mini} style={{ height }}>
+      <LeafletMap
         rooms={[room]}
-        destination={destination}
+        destinations={destination ? [destination] : []}
         selectedId={room.id}
-        showRoute={false}
-        view={view}
+        route={routeView(state)}
         interactive={false}
       />
-      <span className={styles.note}>Bản đồ minh họa</span>
-    </button>
+      {/* Covers the map but not the attribution links, which stay clickable. */}
+      <button type="button" aria-label="Mở bản đồ lớn" className={styles.open} onClick={onOpen} />
+    </div>
   );
 }

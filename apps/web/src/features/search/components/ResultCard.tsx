@@ -75,7 +75,7 @@ export function ResultCard({
           <div key={destination.n} className={`text-small ${styles.row}`}>
             <Icon name="schedule" color="var(--color-accent)" />
             {commute.moto.min} phút xe máy đến {destination.n}
-            {commute.moto.estimated ? " (ước lượng)" : ""}
+            {commute.moto.estimated ? " (ước tính)" : ""}
             {commute.metro ? ` · Metro ${commute.metro.min} phút` : ""}
           </div>
         ))}

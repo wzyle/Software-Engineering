@@ -25,14 +25,14 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 │   │       │   ├── search/        # Ô tìm kiếm, bộ lọc, kết quả, phân tích AI, thanh so sánh
 │   │       │   ├── room-details/  # Các phần của trang chi tiết phòng và thanh bên
 │   │       │   ├── compare/       # Cột so sánh, gợi ý AI, chọn từ phòng đã lưu
-│   │       │   └── map/           # Bản đồ SVG minh họa và hộp thoại bản đồ
+│   │       │   └── map/           # Bản đồ Leaflet (tile OpenStreetMap), tuyến đường, hộp thoại
 │   │       ├── components/        # Component dùng chung
 │   │       │   ├── ui/            # Button, Chip, Dialog, Toast, ...
 │   │       │   ├── layout/        # Header, footer, breadcrumb, bố cục chung
 │   │       │   ├── rooms/         # Thẻ phòng và lời nhắc
 │   │       │   └── destination/   # Chip, hộp thoại và thông báo điểm đến
 │   │       ├── services/          # API client và trạng thái lưu trong trình duyệt
-│   │       ├── data/              # Dữ liệu địa điểm, tiện nghi và bản đồ TP.HCM
+│   │       ├── data/              # Danh sách tiện nghi và địa điểm
 │   │       ├── lib/               # Logic thuần: chấm điểm, di chuyển, định dạng
 │   │       ├── hooks/             # Hook React và store dùng chung
 │   │       ├── types/             # Kiểu TypeScript dùng chung
@@ -116,13 +116,26 @@ Tình huống 3–5 phút dành cho sinh viên tìm phòng dưới 4 triệu có
 
 | Bước | Thao tác | Kết quả cần thấy |
 | --- | --- | --- |
-| 1 | Chạy `npm.cmd run dev:demo` và `npm.cmd run dev:web` trong hai terminal. Mở [Homie](http://127.0.0.1:5173/) trong cửa sổ trình duyệt mới không dùng lại dữ liệu phiên cũ. | Trang chủ có thẻ phòng và ảnh. [Health qua Vite](http://127.0.0.1:5173/health) trả `{"status":"ok"}`. |
+| 1 | Chạy `npm.cmd run dev:demo` và `npm.cmd run dev:web` trong hai terminal. Mở [Homie](http://127.0.0.1:5173/) trong cửa sổ trình duyệt mới không dùng lại dữ liệu phiên cũ. | Trang chủ có thẻ phòng và ảnh. [Health qua Vite](http://127.0.0.1:5173/health) trả `"status":"ok"` và `"dataSource":"mongo"`. |
 | 2 | Tìm **Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh**, rồi chọn điểm đến **ĐH Bách Khoa**. | Thẻ phòng hiện thời gian đi. Đặt điểm đến giữ nguyên `searchId` của lượt tìm. |
 | 3 | Bấm **Phân tích** rồi bấm **F5**. | Có điểm phù hợp. Lượt phân tích có `searchId` mới. F5 đọc lại cùng lượt phân tích và giữ thứ tự, điểm, thời gian đi. |
 | 4 | Mở chi tiết một phòng và quay lại kết quả. Chọn **Phòng yên tĩnh Xô Viết Nghệ Tĩnh** và **Phòng có gác gần Bách Khoa**, rồi bấm **Xem so sánh**. | Danh sách, chi tiết và so sánh khớp về tên, giá và ảnh. Hai phòng hiển thị cạnh nhau với hai ảnh riêng. |
 | 5 | Trong màn hình so sánh, mở **Xem bản đồ**. Đổi điểm đến sang **Landmark 81** và mở lại bản đồ nếu cần. | Cùng `searchId`. Metro của phòng Xô Viết Nghệ Tĩnh chuyển từ **Chưa có phương án Metro cho chặng này** sang khoảng **30 phút**, ga **Văn Thánh**. Phòng gần Bách Khoa vẫn hiện thông báo chưa có phương án Metro. |
 
 Có thể mở DevTools → Network và lọc `/api/v1` để kiểm tra lượt tìm mới trả HTTP `201`, còn đổi điểm đến, đọc lại, chi tiết và so sánh trả `200`. Thử các profile fixture trên `homie_test`, dùng `homie` cho buổi demo. [Cấu hình Atlas và lệnh kiểm thử MongoDB](apps/api/README.md#run-the-atlas-demo)
+
+## Bản đồ
+
+Web vẽ bản đồ bằng [Leaflet](https://leafletjs.com/) và react-leaflet trên tile công cộng của OpenStreetMap; tuyến đường lấy từ API (xem [Routing service](apps/api/README.md#routing-service-osrm)). react-leaflet 5 phát hành theo giấy phép Hippocratic 2.1; Leaflet theo BSD-2-Clause.
+
+Tile là dịch vụ miễn phí dùng chung. Làm đúng [chính sách dùng tile](https://operations.osmfoundation.org/policies/tiles/):
+
+- Luôn hiện ghi công "© OpenStreetMap contributors" kèm liên kết, như component bản đồ đang làm.
+- Trình duyệt phải gửi Referer hợp lệ: không thêm `Referrer-Policy` làm mất Referer.
+- Chỉ tải phần người dùng đang xem. Không tải hàng loạt, không tải trước, không tạo bản ngoại tuyến; để trình duyệt cache tile.
+- Dịch vụ không cam kết luôn sẵn sàng. Triển khai công khai có lượng truy cập thật cần máy chủ tile riêng hoặc nhà cung cấp trả phí.
+
+Khi không tải được tile hoặc tuyến đường, bản đồ vẫn hiện các điểm và báo ngắn gọn.
 
 ## Kiểm tra và build
 

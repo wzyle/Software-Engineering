@@ -2,14 +2,18 @@ import { useState } from "react";
 import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { formatKm, formatMillion } from "@/lib/formatters";
+import { formatMillion } from "@/lib/formatters";
 import type { TripDestination } from "@/lib/destinations";
 import type { DestinationCommute } from "@/services/searchApi";
 import type { Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
+import { useRoomRoute } from "../hooks/useRoomRoute";
+import { primaryDestination, routeView, type TravelMode } from "../mapLogic";
 import { CommuteBoxes } from "./CommuteBoxes";
+import { LeafletMap } from "./LeafletMap";
 import { MapDialogShell } from "./MapDialogShell";
-import { SvgMap } from "./SvgMap";
+import { RouteModeSwitch } from "./RouteModeSwitch";
+import { RouteSummary } from "./RouteSummary";
 import dialogStyles from "./MapDialogParts.module.css";
 
 interface CompareMapDialogProps {
@@ -30,20 +34,21 @@ export function CompareMapDialog({
   onClose,
   onAddDestination,
 }: CompareMapDialogProps) {
-  // The map draws one destination: the one with the highest priority.
-  const destination = [...destinations].sort((a, b) => b.priority - a.priority)[0] ?? null;
+  // The route goes to one destination: the one with the highest priority.
+  const destination = primaryDestination(destinations);
   const view = useMapView();
   const firstId = rooms[0]?.id ?? "";
   const [selectedId, setSelectedId] = useState(
     focusId !== null && rooms.some((r) => r.id === focusId) ? focusId : firstId,
   );
   const [showRoute, setShowRoute] = useState(false);
+  const [mode, setMode] = useState<TravelMode>("motorbike");
   const [destDialog, setDestDialog] = useState(false);
 
   const selected = rooms.find((r) => r.id === selectedId) ?? rooms[0];
-  const routeCommute = selected
-    ? (commutes.get(selected.id)?.find((c) => c.destination.n === destination?.n)?.commute ?? null)
-    : null;
+  const { state, retry } = useRoomRoute(
+    showRoute && selected && destination ? { roomId: selected.id, to: destination, mode } : null,
+  );
 
   return (
     <>
@@ -54,12 +59,14 @@ export function CompareMapDialog({
         closeOnEscape={!destDialog}
         onClose={onClose}
         map={
-          <SvgMap
+          <LeafletMap
             rooms={rooms}
-            destination={destination}
+            destinations={destinations}
             selectedId={selectedId}
-            showRoute={showRoute}
-            view={view}
+            route={routeView(state)}
+            interactive
+            refit={view.refit}
+            onReady={view.attach}
             onSelect={setSelectedId}
           />
         }
@@ -111,23 +118,22 @@ export function CompareMapDialog({
         })}
         footer={
           <>
-            {showRoute && routeCommute && selected && destination && (
-              <div className={`${dialogStyles.room} ${dialogStyles.routeInfo}`} role="status">
-                <div className={dialogStyles.roomName}>
-                  {selected.name} → {destination.n}
-                </div>
-                <div className="muted">
-                  Khoảng cách đường chim bay:{" "}
-                  <b className={dialogStyles.strong}>{formatKm(routeCommute.km)}</b>
-                </div>
-                <CommuteBoxes commute={routeCommute} />
-              </div>
+            {showRoute && selected && destination && (
+              <>
+                <RouteModeSwitch mode={mode} onChange={setMode} />
+                <RouteSummary
+                  title={`${selected.name} → ${destination.n}`}
+                  mode={mode}
+                  state={state}
+                  onRetry={retry}
+                />
+              </>
             )}
             <Button
               variant="primary"
               iconLeft="directions"
               fullWidth
-              disabled={!routeCommute}
+              disabled={!selected || !destination}
               aria-pressed={showRoute}
               className={dialogStyles.routeButton}
               onClick={() => setShowRoute(!showRoute)}

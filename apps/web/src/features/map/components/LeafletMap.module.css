@@ -1,0 +1,58 @@
+.box {
+  position: absolute;
+  inset: 0;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  /* keeps Leaflet's own z-index values below the controls of the dialog */
+  isolation: isolate;
+  background: var(--color-bg);
+  font: var(--type-caption);
+}
+
+.pin {
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #261a06;
+  box-shadow: var(--shadow-card);
+  color: #fefbf0;
+  font: 700 13px/26px var(--font-sans);
+  text-align: center;
+}
+
+.selected {
+  background: #8f6200;
+}
+
+.flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2px solid #261a06;
+  border-radius: 50%;
+  background: #ffd02f;
+  box-shadow: var(--shadow-card);
+  color: #261a06;
+}
+
+.message {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  max-width: calc(100% - 72px);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text);
+  font: var(--type-caption);
+  text-align: left;
+  pointer-events: none;
+}

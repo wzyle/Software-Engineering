@@ -51,6 +51,7 @@ export function SummaryAside({
         <div key={destination.n} className={`text-small ${styles.commuteLine}`}>
           <Icon name="schedule" color="var(--color-accent)" />
           {commute.moto.min} phút đến {destination.n}
+          {commute.moto.estimated ? " (ước tính)" : ""}
         </div>
       ))}
       <div className={styles.desktopOnly}>

@@ -2,6 +2,7 @@ import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Icon } from "@/components/ui/Icon";
 import { SEARCH_PLACES } from "@/data/places";
 import { METRO_UNAVAILABLE } from "@/features/map/components/CommuteBoxes";
+import { ESTIMATE_LABEL } from "@/features/map/mapLogic";
 import type { DestinationChange, TripDestination } from "@/lib/destinations";
 import { formatKm } from "@/lib/formatters";
 import type { DestinationCommute } from "@/services/searchApi";
@@ -48,26 +49,28 @@ export function CommuteSection({ destinations, commutes, busy, onChange }: Commu
             <CommuteCell
               icon="two_wheeler"
               value={`${commute.moto.min} phút`}
-              label={`Xe máy · ${formatKm(commute.moto.km)}${commute.moto.estimated ? " · ước lượng" : ""}`}
+              label={`Xe máy · ${formatKm(commute.moto.km)}`}
+              estimated={commute.moto.estimated}
             />
             <CommuteCell
               icon="subway"
               value={commute.metro ? `${commute.metro.min} phút` : "Metro"}
               label={
-                commute.metro
-                  ? `Metro · lên ở ga ${commute.metro.station} · ước lượng`
-                  : METRO_UNAVAILABLE
+                commute.metro ? `Metro · lên ở ga ${commute.metro.station}` : METRO_UNAVAILABLE
               }
+              estimated={commute.metro !== null}
             />
             <CommuteCell
               icon="directions_bus"
               value={`${commute.bus.min} phút`}
-              label={`Xe buýt · tuyến ${commute.bus.route} · ước lượng`}
+              label={`Xe buýt · tuyến ${commute.bus.route}`}
+              estimated
             />
             <CommuteCell
               icon="directions_walk"
               value={`${commute.walk.min} phút`}
-              label={`Đi bộ${commute.walk.estimated ? " · ước lượng" : ""}`}
+              label="Đi bộ"
+              estimated={commute.walk.estimated}
             />
           </div>
         </section>
@@ -76,13 +79,24 @@ export function CommuteSection({ destinations, commutes, busy, onChange }: Commu
   );
 }
 
-function CommuteCell({ icon, value, label }: { icon: string; value: string; label: string }) {
+function CommuteCell({
+  icon,
+  value,
+  label,
+  estimated,
+}: {
+  icon: string;
+  value: string;
+  label: string;
+  estimated: boolean;
+}) {
   return (
     <div className={styles.commuteCell}>
       <Icon name={icon} size={24} color="var(--color-accent)" />
       <div>
         <div className={styles.commuteValue}>{value}</div>
         <div className="text-small muted">{label}</div>
+        {estimated && <div className="text-caption muted">{ESTIMATE_LABEL}</div>}
       </div>
     </div>
   );

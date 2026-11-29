@@ -1,5 +1,6 @@
 import { formatKm } from "@/lib/formatters";
 import type { Commute } from "@/types/room";
+import { ESTIMATE_LABEL, estimateLabel } from "../mapLogic";
 import styles from "./CommuteBoxes.module.css";
 
 interface CommuteBoxesProps {
@@ -20,10 +21,8 @@ export function CommuteBoxes({ commute, columns = 3, showWalk = false }: Commute
       <div>
         <b>Xe máy</b>
         <span>{commute.moto.min} phút</span>
-        <small>
-          {formatKm(commute.moto.km)}
-          {commute.moto.estimated ? " · ước lượng" : ""}
-        </small>
+        <small>{formatKm(commute.moto.km)}</small>
+        {commute.moto.estimated && <small>{ESTIMATE_LABEL}</small>}
       </div>
       <div>
         <b>Metro</b>
@@ -31,6 +30,7 @@ export function CommuteBoxes({ commute, columns = 3, showWalk = false }: Commute
           <>
             <span>{commute.metro.min} phút</span>
             <small>Ga {commute.metro.station}</small>
+            <small>{ESTIMATE_LABEL}</small>
           </>
         ) : (
           <small className={styles.metroUnavailable}>{METRO_UNAVAILABLE}</small>
@@ -40,12 +40,13 @@ export function CommuteBoxes({ commute, columns = 3, showWalk = false }: Commute
         <b>Xe buýt</b>
         <span>{commute.bus.min} phút</span>
         <small>Tuyến {commute.bus.route}</small>
+        <small>{ESTIMATE_LABEL}</small>
       </div>
       {showWalk && (
         <div>
           <b>Đi bộ</b>
           <span>{commute.walk.min} phút</span>
-          <small>{commute.walk.estimated ? "ước lượng" : "theo tuyến đường"}</small>
+          <small>{estimateLabel(commute.walk.estimated)}</small>
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ interface MapDialogShellProps {
   title: string;
   destination: Place | null;
   view: MapView;
-  /** The SvgMap element. */
+  /** The LeafletMap element. */
   map: ReactNode;
   legend: ReactNode;
   /** Scrollable column on the right. */
@@ -67,7 +67,6 @@ export function MapDialogShell({
         <div className={styles.body}>
           <div className={styles.map}>
             {map}
-            <span className={styles.note}>Bản đồ minh họa</span>
             <div className={styles.controls}>
               <IconButton
                 icon="add"
