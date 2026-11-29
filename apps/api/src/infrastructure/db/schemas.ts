@@ -93,8 +93,8 @@ export interface CommuteCacheDoc {
   motorbikeMin: number;
   motorbikeKm: number;
   walkingMin: number;
-  busMin: number;
-  busRoute: string;
+  busMin: number | null;
+  busRoute: string | null;
   metroMin: number | null;
   metroStation: string | null;
   computedAt: Date;
@@ -228,8 +228,8 @@ export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
       motorbikeMin: Number,
       motorbikeKm: Number,
       walkingMin: Number,
-      busMin: Number,
-      busRoute: String,
+      busMin: { type: Number, default: null },
+      busRoute: { type: String, default: null },
       metroMin: { type: Number, default: null },
       metroStation: { type: String, default: null },
       computedAt: { type: Date, required: true },

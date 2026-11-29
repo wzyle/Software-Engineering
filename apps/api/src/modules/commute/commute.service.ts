@@ -26,9 +26,13 @@ const ROUTING_CONCURRENCY = 6;
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-function fromCache(cached: CachedCommute, destination: Destination): Commute {
+/**
+ * Only the routed values come from the cache. Bus and Metro are taken from a fresh estimate, so a
+ * change of stations or formulas applies to every new calculation.
+ */
+function fromCache(cached: CachedCommute, estimate: Commute): Commute {
   return {
-    destinationName: destination.name,
+    ...estimate,
     distanceKm: cached.distanceKm,
     motorbike: {
       minutes: cached.motorbikeMin,
@@ -37,13 +41,6 @@ function fromCache(cached: CachedCommute, destination: Destination): Commute {
       fromCache: true,
     },
     walking: { minutes: cached.walkingMin, source: "routing", fromCache: true },
-    bus: { minutes: cached.busMin, route: cached.busRoute, source: "estimate" },
-    metro: {
-      available: cached.metroMin !== null,
-      minutes: cached.metroMin,
-      station: cached.metroStation,
-      source: "estimate",
-    },
   };
 }
 
@@ -55,10 +52,10 @@ function toCacheEntry(roomId: string, key: string, commute: Commute, now: Date):
     motorbikeMin: commute.motorbike.minutes,
     motorbikeKm: commute.motorbike.km,
     walkingMin: commute.walking.minutes,
-    busMin: commute.bus.minutes,
-    busRoute: commute.bus.route,
-    metroMin: commute.metro.minutes,
-    metroStation: commute.metro.station,
+    busMin: null,
+    busRoute: null,
+    metroMin: null,
+    metroStation: null,
     computedAt: now,
   };
 }
@@ -67,7 +64,8 @@ function toCacheEntry(roomId: string, key: string, commute: Commute, now: Date):
  * Commute lookup, in this order: commuteCache (fromCache is true), then the routing service (OSRM),
  * then the estimate from the straight-line distance. Only routed answers are saved in the cache,
  * never estimates. Motorbike and walking times use the routed road distance; bus and metro are
- * always estimates. A routing or cache failure is logged and never fails the request.
+ * always estimates, recalculated on every new calculation. A routing or cache failure is logged
+ * and never fails the request.
  */
 export class DefaultCommuteService implements CommuteService {
   constructor(
@@ -94,10 +92,10 @@ export class DefaultCommuteService implements CommuteService {
 
   private async commuteTo(room: Room, destination: Destination): Promise<Commute> {
     const key = destinationKey(destination);
-    const cached = await this.readCache(room.id, key);
-    if (cached) return fromCache(cached, destination);
-
     const estimate = estimateCommute({ id: room.id, ...room.location }, destination);
+    const cached = await this.readCache(room.id, key);
+    if (cached) return fromCache(cached, estimate);
+
     let routedKm: number | null = null;
     try {
       routedKm = (await this.routing.route(room.location, destination))?.distanceKm ?? null;

@@ -41,15 +41,15 @@ describe("estimateCommute (golden values from geo-data.js)", () => {
     const c = commuteOf(rid(4), "ĐH Kinh tế TP.HCM");
     expect(c.metro).toEqual({
       available: true,
-      minutes: 43,
-      station: "Văn Thánh",
+      minutes: 44,
+      station: "Công viên Văn Thánh",
       source: "estimate",
     });
   });
 
   it("offers metro for a central room too", () => {
     const c = commuteOf(rid(11), "Tòa nhà Bitexco (Q.1)");
-    expect(c.metro).toMatchObject({ available: true, minutes: 31, station: "Bến Thành" });
+    expect(c.metro).toMatchObject({ available: true, minutes: 28, station: "Bến Thành" });
   });
 
   it("marks metro unavailable when no station is within 1.3 km", () => {

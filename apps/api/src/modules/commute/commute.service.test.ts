@@ -48,7 +48,8 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
       fromCache: true,
     });
     expect(commute?.walking).toEqual({ minutes: 85, source: "routing", fromCache: true });
-    expect(commute?.bus).toEqual({ minutes: 40, route: "52", source: "estimate" });
+    expect(commute?.bus.source).toBe("estimate");
+    expect(commute?.bus.minutes).not.toBe(40); // recalculated, not the saved value
     expect(commute?.metro).toEqual({
       available: false,
       minutes: null,
@@ -79,10 +80,13 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
       computedAt: now,
     });
     expect(saved).toHaveProperty("distanceKm");
-    expect(saved).toHaveProperty("busMin");
-    expect(saved).toHaveProperty("busRoute");
-    expect(saved).toHaveProperty("metroMin");
-    expect(saved).toHaveProperty("metroStation");
+    // only routed values are saved
+    expect(saved).toMatchObject({
+      busMin: null,
+      busRoute: null,
+      metroMin: null,
+      metroStation: null,
+    });
 
     const [second] = await service.commutesFor(room, [DEST_B]);
     expect(second?.motorbike).toMatchObject({ minutes: 14, source: "routing", fromCache: true });
