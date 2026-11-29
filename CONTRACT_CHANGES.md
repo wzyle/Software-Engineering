@@ -2,6 +2,8 @@
 
 Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyên theo v0.3. Ví dụ lấy từ API chạy với dữ liệu seed trong memory.
 
+**Trạng thái (29/11/2026):** bản nháp v0.4 trên Google Docs đã có C1 đến C9. Chưa có trong v0.4: **C10** và phần mới của **C7** (đi bộ dùng dịch vụ foot, công thức Metro, điều kiện ghi cache). **Không có C11:** trường `source` của mỗi phương tiện đã có trong Contract (mục 3.3).
+
 ## C1. Cận dưới giá trong request
 
 - **Endpoint:** `POST /api/v1/searches`
@@ -57,11 +59,12 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 - **Endpoint:** mọi response có `commutes`
 - **Trường:** không đổi.
 - **Quy tắc:**
-  - Khi routing (OSRM) không có kết quả hoặc lỗi: ước lượng trên **đường đi ước tính bằng 1,35 lần đường chim bay**. Xe máy 24 km/h, tối thiểu 3 phút; đi bộ 4,8 km/h; làm tròn phút; `motorbike.km` là khoảng cách đã nhân hệ số 1,35; `source: "estimate"`. `distanceKm` vẫn là đường chim bay.
-  - Xe buýt dùng cùng đường đi ước tính (15 km/h + 8 phút chờ).
-  - Metro: dùng đủ 14 ga cho cả hai đầu, ngưỡng 1,3 km mỗi đầu, hai ga phải khác nhau; `station` là ga **lên** (gần phòng) theo tên trong catalog. Không có phương án thì `minutes`, `station` là `null`. `source` luôn `estimate`.
+  - Xe máy: quãng đường **routing đường bộ** ở 24 km/h, tối thiểu 3 phút (không dùng thời gian ô tô của OSRM). Đi bộ: quãng đường **routing đi bộ** (dịch vụ foot) ở 4,8 km/h. Mỗi giá trị có `source` riêng, nên một cặp có thể xe máy là `routing` còn đi bộ là `estimate`.
+  - Khi routing không có kết quả hoặc lỗi: ước tính trên **đường đi bằng 1,35 lần đường chim bay**, cùng tốc độ và mức sàn; `motorbike.km` là khoảng cách đã nhân hệ số; `source: "estimate"`. `distanceKm` vẫn là đường chim bay.
+  - Xe buýt luôn ước tính: 1,35 lần đường chim bay, 15 km/h + 8 phút chờ.
+  - Metro: đủ 14 ga, mỗi đầu cách ga không quá 1,3 km đường chim bay, hai ga phải khác nhau; `station` là ga **lên**. `minutes` = đi bộ đến ga lên và từ ga xuống (4,8 km/h, quãng đường routing đi bộ nếu có, không thì 1,35 lần chim bay) + 5 phút chờ + thời gian tàu (tổng các đoạn thẳng giữa hai ga liền nhau theo thứ tự tuyến, 40 km/h, cộng 0,5 phút mỗi ga đi qua). Các số này là giả định, không lấy từ lịch vận hành. Không có phương án thì `minutes`, `station` là `null`. `source` luôn `estimate`.
   - Xe buýt và Metro được **tính lại ở mọi lượt tính mới**, kể cả khi xe máy và đi bộ lấy từ `commuteCache`. `GET /searches/:id` vẫn trả snapshot, không tính lại.
-  - `commuteCache` (mục 5): chỉ lưu giá trị routing. `busMin`, `busRoute`, `metroMin`, `metroStation` ghi `null` và bị bỏ qua khi đọc.
+  - `commuteCache` (mục 5): chỉ lưu khi **cả** xe máy và đi bộ đều từ routing. `busMin`, `busRoute`, `metroMin`, `metroStation` ghi `null` và bị bỏ qua khi đọc. Không lưu hình tuyến đường.
 - **Ví dụ:** phòng 24 Võ Văn Ngân, điểm đến Ga Phước Long → `{"destinationName":"Ga Phước Long","distanceKm":3.3,"motorbike":{"minutes":11,"km":4.5,"source":"estimate","fromCache":false},"walking":{"minutes":56,"source":"estimate","fromCache":false},"bus":{"minutes":26,"route":"93","source":"estimate"},"metro":{"available":true,"minutes":24,"station":"Thủ Đức","source":"estimate"}}`
 - **Lý do:** yêu cầu tích hợp PA4 và ghi chú bàn giao dữ liệu.
 
@@ -78,3 +81,12 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 - **Ví dụ:** `GET /health` → `{"status":"ok","dataSource":"memory"}`
 - **Quy tắc kèm theo:** không dùng được MongoDB thì API cảnh báo trong log và chạy bằng dữ liệu memory.
 - **Lý do:** trước khi demo cần biết API có đang chạy phương án dự phòng không.
+
+## C10. Tuyến đường từ một phòng đến một điểm
+
+- **Endpoint:** `GET /api/v1/rooms/:roomId/route?lat=&lng=&mode=motorbike|walking` (mới). Cả ba tham số bắt buộc.
+- **Trường trả về:** `distanceKm` (number, 1 chữ số thập phân), `minutes` (integer), `source` (`routing` hoặc `estimate`), `geometry` (mảng `[lat, lng]`, ít nhất 2 điểm).
+- **Quy tắc:** `minutes` tính theo tốc độ ở C7 (xe máy tối thiểu 3 phút). Khi routing không cấu hình hoặc lỗi vẫn trả **200**: `geometry` là đoạn thẳng giữa hai điểm, `distanceKm` bằng 1,35 lần đoạn đó, `source: "estimate"`. Không lưu cache. Có routing thì đầu và cuối của `geometry` nằm trên đường gần nhất, có thể lệch một chút so với phòng và điểm đến.
+- **Lỗi:** 400 `VALIDATION_ERROR` (thiếu, sai kiểu, ngoài miền, lặp tham số, `mode` lạ); 404 phòng không tồn tại hoặc `REMOVED`; 410 `ROOM_RENTED`; 422 điểm đến ngoài TP.HCM (C8).
+- **Ví dụ (không có routing):** `GET /api/v1/rooms/65f0c0de0000000000000001/route?lat=10.7721&lng=106.6604&mode=motorbike` → `{"distanceKm":1,"minutes":3,"source":"estimate","geometry":[[10.7742,106.6665],[10.7721,106.6604]]}`
+- **Lý do:** bản đồ cần vẽ tuyến đường; kết quả tìm kiếm không chứa hình tuyến.

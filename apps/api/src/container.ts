@@ -11,6 +11,7 @@ import { PlaceController } from "./modules/places/place.controller.js";
 import { createPlaceRouter } from "./modules/places/place.routes.js";
 import { PlaceService } from "./modules/places/place.service.js";
 import { GeminiCompareExplainer, NoopCompareExplainer } from "./modules/rooms/compare-explainer.js";
+import { RoomRouteService } from "./modules/rooms/room-route.service.js";
 import { RoomController } from "./modules/rooms/room.controller.js";
 import { createRoomRouter } from "./modules/rooms/room.routes.js";
 import { RoomService } from "./modules/rooms/room.service.js";
@@ -72,7 +73,8 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
   const placeService = new PlaceService(clients.staticGeocoding, clients.remoteGeocoding, logger);
 
   const apiRouter = Router();
-  apiRouter.use(createRoomRouter(new RoomController(roomService)));
+  const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
+  apiRouter.use(createRoomRouter(new RoomController(roomService, roomRoutes)));
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   return { apiRouter };
