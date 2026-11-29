@@ -1,6 +1,8 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { rid } from "../../test-utils/ids.js";
+import { createSeedRooms } from "../../data/seed/rooms.seed.js";
+import { haversineKm, METRO_STATIONS } from "../commute/geo.js";
 import type { RoomRouteResponse } from "./room-route.service.js";
 import { createTestApp, routingAnswering, routingFailing } from "../../test-utils/test-app.js";
 
@@ -30,8 +32,8 @@ describe("GET /rooms/:id/route with mode=metro", () => {
   }
 
   it.each([
-    ["routed walks", () => routingAnswering(4, 0.6)],
-    ["estimated walks", () => routingFailing()],
+    ["routing answers", () => routingAnswering(4, 0.6)],
+    ["routing fails", () => routingFailing()],
   ])("gives walk, train, walk with the minutes of the commute (%s)", async (_name, routing) => {
     const { app } = await createTestApp({ clients: { routing: routing() } });
     const response = await metro(app);
@@ -53,18 +55,56 @@ describe("GET /rooms/:id/route with mode=metro", () => {
     expect(geometry).toEqual(legs?.flatMap((leg) => leg.geometry));
   });
 
-  it("uses the foot route for the walks, and a straight line without one", async () => {
-    const routing = routingAnswering(4, 0.6);
-    const routed = await createTestApp({ clients: { routing } });
-    const withRoute = (await metro(routed.app)).body as RoomRouteResponse;
-    expect(routing.route.mock.calls.map(([, , mode]) => mode)).toEqual(["walking", "walking"]);
-    // 0.6 km at 4.8 km/h is 7.5 minutes
-    expect(withRoute.legs?.[0]?.minutes).toBe(8);
+  it("keeps the minutes equal when routing differs between the search and the route", async () => {
+    const routing = routingFailing();
+    const { app } = await createTestApp({ clients: { routing } });
+    const saved = await commuteMinutes(app);
+    routing.route.mockImplementation(routingAnswering(4, 3).route);
+    expect((await metro(app)).body.minutes).toBe(saved);
+    // 1.35 x straight line: 14 minutes to Ga Thủ Đức, nothing from Ga Phước Long itself
+    expect((await metro(app)).body.legs.map((leg: { minutes: number }) => leg.minutes)).toEqual([
+      14, 10, 0,
+    ]);
+  });
 
-    const offline = await createTestApp();
-    const straight = (await metro(offline.app)).body as RoomRouteResponse;
-    expect(straight.legs?.[0]?.geometry).toHaveLength(2);
-    expect(straight.legs?.[2]?.geometry).toHaveLength(2);
+  /** A foot service answering with one distance and a recognisable three-point shape. */
+  function footRoute(distanceKm: number) {
+    const routing = routingAnswering(4);
+    routing.route.mockImplementation(async (from, to) => ({
+      distanceKm,
+      durationMin: 1,
+      geometry: [
+        [from.lat, from.lng],
+        [from.lat, to.lng],
+        [to.lat, to.lng],
+      ],
+    }));
+    return routing;
+  }
+
+  /** Straight line from seed room 5 to Ga Thủ Đức. */
+  const STRAIGHT_KM = haversineKm(
+    createSeedRooms()[4]?.location ?? { lat: 0, lng: 0 },
+    METRO_STATIONS.find((s) => s.name === "Thủ Đức") ?? { lat: 0, lng: 0 },
+  );
+
+  it.each([
+    ["draws the foot route up to 2.5 times the straight line", 2.49, 3],
+    ["draws a straight line for a longer detour", 2.51, 2],
+  ])("%s", async (_name, factor, points) => {
+    const routing = footRoute(STRAIGHT_KM * factor);
+    const { app } = await createTestApp({ clients: { routing } });
+    const body = (await metro(app)).body as RoomRouteResponse;
+    expect(body.legs?.[0]?.geometry).toHaveLength(points);
+    // the minutes do not depend on the shape
+    expect(body.legs?.[0]?.minutes).toBe(14);
+  });
+
+  it("draws a straight line without a foot route", async () => {
+    const { app } = await createTestApp();
+    const body = (await metro(app)).body as RoomRouteResponse;
+    expect(body.legs?.[0]?.geometry).toHaveLength(2);
+    expect(body.legs?.[2]?.geometry).toHaveLength(2);
   });
 
   it.each([
@@ -86,6 +126,33 @@ describe("GET /rooms/:id/route with mode=metro", () => {
       (await request(app).get(url(id, query("metro", PHUOC_LONG)))).status;
     expect(await status(rid(14))).toBe(404);
     expect(await status(rid(13))).toBe(410);
+  });
+});
+
+describe("walking times are at least 3 minutes", () => {
+  /** About 100 m from seed room 1. */
+  const NEAR = { lat: 10.7751, lng: 106.6665 };
+
+  it.each([
+    ["routed", () => ({ routing: routingAnswering(0.1) })],
+    ["estimated", () => ({ routing: routingFailing() })],
+  ])("in the commute and in the route (%s)", async (_name, clients) => {
+    const { app } = await createTestApp({ clients: clients(), rooms: createSeedRooms() });
+    const route = await request(app).get(url(rid(1), query("walking", NEAR)));
+    expect(route.body.minutes).toBe(3);
+    const search = await request(app)
+      .post("/api/v1/searches")
+      .send({ budget: 10_000_000, destinations: [{ name: "Gần", ...NEAR }] });
+    const item = search.body.results.find((r: { room: { id: string } }) => r.room.id === rid(1));
+    expect(item.commutes[0].walking.minutes).toBe(3);
+  });
+
+  it("does not apply to the walks inside a Metro trip", async () => {
+    const { app } = await createTestApp();
+    const response = await request(app).get(
+      url(rid(5), "lat=10.8210255&lng=106.758185&mode=metro"),
+    );
+    expect(response.body.legs[2].minutes).toBe(0);
   });
 });
 

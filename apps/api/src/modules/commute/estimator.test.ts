@@ -35,8 +35,8 @@ describe("estimateCommute (golden values from geo-data.js)", () => {
     const straight = haversineKm({ lat: 10.7742, lng: 106.6665 }, { lat: 10.7721, lng: 106.6604 });
     expect(c.motorbike.km).toBe(Math.round(straight * 1.35 * 10) / 10);
     expect(c.motorbike.minutes).toBe(3);
-    // walking uses the same road distance and has no minimum
-    expect(c.walking.minutes).toBe(Math.round(((straight * 1.35) / 4.8) * 60));
+    // walking uses the same road distance
+    expect(c.walking.minutes).toBe(Math.max(3, Math.round(((straight * 1.35) / 4.8) * 60)));
   });
 
   it("offers metro when stations are within 1.3 km of both ends", () => {

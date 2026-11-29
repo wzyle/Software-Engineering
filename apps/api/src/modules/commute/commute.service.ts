@@ -8,9 +8,8 @@ import type {
   CommuteCacheRepository,
 } from "../../infrastructure/repositories/commute-cache.repository.js";
 import type { RoutingClient, TravelMode } from "../../infrastructure/clients/routing.client.js";
-import { estimateCommute, motorbikeMinutes, walkingMinutes, type MetroWalks } from "./estimator.js";
+import { estimateCommute, MIN_MINUTES, motorbikeMinutes, walkingMinutes } from "./estimator.js";
 import { destinationKey } from "./geo.js";
-import { planMetro, type MetroPlan } from "./metro.js";
 
 export interface CommuteService {
   /** One commute per destination, in the same order as `destinations`. */
@@ -31,8 +30,6 @@ interface Pair {
   room: Room;
   destination: Destination;
   cached: CachedCommute | null;
-  /** null when Metro is not offered for this pair */
-  plan: MetroPlan | null;
 }
 
 /** Looks up a routed distance by the coordinates of its two ends. */
@@ -57,7 +54,12 @@ function fromCache(cached: CachedCommute, estimate: Commute): Commute {
       source: "routing",
       fromCache: true,
     },
-    walking: { minutes: cached.walkingMin, source: "routing", fromCache: true },
+    walking: {
+      // entries saved before the minimum may hold less
+      minutes: Math.max(MIN_MINUTES, cached.walkingMin),
+      source: "routing",
+      fromCache: true,
+    },
   };
 }
 
@@ -100,7 +102,7 @@ function toCacheEntry(roomId: string, key: string, commute: Commute, now: Date):
  * then the estimate. The routing service is asked for many pairs at once, so one calculation makes a
  * few requests whatever the number of rooms. Only pairs whose road and walking distances were both
  * routed are saved in the cache, never estimates. Bus and Metro are always estimates, recalculated on
- * every new calculation; the walks to and from Metro stations use routed distances when available.
+ * every new calculation, so routing is asked at most twice: one road and one walking request.
  * A routing or cache failure is logged and never fails the request.
  */
 export class DefaultCommuteService implements CommuteService {
@@ -131,38 +133,20 @@ export class DefaultCommuteService implements CommuteService {
         room,
         destination,
         cached: await this.readCache(room.id, destinationKey(destination)),
-        plan: planMetro(room.location, destination),
       }),
     );
 
     const misses = pairs.filter((pair) => !pair.cached);
     const origins = misses.map((pair) => pair.room.location);
     const targets = misses.map((pair) => pair.destination);
-    const metro = pairs.flatMap((pair) => (pair.plan ? [{ ...pair, plan: pair.plan }] : []));
-    const [road, foot, toStation, fromStation] = await Promise.all([
+    const [road, foot] = await Promise.all([
       this.routed("motorbike", origins, targets),
       this.routed("walking", origins, targets),
-      this.routed(
-        "walking",
-        metro.map((pair) => pair.room.location),
-        metro.map((pair) => pair.plan.board),
-      ),
-      this.routed(
-        "walking",
-        metro.map((pair) => pair.plan.alight),
-        metro.map((pair) => pair.destination),
-      ),
     ]);
 
     const entries: CachedCommute[] = [];
-    const commutes = pairs.map(({ room, destination, cached, plan }) => {
-      const walks: MetroWalks = plan
-        ? {
-            boardKm: toStation(room.location, plan.board),
-            alightKm: fromStation(plan.alight, destination),
-          }
-        : {};
-      const estimate = estimateCommute({ id: room.id, ...room.location }, destination, walks);
+    const commutes = pairs.map(({ room, destination, cached }) => {
+      const estimate = estimateCommute({ id: room.id, ...room.location }, destination);
       if (cached) return fromCache(cached, estimate);
 
       const roadKm = road(room.location, destination);

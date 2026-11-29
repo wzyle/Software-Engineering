@@ -15,6 +15,7 @@ import {
   walkingMinutes,
 } from "../commute/estimator.js";
 import { planMetro, rideKm, stationsOfRide } from "../commute/metro.js";
+import { haversineKm } from "../commute/geo.js";
 import { isInsideHcm } from "../searches/destination-rules.js";
 
 export type RouteMode = TravelMode | "metro";
@@ -49,6 +50,9 @@ export interface RoomRouteResponse {
 const round1 = (value: number) => Math.round(value * 10) / 10;
 const minutesFor = (mode: TravelMode, km: number) =>
   mode === "walking" ? walkingMinutes(km) : motorbikeMinutes(km);
+/** A foot route longer than this many times the straight line is a detour of the map data. */
+export const MAX_WALK_DETOUR = 2.5;
+
 const straightLine = (from: LatLng, to: LatLng): RoutePoint[] => [
   [from.lat, from.lng],
   [to.lat, to.lng],
@@ -105,9 +109,17 @@ export class RoomRouteService {
     }
   }
 
+  /** The shape of a walk of a Metro trip: the foot route, unless it detours or is missing. */
+  private async walkShape(roomId: string, from: LatLng, to: LatLng): Promise<RoutePoint[]> {
+    const route = await this.routed(roomId, from, to, "walking");
+    return route && route.distanceKm <= MAX_WALK_DETOUR * haversineKm(from, to)
+      ? route.geometry
+      : straightLine(from, to);
+  }
+
   /**
-   * The same Metro plan and formula as the commute. The two walks use the foot route when there is
-   * one, otherwise a straight line; the train follows the stations. Always an estimate.
+   * The same Metro plan, formula and minutes as the commute. Routing only gives the shape of the
+   * two walks; the train follows the stations. Always an estimate.
    */
   private async metroRoute(room: Room, to: LatLng): Promise<RoomRouteResponse> {
     const plan = planMetro(room.location, to);
@@ -117,13 +129,10 @@ export class RoomRouteService {
       );
     }
     const [toStation, fromStation] = await Promise.all([
-      this.routed(room.id, room.location, plan.board, "walking"),
-      this.routed(room.id, plan.alight, to, "walking"),
+      this.walkShape(room.id, room.location, plan.board),
+      this.walkShape(room.id, plan.alight, to),
     ]);
-    const times = metroTimes(room.location, to, plan, {
-      boardKm: toStation?.distanceKm,
-      alightKm: fromStation?.distanceKm,
-    });
+    const times = metroTimes(room.location, to, plan);
     const station = ({ name, lat, lng }: { name: string } & LatLng): RouteEnd => ({
       name: `Ga ${name}`,
       lat,
@@ -135,7 +144,7 @@ export class RoomRouteService {
         from: { name: room.title, lat: room.location.lat, lng: room.location.lng },
         to: station(plan.board),
         minutes: times.walkTo,
-        geometry: toStation?.geometry ?? straightLine(room.location, plan.board),
+        geometry: toStation,
       },
       {
         type: "train",
@@ -149,7 +158,7 @@ export class RoomRouteService {
         from: station(plan.alight),
         to: { name: null, lat: to.lat, lng: to.lng },
         minutes: times.walkFrom,
-        geometry: fromStation?.geometry ?? straightLine(plan.alight, to),
+        geometry: fromStation,
       },
     ];
     return {

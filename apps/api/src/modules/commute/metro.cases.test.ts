@@ -111,7 +111,7 @@ describe("quick cases: UIT, Tao Đàn and ga Phước Long", () => {
 describe("Metro is recalculated even when road times come from commuteCache", () => {
   async function cachedPair(stale: { metroMin: number | null; metroStation: string | null }) {
     const cache = new MemoryCommuteCacheRepository();
-    // 4.2 km by road, 0.6 km on foot (also for each walk of a Metro leg)
+    // 4.2 km by road, 0.6 km on foot
     const routing = routingAnswering(4.2, 0.6);
     const service = new DefaultCommuteService(routing, cache, logger);
     const [first] = await service.commutesFor(room(5), [PHUOC_LONG]);
@@ -131,12 +131,11 @@ describe("Metro is recalculated even when road times come from commuteCache", ()
     expect(saved).toMatchObject({ metroMin: null, metroStation: null, busMin: null });
     expect(second.motorbike).toMatchObject({ source: "routing", fromCache: true });
     expect(second.walking).toMatchObject({ source: "routing", fromCache: true });
-    // 15 minutes on foot (2 x 0.6 km), 5 waiting, 5.2 riding
-    expect(second.metro).toEqual(via("Thủ Đức", 25));
+    // the walks of Metro are estimates, whatever the foot service says
+    expect(second.metro).toEqual(via("Thủ Đức", 24));
     expect(second.metro).toEqual(first.metro);
-    // the second lookup only asks for the walks of the Metro legs
-    const roadRequests = routing.distances.mock.calls.filter(([, , mode]) => mode === "motorbike");
-    expect(roadRequests).toHaveLength(1);
+    // one road table and one walking table for the first lookup, nothing for the cached one
+    expect(routing.distances).toHaveBeenCalledTimes(2);
   });
 
   it("still gives Metro when routing fails", async () => {

@@ -81,7 +81,7 @@ export const ROUTE_MESSAGES = {
   loading: "Đang tải tuyến đường…",
   error: "Chưa tải được tuyến đường. Bản đồ chỉ hiển thị vị trí.",
   straight: "Chưa lấy được tuyến đường thực. Đường nét đứt là đường thẳng (ước tính).",
-  straightWalk: "Có đoạn đi bộ chưa lấy được tuyến thực, đang vẽ đường thẳng.",
+  straightWalk: "Có đoạn đi bộ không có tuyến phù hợp, đang vẽ đường thẳng.",
 } as const;
 
 const onlyMessage = (message: string | null): RouteView => ({ segments: [], stops: [], message });
