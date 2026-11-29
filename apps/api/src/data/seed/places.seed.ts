@@ -40,4 +40,3 @@ export const PLACES: readonly PlaceSeed[] = [
     lng: 106.803,
   },
 ];
-

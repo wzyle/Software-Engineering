@@ -177,7 +177,7 @@ describe("expanded demo seeding", () => {
         { ...model, db: { name: "homie_test" } } as unknown as Models["rooms"],
         false,
       ),
-    ).rejects.toThrow("Expanded demo requires --target=");
+    ).rejects.toThrow("Demo commands require --target=");
     expect(bulkWrite).toHaveBeenCalledTimes(2);
   });
 });

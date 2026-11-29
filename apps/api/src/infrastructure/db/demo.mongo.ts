@@ -2,6 +2,7 @@ import request from "supertest";
 import { expect, it } from "vitest";
 import { createApp } from "../../app.js";
 import { createLogger } from "../../common/logger.js";
+import { resolveDemoTarget } from "../../config/demo-target.js";
 import { loadConfig } from "../../config/env.js";
 import { createContainer } from "../../container.js";
 import { DEST_A } from "../../data/seed/fixture-room.js";
@@ -11,11 +12,9 @@ import { connectMongo, initializeMongo } from "./connection.js";
 import { seedPrototypeIfEmpty } from "./seed.js";
 
 it("smokes the shared homie demo through search, details, destination update and comparison", async () => {
-  const uri = process.env.HOMIE_DEMO_MONGODB_URI;
-  if (!uri || !uri.startsWith("mongodb+srv://homie_demo:") || uri.includes("<PASSWORD>")) {
-    throw new Error("Set HOMIE_DEMO_MONGODB_URI for homie_demo in apps/api/.env.");
-  }
-  const mongo = await connectMongo(uri, "homie");
+  const target = resolveDemoTarget(process.env);
+  if (!target.ok) throw new Error(`test:mongo:demo cannot run. ${target.reason}`);
+  const mongo = await connectMongo(target.uri, target.dbName);
   let searchId: string | undefined;
   try {
     await initializeMongo(mongo.models);

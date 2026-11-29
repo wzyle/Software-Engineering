@@ -64,15 +64,19 @@ describe("HM-29 on homie_test", () => {
   }
 
   beforeAll(async () => {
-    const env = loadConfig();
-    if (env.mongoDbName !== HM29_DB_NAME || env.dataSource !== "mongo") {
-      throw new Error("test:mongo requires DATA_SOURCE=mongo and MONGODB_DB_NAME=homie_test.");
+    // The database is always homie_test, whatever the app is configured to use. Routing stays off
+    // because the clients are built from an empty environment.
+    const uri = process.env.MONGODB_TEST_URI?.trim() || process.env.MONGODB_URI?.trim();
+    if (!uri) {
+      throw new Error(
+        "test:mongo is missing MONGODB_TEST_URI (or MONGODB_URI) in apps/api/.env. " +
+          "Use an Atlas account that can read and write homie_test.",
+      );
     }
-    if (!env.mongoUri || env.mongoUri.includes("<PASSWORD>")) {
-      throw new Error("Set the test MongoDB credential in apps/api/.env.");
+    if (/<[^>]*password[^>]*>/i.test(uri)) {
+      throw new Error("The test connection string still contains the <password> placeholder.");
     }
-    if (env.routingUrl) throw new Error("Leave ROUTING_URL empty for test:mongo.");
-    mongo = await connectMongo(env.mongoUri, env.mongoDbName);
+    mongo = await connectMongo(uri, HM29_DB_NAME);
     await assertFixtureRoomsOnly(mongo.models);
     await initializeMongo(mongo.models);
     ready = true;

@@ -4,6 +4,7 @@ import {
   createHm29SeedData,
   type Hm29Profile,
 } from "../../data/seed/hm29.seed.js";
+import { DEMO_DB_NAMES } from "../../config/demo-target.js";
 import { createExpandedDemoRooms } from "../../data/seed/expanded-demo.seed.js";
 import { createSeedData, type SeedData } from "../../data/seed/index.js";
 import { createSeedRooms } from "../../data/seed/rooms.seed.js";
@@ -43,14 +44,29 @@ async function writeSeed(models: Models, seed: SeedData): Promise<SeedSummary> {
   return { rooms: seed.rooms.length, commuteCache: seed.commuteCache.length };
 }
 
-export class SeedTargetError extends Error {}
+export class SeedTargetError extends Error {
+  override readonly name = "SeedTargetError";
+}
 
-export const EXPANDED_DEMO_TARGETS = ["homie_demo_preview", "homie"] as const;
+export const EXPANDED_DEMO_TARGETS = DEMO_DB_NAMES;
+
+/**
+ * Empties commuteCache in a demo database, so routed times are asked for again. Never allowed on
+ * another database.
+ */
+export async function clearDemoCommuteCache(
+  commuteCache: Models["commuteCache"],
+  dryRun: boolean,
+): Promise<number> {
+  assertExpandedDemoTarget(commuteCache.db.name);
+  if (dryRun) return commuteCache.countDocuments({});
+  return (await commuteCache.deleteMany({})).deletedCount;
+}
 
 export function assertExpandedDemoTarget(dbName: string): void {
   if (!EXPANDED_DEMO_TARGETS.some((target) => target === dbName)) {
     throw new SeedTargetError(
-      `Expanded demo requires --target=${EXPANDED_DEMO_TARGETS.join(" or --target=")}.`,
+      `Demo commands require --target=${EXPANDED_DEMO_TARGETS.join(" or --target=")}.`,
     );
   }
 }

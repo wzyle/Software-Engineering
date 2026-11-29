@@ -1,3 +1,4 @@
+import { resolveDemoTarget } from "../config/demo-target.js";
 import { ConfigError, loadConfig } from "../config/env.js";
 import { HM29_DB_NAME, HM29_PROFILES, type Hm29Profile } from "../data/seed/hm29.seed.js";
 import { connectMongo, initializeMongo } from "../infrastructure/db/connection.js";
@@ -5,6 +6,7 @@ import {
   assertExpandedDemoTarget,
   assertFixtureRoomsOnly,
   assertSeedTarget,
+  clearDemoCommuteCache,
   SeedTargetError,
   seedDatabase,
   seedExpandedDemo,
@@ -19,30 +21,32 @@ function parseProfile(args: string[]): Hm29Profile | undefined {
   return profile;
 }
 
-async function runExpandedDemo(args: string[]): Promise<void> {
+const DEMO_COMMANDS = ["--demo-expanded", "--clear-commute-cache"] as const;
+
+async function runDemoCommand(
+  command: (typeof DEMO_COMMANDS)[number],
+  args: string[],
+): Promise<void> {
   const targetOption = args.find((arg) => arg.startsWith("--target="));
   const dryRun = args.includes("--dry-run");
   const dbName = targetOption?.slice("--target=".length) ?? "";
   assertExpandedDemoTarget(dbName);
   if (
     args.length !== (dryRun ? 3 : 2) ||
-    args.some((arg) => !["--demo-expanded", targetOption, "--dry-run"].includes(arg))
+    args.some((arg) => ![command, targetOption, "--dry-run"].includes(arg))
   ) {
-    throw new ConfigError("Use --demo-expanded --target=<database> [--dry-run].");
+    throw new ConfigError(`Use ${command} --target=<database> [--dry-run].`);
   }
-  const uri =
-    dbName === "homie"
-      ? process.env.HOMIE_DEMO_MONGODB_URI?.trim()
-      : process.env.HOMIE_DEMO_PREVIEW_MONGODB_URI?.trim() || process.env.MONGODB_URI?.trim();
-  if (!uri) {
-    throw new ConfigError(
-      dbName === "homie"
-        ? "Set HOMIE_DEMO_MONGODB_URI for the shared demo."
-        : "Set HOMIE_DEMO_PREVIEW_MONGODB_URI or MONGODB_URI for the preview database.",
-    );
-  }
-  const mongo = await connectMongo(uri, dbName);
+  const target = resolveDemoTarget(process.env, dbName);
+  if (!target.ok) throw new ConfigError(target.reason);
+  const mongo = await connectMongo(target.uri, dbName);
   try {
+    if (command === "--clear-commute-cache") {
+      const count = await clearDemoCommuteCache(mongo.models.commuteCache, dryRun);
+      const done = dryRun ? "would delete" : "deleted";
+      console.log(`Demo "${dbName}": ${done} ${count} commuteCache entries.`);
+      return;
+    }
     const result = await seedExpandedDemo(mongo.models.rooms, dryRun);
     const action = dryRun ? "would insert" : "inserted";
     console.log(
@@ -56,8 +60,9 @@ async function runExpandedDemo(args: string[]): Promise<void> {
 /** `npm run seed --workspace @homie/api`: restores the sample data in MongoDB. Safe to run again. */
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.includes("--demo-expanded")) {
-    await runExpandedDemo(args);
+  const demoCommand = DEMO_COMMANDS.find((command) => args.includes(command));
+  if (demoCommand) {
+    await runDemoCommand(demoCommand, args);
     return;
   }
   const config = loadConfig();
