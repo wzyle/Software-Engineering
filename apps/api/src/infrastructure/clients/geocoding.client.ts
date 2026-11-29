@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { fetchJson, type FetchFn } from "../../common/http.js";
-import { normalizeText } from "../../common/text.js";
-import { PLACES } from "../../data/seed/places.seed.js";
+import { searchCatalog } from "../../modules/places/place-index.js";
 
 export interface PlaceSuggestion {
   name: string;
@@ -15,16 +14,10 @@ export interface GeocodingClient {
   search(query: string, limit: number): Promise<PlaceSuggestion[]>;
 }
 
-/** The fixed list of HCMC places from the prototype. Always available, works offline. */
+/** The shared catalogue of places and Metro stations. Always available, works offline. */
 export class StaticGeocodingClient implements GeocodingClient {
   async search(query: string, limit: number): Promise<PlaceSuggestion[]> {
-    const needle = normalizeText(query);
-    return PLACES.filter(
-      (place) =>
-        normalizeText(place.name).includes(needle) || normalizeText(place.address).includes(needle),
-    )
-      .slice(0, limit)
-      .map((place) => ({ ...place }));
+    return searchCatalog(query, limit);
   }
 }
 
