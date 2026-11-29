@@ -9,6 +9,7 @@ import {
   fixtureId,
 } from "../../test-utils/fixtures.js";
 import { createTestApp, routingAnswering, routingFailing } from "../../test-utils/test-app.js";
+import { ExternalServiceError } from "../../common/http.js";
 
 interface CommuteDto {
   destinationName: string;
@@ -62,6 +63,17 @@ describe("commutes in a search: cache, routing and estimate", () => {
     expect(routing.distances).toHaveBeenCalledTimes(2);
     const [toA] = commutesOf(second.body.results, FIXTURE.AC_FASTEST);
     expect(toA?.motorbike).toMatchObject({ source: "routing", fromCache: true });
+  });
+
+  it("never answers 429: a refused routing request gives estimates", async () => {
+    const routing = routingFailing();
+    routing.distances.mockRejectedValue(new ExternalServiceError("routing", "HTTP 429"));
+    const { app } = await createTestApp({ rooms: createFixtureRooms(), clients: { routing } });
+    const response = await request(app).post("/api/v1/searches").send(body);
+    expect(response.status).toBe(201);
+    const [toA] = commutesOf(response.body.results, FIXTURE.AC_FASTEST);
+    expect(toA?.motorbike.source).toBe("estimate");
+    expect(toA?.walking.source).toBe("estimate");
   });
 
   it("falls back to estimates when routing fails and still answers 201", async () => {

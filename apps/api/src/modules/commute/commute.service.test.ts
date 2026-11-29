@@ -14,6 +14,8 @@ import {
 } from "../../test-utils/fixtures.js";
 import { routingAnswering, routingFailing } from "../../test-utils/test-app.js";
 import { DefaultCommuteService } from "./commute.service.js";
+import { haversineKm } from "./geo.js";
+import { createSeedData } from "../../data/seed/index.js";
 
 const logger = createLogger("silent");
 const rooms = createFixtureRooms();
@@ -193,14 +195,36 @@ describe("routed road and walking distances", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("asks for many rooms in the same two requests", async () => {
+  it("asks for many rooms in the same two requests, even with Metro trips", async () => {
     const routing = routingAnswering(4);
     await service(routing).commutesForRooms(rooms, [DEST_A, DEST_B]);
     const modes = routing.distances.mock.calls.map(([, , mode]) => mode);
-    // road, walking, and at most the two walks of the Metro legs
-    expect(modes.filter((mode) => mode === "motorbike")).toHaveLength(1);
-    expect(modes.length).toBeLessThanOrEqual(4);
+    expect(modes).toEqual(["motorbike", "walking"]);
     expect(routing.route).not.toHaveBeenCalled();
+  });
+
+  it("sends two requests for the whole catalogue and 3 destinations, nearest rooms first", async () => {
+    const routing = routingAnswering(4);
+    const all = createSeedData().rooms.filter((item) => item.status === "AVAILABLE");
+    const station = { name: "Ga Phước Long", address: "", lat: 10.8210255, lng: 106.758185 };
+    await service(routing).commutesForRooms(all, [DEST_A, DEST_B, { ...station, priority: 1 }]);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
+
+    const [origins = [], targets = []] = routing.distances.mock.calls[0] ?? [];
+    const nearest = (point: { lat: number; lng: number }) =>
+      Math.min(...targets.map((target) => haversineKm(point, target)));
+    expect(origins.map(nearest)).toEqual(origins.map(nearest).sort((a, b) => a - b));
+  });
+
+  it("uses estimates for the mode whose request is refused with 429", async () => {
+    const routing = routingAnswering(6, 4);
+    routing.distances.mockImplementation(async (origins, targets, mode) => {
+      if (mode === "walking") throw new ExternalServiceError("routing", "HTTP 429");
+      return origins.map(() => targets.map(() => 6));
+    });
+    const [commute] = await service(routing).commutesFor(room, [DEST_A]);
+    expect(commute?.motorbike.source).toBe("routing");
+    expect(commute?.walking.source).toBe("estimate");
   });
 });
 

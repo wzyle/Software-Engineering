@@ -19,15 +19,16 @@ export class RequestSpacer {
       new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
-  async run<T>(request: () => Promise<T>): Promise<T> {
+  /** `maxWaitMs` replaces the usual limit for this request. */
+  async run<T>(request: () => Promise<T>, maxWaitMs: number = this.maxWaitMs): Promise<T> {
     if (this.minIntervalMs === 0) return request();
     const busy = () => new ExternalServiceError("routing", "too many requests waiting");
-    if (this.pending * this.minIntervalMs > this.maxWaitMs) throw busy();
+    if (this.pending * this.minIntervalMs > maxWaitMs) throw busy();
 
     const queuedAt = this.now();
     this.pending++;
     const turn = this.queue.then(async () => {
-      if (this.now() - queuedAt > this.maxWaitMs) throw busy();
+      if (this.now() - queuedAt > maxWaitMs) throw busy();
       const gap = this.freeAt - this.now();
       if (gap > 0) await this.sleep(gap);
       try {

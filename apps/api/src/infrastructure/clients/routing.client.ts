@@ -49,6 +49,10 @@ export class NoopRoutingClient implements RoutingClient {
 /** The default `max-table-size` of an OSRM server: coordinates in one table request. */
 export const MAX_TABLE_COORDINATES = 100;
 
+/** A table is slower than a route, above all on a public server right after another request. */
+export const TABLE_TIMEOUT_MS = 12_000;
+export const TABLE_MAX_WAIT_MS = 12_000;
+
 /** Names the application to the service, as its usage policy asks. No personal data. */
 export const ROUTING_USER_AGENT = "Homie-room-search-demo/0.1";
 
@@ -78,7 +82,10 @@ export interface OsrmOptions {
   roadUrl: string;
   /** Base URL of the service for walking; the road service when not set */
   footUrl?: string | undefined;
+  /** Timeout of a route request */
   timeoutMs: number;
+  /** Timeout of a table request, TABLE_TIMEOUT_MS when not set */
+  tableTimeoutMs?: number | undefined;
   /** Shared by every request, so the whole process stays within the rate limit */
   spacer?: RequestSpacer | undefined;
   fetchFn?: FetchFn | undefined;
@@ -103,16 +110,17 @@ export class OsrmRoutingClient implements RoutingClient {
     };
   }
 
+  /**
+   * Always one table request, so a search sends at most one per travel mode. Origins that do not fit
+   * next to the targets are not asked for and answer null: put the ones that matter most first.
+   */
   async distances(origins: readonly LatLng[], targets: readonly LatLng[], mode: TravelMode) {
     if (origins.length === 0 || targets.length === 0) return noDistances(origins, targets);
-    const perRequest = MAX_TABLE_COORDINATES - targets.length;
-    if (perRequest < 1) throw new ExternalServiceError("routing", "too many targets for a table");
+    const fitting = MAX_TABLE_COORDINATES - targets.length;
+    if (fitting < 1) throw new ExternalServiceError("routing", "too many targets for a table");
 
-    const rows: Array<Array<number | null>> = [];
-    for (let start = 0; start < origins.length; start += perRequest) {
-      rows.push(...(await this.table(mode, origins.slice(start, start + perRequest), targets)));
-    }
-    return rows;
+    const rows = await this.table(mode, origins.slice(0, fitting), targets);
+    return [...rows, ...noDistances(origins.slice(fitting), targets)];
   }
 
   private async table(mode: TravelMode, origins: readonly LatLng[], targets: readonly LatLng[]) {
@@ -136,7 +144,11 @@ export class OsrmRoutingClient implements RoutingClient {
     points: readonly LatLng[],
     query: string,
   ): Promise<unknown> {
-    const { roadUrl, footUrl, timeoutMs, spacer, fetchFn = fetch } = this.options;
+    const { roadUrl, footUrl, spacer, fetchFn = fetch } = this.options;
+    const isTable = service === "table";
+    const timeoutMs = isTable
+      ? (this.options.tableTimeoutMs ?? TABLE_TIMEOUT_MS)
+      : this.options.timeoutMs;
     const base = (mode === "walking" ? (footUrl ?? roadUrl) : roadUrl).replace(/\/+$/, "");
     const coordinates = points.map(({ lat, lng }) => `${lng},${lat}`).join(";");
     // The timeout starts when the request is sent, not while it waits for its turn.
@@ -148,6 +160,6 @@ export class OsrmRoutingClient implements RoutingClient {
         { headers: { "User-Agent": ROUTING_USER_AGENT } },
         timeoutMs,
       );
-    return spacer ? spacer.run(send) : send();
+    return spacer ? spacer.run(send, isTable ? TABLE_MAX_WAIT_MS : undefined) : send();
   }
 }

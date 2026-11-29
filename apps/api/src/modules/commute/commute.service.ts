@@ -9,7 +9,7 @@ import type {
 } from "../../infrastructure/repositories/commute-cache.repository.js";
 import type { RoutingClient, TravelMode } from "../../infrastructure/clients/routing.client.js";
 import { estimateCommute, MIN_MINUTES, motorbikeMinutes, walkingMinutes } from "./estimator.js";
-import { destinationKey } from "./geo.js";
+import { destinationKey, haversineKm } from "./geo.js";
 
 export interface CommuteService {
   /** One commute per destination, in the same order as `destinations`. */
@@ -136,7 +136,11 @@ export class DefaultCommuteService implements CommuteService {
       }),
     );
 
-    const misses = pairs.filter((pair) => !pair.cached);
+    // Nearest first: when one table cannot hold every room, the closest ones are routed.
+    const straightKm = ({ room, destination }: Pair) => haversineKm(room.location, destination);
+    const misses = pairs
+      .filter((pair) => !pair.cached)
+      .sort((a, b) => straightKm(a) - straightKm(b));
     const origins = misses.map((pair) => pair.room.location);
     const targets = misses.map((pair) => pair.destination);
     const [road, foot] = await Promise.all([

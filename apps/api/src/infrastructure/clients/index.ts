@@ -8,7 +8,7 @@ import {
 import { RequestSpacer } from "./request-spacer.js";
 import { NoopRoutingClient, OsrmRoutingClient, type RoutingClient } from "./routing.client.js";
 
-/** A routing request that would wait longer than this for its turn is answered by an estimate. */
+/** A route request that would wait longer than this for its turn is answered by an estimate. */
 const ROUTING_MAX_WAIT_MS = 10_000;
 
 export interface Clients {

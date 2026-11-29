@@ -8,6 +8,8 @@ import {
   NoopRoutingClient,
   OsrmRoutingClient,
   ROUTING_USER_AGENT,
+  TABLE_MAX_WAIT_MS,
+  TABLE_TIMEOUT_MS,
   type OsrmOptions,
 } from "./routing.client.js";
 
@@ -86,19 +88,35 @@ describe("OsrmRoutingClient", () => {
     );
   });
 
-  it("splits a table so that no request has more than 100 coordinates", async () => {
+  it("sends one table request and leaves the origins that do not fit unanswered", async () => {
     const fetchFn = fakeFetch((url) => {
       const sources = new URL(url).search.match(/sources=([^&]*)/)?.[1]?.split(";") ?? [];
-      return jsonResponse({ code: "Ok", distances: sources.map(() => [1000, 2000]) });
+      return jsonResponse({ code: "Ok", distances: sources.map(() => [1000, 2000, 3000]) });
     });
     const origins = Array.from({ length: 112 }, (_, i) => ({ lat: 10 + i / 1000, lng: 106 }));
-    const rows = await osrm(fetchFn).distances(origins, [from, to], "motorbike");
+    const rows = await osrm(fetchFn).distances(origins, [from, to, from], "motorbike");
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const path = new URL(String(fetchFn.mock.calls[0]?.[0])).pathname.split("/").at(-1) ?? "";
+    expect(path.split(";")).toHaveLength(MAX_TABLE_COORDINATES);
     expect(rows).toHaveLength(112);
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-    for (const [url] of fetchFn.mock.calls) {
-      const path = new URL(String(url)).pathname.split("/").at(-1) ?? "";
-      expect(path.split(";").length).toBeLessThanOrEqual(MAX_TABLE_COORDINATES);
-    }
+    expect(rows[96]).toEqual([1, 2, 3]);
+    expect(rows[97]).toEqual([null, null, null]);
+  });
+
+  it("gives a table its own timeout, longer than that of a route", async () => {
+    const slow = vi.fn<FetchFn>(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    const client = osrm(slow, { timeoutMs: 100, tableTimeoutMs: 150 });
+    await expect(client.route(from, to, "walking")).rejects.toThrow("timed out after 100 ms");
+    await expect(client.distances([from], [to], "walking")).rejects.toThrow(
+      "timed out after 150 ms",
+    );
+    expect([TABLE_TIMEOUT_MS, TABLE_MAX_WAIT_MS]).toEqual([12_000, 12_000]);
   });
 
   it("returns null when there is no route and rejects a malformed table", async () => {
@@ -179,6 +197,17 @@ describe("RequestSpacer", () => {
     expect(results.at(-1)).toMatchObject({ status: "rejected" });
     expect((results.at(-1) as PromiseRejectedResult).reason).toBeInstanceOf(ExternalServiceError);
     expect(starts.length).toBeLessThan(4);
+  });
+
+  it("lets one request wait longer than the usual limit", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 500, clock.now, clock.sleep);
+    const starts: number[] = [];
+    await Promise.all([
+      spacer.run(clock.request(starts, 3000)),
+      spacer.run(clock.request(starts, 100), 12_000),
+    ]);
+    expect(starts).toEqual([0, 4000]);
   });
 
   it("does not queue anything with an interval of 0", async () => {
