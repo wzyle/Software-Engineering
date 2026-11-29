@@ -12,6 +12,8 @@ export interface AppConfig {
   geminiModel: string;
   geminiTimeoutMs: number;
   mapboxToken: string | undefined;
+  /** undefined when NOMINATIM_URL is "off" */
+  nominatimUrl: string | undefined;
   routingUrl: string | undefined;
   routingFootUrl: string | undefined;
   routingMinIntervalMs: number;
@@ -33,6 +35,9 @@ const schema = z
     GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
     MAPBOX_TOKEN: z.string().min(1).optional(),
+    NOMINATIM_URL: z
+      .union([z.literal("off"), z.url()])
+      .default("https://nominatim.openstreetmap.org"),
     ROUTING_URL: z.url().optional(),
     ROUTING_FOOT_URL: z.url().optional(),
     ROUTING_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60000).default(1000),
@@ -82,6 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geminiModel: e.GEMINI_MODEL,
     geminiTimeoutMs: e.GEMINI_TIMEOUT_MS,
     mapboxToken: e.MAPBOX_TOKEN,
+    nominatimUrl: e.NOMINATIM_URL === "off" ? undefined : e.NOMINATIM_URL,
     routingUrl: e.ROUTING_URL,
     routingFootUrl: e.ROUTING_FOOT_URL,
     routingMinIntervalMs: e.ROUTING_MIN_INTERVAL_MS,

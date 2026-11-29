@@ -47,25 +47,26 @@ npm.cmd run check:queries --workspace @homie/api   # the agreed sentences throug
 
 ## Environment variables
 
-| Variable                         | Default                                       | Meaning                                                                            |
-| -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `PORT`                           | `3000`                                        | Listening port                                                                     |
-| `HOST`                           | `127.0.0.1`                                   | Listening address                                                                  |
-| `DATA_SOURCE`                    | `memory`                                      | `memory` or `mongo`                                                                |
-| `MONGODB_URI`                    | –                                             | Needed for `DATA_SOURCE=mongo` and `npm run seed`                                  |
-| `HOMIE_DEMO_MONGODB_URI`         | –                                             | Atlas connection string of `homie_demo` for `dev:demo`                             |
-| `HOMIE_DEMO_DB_NAME`             | `homie`                                       | `homie`, `homie_demo` or `homie_demo_preview`                                      |
-| `HOMIE_DEMO_PREVIEW_MONGODB_URI` | –                                             | For the preview database (falls back to `MONGODB_URI`)                             |
-| `MONGODB_TEST_URI`               | –                                             | For `test:mongo`, which always uses `homie_test` (falls back to `MONGODB_URI`)     |
-| `MONGODB_DB_NAME`                | `homie`                                       | Database name used on the MongoDB server                                           |
-| `CORS_ORIGIN`                    | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
-| `LOG_LEVEL`                      | `info`                                        | pino level (`silent` to mute)                                                      |
-| `GEMINI_API_KEY`                 | –                                             | Enables Gemini for query parsing and the compare explanation                       |
-| `GEMINI_MODEL`                   | `gemini-3.5-flash-lite`                       | Gemini model name                                                                  |
-| `GEMINI_TIMEOUT_MS`              | `8000`                                        | Timeout of a Gemini call (one retry after a server error or dropped connection)    |
-| `MAPBOX_TOKEN`                   | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
-| `ROUTING_URL`                    | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
-| `EXTERNAL_TIMEOUT_MS`            | `4000`                                        | Timeout of every external call                                                     |
+| Variable                         | Default                                       | Meaning                                                                                                                                                                                  |
+| -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                           | `3000`                                        | Listening port                                                                                                                                                                           |
+| `HOST`                           | `127.0.0.1`                                   | Listening address                                                                                                                                                                        |
+| `DATA_SOURCE`                    | `memory`                                      | `memory` or `mongo`                                                                                                                                                                      |
+| `MONGODB_URI`                    | –                                             | Needed for `DATA_SOURCE=mongo` and `npm run seed`                                                                                                                                        |
+| `HOMIE_DEMO_MONGODB_URI`         | –                                             | Atlas connection string of `homie_demo` for `dev:demo`                                                                                                                                   |
+| `HOMIE_DEMO_DB_NAME`             | `homie`                                       | `homie`, `homie_demo` or `homie_demo_preview`                                                                                                                                            |
+| `HOMIE_DEMO_PREVIEW_MONGODB_URI` | –                                             | For the preview database (falls back to `MONGODB_URI`)                                                                                                                                   |
+| `MONGODB_TEST_URI`               | –                                             | For `test:mongo`, which always uses `homie_test` (falls back to `MONGODB_URI`)                                                                                                           |
+| `MONGODB_DB_NAME`                | `homie`                                       | Database name used on the MongoDB server                                                                                                                                                 |
+| `CORS_ORIGIN`                    | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                                                                                                                          |
+| `LOG_LEVEL`                      | `info`                                        | pino level (`silent` to mute)                                                                                                                                                            |
+| `GEMINI_API_KEY`                 | –                                             | Enables Gemini for query parsing and the compare explanation                                                                                                                             |
+| `GEMINI_MODEL`                   | `gemini-3.5-flash-lite`                       | Gemini model name                                                                                                                                                                        |
+| `GEMINI_TIMEOUT_MS`              | `8000`                                        | Timeout of a Gemini call (one retry after a server error or dropped connection)                                                                                                          |
+| `MAPBOX_TOKEN`                   | –                                             | Enables Mapbox geocoding in `/places/suggest`                                                                                                                                            |
+| `NOMINATIM_URL`                  | `https://nominatim.openstreetmap.org`         | Place search for `external=true`; `off` uses the catalogue only. Follow its [usage policy](https://operations.osmfoundation.org/policies/nominatim/): 1 request/s, no search-as-you-type |
+| `ROUTING_URL`                    | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times.                                                                                                       |
+| `EXTERNAL_TIMEOUT_MS`            | `4000`                                        | Timeout of every external call                                                                                                                                                           |
 
 Invalid values stop the server at start with a readable message. Every external service has a fallback: when Gemini, Mapbox or OSRM fail or time out, the call is logged (never with keys or URLs) and the built-in behaviour answers, so these failures never produce a 500.
 

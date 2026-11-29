@@ -50,7 +50,7 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 
 - **Endpoint:** `GET /places/suggest?q=`
 - **Trường:** không đổi: `{ name, address, lat, lng }`.
-- **Quy tắc:** nguồn chính là `packages/geo-data/catalog.json` (31 địa điểm và 14 ga Metro số 1), trong phạm vi C8; Mapbox chỉ bổ sung khi có token. Tìm theo tên, bí danh, địa chỉ, có hoặc không dấu, khớp từ đầu một từ; tối đa 8 kết quả, khớp tên đứng trước khớp địa chỉ. Ga hiển thị là "Ga <tên>" và tìm được cả khi thiếu chữ "ga".
+- **Quy tắc:** nguồn chính là `packages/geo-data/catalog.json` (31 địa điểm và 14 ga Metro số 1), trong phạm vi C8; Mapbox chỉ bổ sung khi có token; OpenStreetMap xem C12. Tìm theo tên, bí danh, địa chỉ, có hoặc không dấu, khớp từ đầu một từ; nhiều từ thì mỗi từ khớp đầu một từ của tên, không cần đúng thứ tự; tối đa 8 kết quả, khớp tên đứng trước khớp địa chỉ. Ga hiển thị là "Ga <tên>" và tìm được cả khi thiếu chữ "ga".
 - **Ví dụ:** `?q=phuoc long` → `[{"name":"Ga Phước Long","address":"Đường Võ Nguyên Giáp, Phường Thủ Đức","lat":10.8210255,"lng":106.758185}]`
 - **Lý do:** v0.3 ghi Mapbox; demo cần chạy không cần token (Q4).
 
@@ -99,4 +99,14 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 - **Lỗi mới:** 422 `METRO_NOT_AVAILABLE` khi một đầu cách ga gần nhất hơn 1,3 km, hoặc hai đầu cùng một ga. Ví dụ → `{"error":{"code":"METRO_NOT_AVAILABLE","message":"No Metro trip for this pair: each end must be within 1.3 km of a station, and the two stations must differ"}}`
 - **Ví dụ (không có routing):** `GET /api/v1/rooms/65f0c0de0000000000000005/route?lat=10.8210255&lng=106.758185&mode=metro` → `{"distanceKm":4.3,"minutes":24,"source":"estimate","geometry":[[10.85,106.765],[10.8460086,106.7715498],[10.8460086,106.7715498],[10.8322338,106.7637895],[10.8210255,106.758185],[10.8210255,106.758185],[10.8210255,106.758185]],"legs":[{"type":"walk","from":{"name":"Phòng rộng gần Làng Đại học","lat":10.85,"lng":106.765},"to":{"name":"Ga Thủ Đức","lat":10.8460086,"lng":106.7715498},"minutes":14,"geometry":[[10.85,106.765],[10.8460086,106.7715498]]},{"type":"train","from":{"name":"Ga Thủ Đức","lat":10.8460086,"lng":106.7715498},"to":{"name":"Ga Phước Long","lat":10.8210255,"lng":106.758185},"minutes":10,"geometry":[[10.8460086,106.7715498],[10.8322338,106.7637895],[10.8210255,106.758185]]},{"type":"walk","from":{"name":"Ga Phước Long","lat":10.8210255,"lng":106.758185},"to":{"name":null,"lat":10.8210255,"lng":106.758185},"minutes":0,"geometry":[[10.8210255,106.758185],[10.8210255,106.758185]]}]}`
 - **Lý do:** bản đồ cần vẽ chặng đi bộ, chặng tàu và hai ga lên, xuống.
+
+## C12. Tìm địa điểm ngoài catalog
+
+- **Endpoint:** `GET /api/v1/places/suggest?q=&external=`
+- **Trường:** tham số mới `external`: `"true"` hoặc `"false"`, tùy chọn, mặc định `false`; giá trị khác → 400. Response không đổi (`{ name, address, lat, lng }`).
+- **Quy tắc:** `external=true` tìm thêm trên Nominatim (OpenStreetMap), không cần key: `countrycodes=vn`, khung TP.HCM cũ với `bounded=1`, tối đa 8 kết quả, User-Agent `Homie-PA4/0.1`, tối đa 1 request/giây cho cả API, timeout 3 giây, cache trong bộ nhớ theo câu tìm. Lỗi hoặc quá giờ thì bỏ qua, vẫn trả 200. Kết quả ngoài địa giới C8 bị loại. Catalog đứng trước; bỏ kết quả trùng tên (tên là mã của điểm đến trên web) hoặc cách dưới 150 m với tên chứa nhau; tổng tối đa 8. Tên cắt ở 200 ký tự, địa chỉ ở 300.
+- **Client:** chỉ gửi `external=true` khi người dùng **bấm tìm**, không gửi theo từng phím gõ: [chính sách Nominatim](https://operations.osmfoundation.org/policies/nominatim/) cấm auto-complete. Khi hiện kết quả tìm trên bản đồ, ghi công "© OpenStreetMap contributors".
+- **Cấu hình:** `NOMINATIM_URL` (để trống: máy chủ công cộng; `off`: chỉ dùng catalog).
+- **Ví dụ:** `?q=Đầm Sen` → `[]`; `?q=Đầm Sen&external=true` → `[{"name":"Đầm Sen","address":"Hòa Bình, Khu phố 6, Phường Bình Thới, Thành phố Hồ Chí Minh, 72622, Việt Nam","lat":10.768,"lng":106.6398}]` (rút gọn tọa độ, trả lời ngày 29/11/2026).
+- **Lý do:** địa điểm ngoài 31 nơi và 14 ga trước đây không tìm được.
 

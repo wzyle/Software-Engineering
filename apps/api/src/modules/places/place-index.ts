@@ -12,7 +12,7 @@ export interface IndexedPlace {
   isStation: boolean;
   /** Names and aliases as written, without any normalisation. */
   labels: string[];
-  /** Searchable forms of the names and aliases. */
+  /** Searchable forms of the names, aliases and the short forms below. */
   nameKeys: string[];
   /** Searchable forms of the address. */
   addressKeys: string[];
@@ -33,6 +33,17 @@ export function keyVariants(text: string): string[] {
 }
 
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
+
+/**
+ * Short forms people type in the destination box, by catalogue id. Only suggestions use them: the
+ * query parser reads `labels`, so a short form shared by two campuses is never guessed there.
+ */
+const SHORT_FORMS: Readonly<Record<string, readonly string[]>> = {
+  hcmut: ["BK", "ĐHBK", "ĐH BK"],
+  "hcmus-nguyen-van-cu": ["KHTN", "HCMUS", "ĐHKHTN"],
+  "hcmus-thu-duc": ["KHTN", "HCMUS", "ĐHKHTN"],
+  uit: ["ĐHCNTT"],
+};
 
 /** Stations are shown as "Ga <name>" and are also found without the word "ga". */
 export function stationDisplayName(name: string): string {
@@ -60,7 +71,7 @@ function toIndexed(entry: CatalogEntry, isStation: boolean): IndexedPlace {
     place: { name, address: entry.address, lat: entry.lat, lng: entry.lng },
     isStation,
     labels,
-    nameKeys: unique(labels.flatMap(keyVariants)),
+    nameKeys: unique([...labels, ...(SHORT_FORMS[entry.id] ?? [])].flatMap(keyVariants)),
     addressKeys: keyVariants(entry.address),
   };
 }
@@ -74,6 +85,12 @@ export const PLACE_INDEX: readonly IndexedPlace[] = [
 /** True when `needle` appears in `key` starting at the beginning of a word. */
 const startsWord = (key: string, needle: string) => ` ${key}`.includes(` ${needle}`);
 
+/** Every typed word starts a word of the name, in any order: "khoa bach", "cv tao". */
+function hasAllWords(key: string, needle: string): boolean {
+  const words = needle.split(" ");
+  return words.length > 1 && words.every((word) => startsWord(key, word));
+}
+
 /** Lower is better; null means no match. */
 function rank(entry: IndexedPlace, needles: readonly string[]): number | null {
   let best: number | null = null;
@@ -82,7 +99,8 @@ function rank(entry: IndexedPlace, needles: readonly string[]): number | null {
     if (entry.nameKeys.includes(needle)) score = 0;
     else if (entry.nameKeys.some((key) => key.startsWith(needle))) score = 1;
     else if (entry.nameKeys.some((key) => startsWord(key, needle))) score = 2;
-    else if (entry.addressKeys.some((key) => startsWord(key, needle))) score = 3;
+    else if (entry.nameKeys.some((key) => hasAllWords(key, needle))) score = 3;
+    else if (entry.addressKeys.some((key) => startsWord(key, needle))) score = 4;
     if (score !== null && (best === null || score < best)) best = score;
   }
   return best;

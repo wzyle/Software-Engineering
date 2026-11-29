@@ -10,6 +10,7 @@ describe("loadConfig", () => {
       dataSource: "memory",
       geminiApiKey: undefined,
       mapboxToken: undefined,
+      nominatimUrl: "https://nominatim.openstreetmap.org",
       routingUrl: undefined,
       routingFootUrl: undefined,
       routingMinIntervalMs: 1000,
