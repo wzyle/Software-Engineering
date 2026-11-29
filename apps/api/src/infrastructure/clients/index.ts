@@ -20,7 +20,7 @@ export function createClients(config: AppConfig): Clients {
   const timeout = config.externalTimeoutMs;
   return {
     gemini: config.geminiApiKey
-      ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, timeout)
+      ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, config.geminiTimeoutMs)
       : undefined,
     routing: config.routingUrl
       ? new OsrmRoutingClient(config.routingUrl, timeout)

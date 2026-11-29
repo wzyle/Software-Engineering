@@ -10,6 +10,7 @@ export interface AppConfig {
   logLevel: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
   geminiApiKey: string | undefined;
   geminiModel: string;
+  geminiTimeoutMs: number;
   mapboxToken: string | undefined;
   routingUrl: string | undefined;
   externalTimeoutMs: number;
@@ -27,7 +28,8 @@ const schema = z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
     GEMINI_API_KEY: z.string().min(1).optional(),
-    GEMINI_MODEL: z.string().min(1).default("gemini-2.0-flash"),
+    GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+    GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
     MAPBOX_TOKEN: z.string().min(1).optional(),
     ROUTING_URL: z.url().optional(),
     EXTERNAL_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(4000),
@@ -74,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     logLevel: e.LOG_LEVEL,
     geminiApiKey: e.GEMINI_API_KEY,
     geminiModel: e.GEMINI_MODEL,
+    geminiTimeoutMs: e.GEMINI_TIMEOUT_MS,
     mapboxToken: e.MAPBOX_TOKEN,
     routingUrl: e.ROUTING_URL,
     externalTimeoutMs: e.EXTERNAL_TIMEOUT_MS,
