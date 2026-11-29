@@ -1,3 +1,4 @@
+import catalog from "../../../../packages/geo-data/catalog.json";
 /** Hand-drawn schematic geography of central HCMC for the illustrative map. [lat, lng] pairs. */
 export type LatLngTuple = readonly [number, number];
 
@@ -191,31 +192,19 @@ export const PARKS: ReadonlyArray<{ name: string; at: LatLngTuple }> = [
   { name: "Lê Văn Tám", at: [10.7885, 106.6905] },
 ];
 
-export const METRO_LINE: ReadonlyArray<{ name: string; at: LatLngTuple }> = [
-  { name: "Bến Thành", at: [10.7726, 106.6981] },
-  { name: "Nhà hát Thành phố", at: [10.7769, 106.7033] },
-  { name: "Ba Son", at: [10.7842, 106.7066] },
-  { name: "Văn Thánh", at: [10.796, 106.7151] },
-  { name: "Tân Cảng", at: [10.7996, 106.721] },
-  { name: "Thảo Điền", at: [10.802, 106.733] },
-  { name: "An Phú", at: [10.8, 106.746] },
-  { name: "Rạch Chiếc", at: [10.804, 106.757] },
-  { name: "Phước Long", at: [10.815, 106.766] },
-  { name: "Bình Thái", at: [10.823, 106.774] },
-  { name: "Thủ Đức", at: [10.847, 106.781] },
-  { name: "Khu Công nghệ cao", at: [10.857, 106.789] },
-  { name: "ĐH Quốc gia", at: [10.869, 106.799] },
-  { name: "Suối Tiên", at: [10.876, 106.812] },
-];
+/** Metro Line 1, the same stations the API uses. */
+export const METRO_LINE: ReadonlyArray<{ name: string; at: LatLngTuple }> = catalog.metroLine1.map(
+  (station) => ({ name: station.name, at: [station.lat, station.lng] }),
+);
 
 /** Metro stations that get a text label on the map. */
 export const LABELED_STATIONS: readonly string[] = [
   "Bến Thành",
   "Ba Son",
-  "Văn Thánh",
+  "Công viên Văn Thánh",
   "Tân Cảng",
   "Thảo Điền",
-  "Suối Tiên",
+  "Bến xe Suối Tiên",
 ];
 
 export const LANDMARKS: ReadonlyArray<{ name: string; at: LatLngTuple; height: number }> = [
