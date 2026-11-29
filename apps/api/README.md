@@ -23,33 +23,49 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 ## Run the Atlas demo
 
-Set `HOMIE_DEMO_MONGODB_URI` for the Atlas account `homie_demo` in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.
+Set `HOMIE_DEMO_MONGODB_URI` (Atlas user `homie_demo`, `mongodb+srv://`) in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.
 
 ```powershell
 npm.cmd run dev:demo
 npm.cmd run dev:web
 ```
 
-Open [Homie](http://127.0.0.1:5173/). The demo command selects database `homie`. The Vite dev server proxies `/api/v1` to the API on port 3000. Try a search, select a destination, analyze the results, open a room and compare 2–4 rooms. The search URL carries the saved `searchId` so the browser can reload that snapshot.
+The demo database is `homie`; set `HOMIE_DEMO_DB_NAME` to `homie_demo_preview` or `homie_demo` to use another one. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
 
-For production builds, route `/api/v1` to the API at the same origin, or set the public `VITE_API_ORIGIN` at web build time and configure API CORS. Include the web build's `/demo-rooms/` assets.
+Open [Homie](http://127.0.0.1:5173/). The Vite dev server proxies `/api/v1` to the API on port 3000.
+
+For production builds, route `/api/v1` to the API at the same origin, or set the public `VITE_API_ORIGIN` at web build time and configure API CORS. Include the web build's `/demo-rooms/` assets. The API reads `packages/geo-data/catalog.json` at start, so deploy it with the same folder layout.
+
+## Gemini
+
+With `GEMINI_API_KEY` set, Gemini reads search sentences and writes the comparison explanation; without it, or when a call fails or the quota is used up, the rule-based parser answers and the explanation is `null`. With `LOG_LEVEL=debug`, each parsed query logs `parser` (`gemini` or `rules`) and `ms`.
+
+```powershell
+npm.cmd run gemini:models --workspace @homie/api   # models your key can use, with a JSON check
+npm.cmd run check:queries --workspace @homie/api   # the agreed sentences through Gemini
+```
 
 ## Environment variables
 
-| Variable              | Default                                       | Meaning                                                                            |
-| --------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `PORT`                | `3000`                                        | Listening port                                                                     |
-| `HOST`                | `127.0.0.1`                                   | Listening address                                                                  |
-| `DATA_SOURCE`         | `memory`                                      | `memory` or `mongo`                                                                |
-| `MONGODB_URI`         | –                                             | Required when `DATA_SOURCE=mongo` (and for `npm run seed`)                         |
-| `MONGODB_DB_NAME`     | `homie`                                       | Database name used on the MongoDB server                                           |
-| `CORS_ORIGIN`         | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
-| `LOG_LEVEL`           | `info`                                        | pino level (`silent` to mute)                                                      |
-| `GEMINI_API_KEY`      | –                                             | Enables Gemini for query parsing and the compare explanation                       |
-| `GEMINI_MODEL`        | `gemini-2.0-flash`                            | Gemini model name                                                                  |
-| `MAPBOX_TOKEN`        | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
-| `ROUTING_URL`         | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
-| `EXTERNAL_TIMEOUT_MS` | `4000`                                        | Timeout of every external call                                                     |
+| Variable                         | Default                                       | Meaning                                                                            |
+| -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `PORT`                           | `3000`                                        | Listening port                                                                     |
+| `HOST`                           | `127.0.0.1`                                   | Listening address                                                                  |
+| `DATA_SOURCE`                    | `memory`                                      | `memory` or `mongo`                                                                |
+| `MONGODB_URI`                    | –                                             | Needed for `DATA_SOURCE=mongo` and `npm run seed`                                  |
+| `HOMIE_DEMO_MONGODB_URI`         | –                                             | Atlas connection string of `homie_demo` for `dev:demo`                             |
+| `HOMIE_DEMO_DB_NAME`             | `homie`                                       | `homie`, `homie_demo` or `homie_demo_preview`                                      |
+| `HOMIE_DEMO_PREVIEW_MONGODB_URI` | –                                             | For the preview database (falls back to `MONGODB_URI`)                             |
+| `MONGODB_TEST_URI`               | –                                             | For `test:mongo`, which always uses `homie_test` (falls back to `MONGODB_URI`)     |
+| `MONGODB_DB_NAME`                | `homie`                                       | Database name used on the MongoDB server                                           |
+| `CORS_ORIGIN`                    | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
+| `LOG_LEVEL`                      | `info`                                        | pino level (`silent` to mute)                                                      |
+| `GEMINI_API_KEY`                 | –                                             | Enables Gemini for query parsing and the compare explanation                       |
+| `GEMINI_MODEL`                   | `gemini-3.5-flash-lite`                       | Gemini model name                                                                  |
+| `GEMINI_TIMEOUT_MS`              | `8000`                                        | Timeout of a Gemini call (one retry after a server error or dropped connection)    |
+| `MAPBOX_TOKEN`                   | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
+| `ROUTING_URL`                    | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
+| `EXTERNAL_TIMEOUT_MS`            | `4000`                                        | Timeout of every external call                                                     |
 
 Invalid values stop the server at start with a readable message. Every external service has a fallback: when Gemini, Mapbox or OSRM fail or time out, the call is logged (never with keys or URLs) and the built-in behaviour answers, so these failures never produce a 500.
 
@@ -91,7 +107,8 @@ All fields are optional, but at least one of `query`, `budget` and `filters` is 
 
 | Field          | Meaning                                                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `query`        | Natural-language text, parsed into budget, districts, amenities and room type (Gemini, rule-based fallback)                       |
+| `query`        | Natural-language text, parsed into price bounds, districts, amenities, room type, minimum area and catalogue places               |
+| `priceRange`   | `{ min, max }` in VND, both optional and inclusive. `budget` wins over `max`                                                      |
 | `budget`       | Maximum monthly rent. Wins over a budget in the text. Without any budget there is no price limit                                  |
 | `filters`      | `{ districts, minArea, amenities, roomType }`. Each field set here replaces the parsed one. The UI's smart tags go in `amenities` |
 | `importance`   | `{ budget, commute, quiet, traffic }`, each `low`, `medium` or `high`. Default `medium` for all four                              |
@@ -155,7 +172,7 @@ Body `{ "error": { "code", "message" } }`.
 | 404    | `NOT_FOUND`            | Unknown route, search or room; `REMOVED` room                                                                                                                  |
 | 410    | `ROOM_RENTED`          | Details of a `RENTED` room                                                                                                                                     |
 | 422    | `UNPROCESSABLE_ENTITY` | More than 3 destinations; destination outside Ho Chi Minh City; fewer than 2 or more than 4, repeated, or not-in-search room ids in a comparison               |
-| 422    | `QUERY_NOT_UNDERSTOOD` | No budget, no filter and nothing usable in the text                                                                                                            |
+| 422    | `QUERY_NOT_UNDERSTOOD` | No price, no filter and no known place in the request or the text                                                                                              |
 | 500    | `INTERNAL_ERROR`       | Unexpected error (no details are returned)                                                                                                                     |
 
 `GET /health` returns `{ "status": "ok" }`.
@@ -196,12 +213,21 @@ The Quận 10 listings at exactly 3,000,000 and 5,000,000 VND have IDs `65f0d100
 
 ### Configure and reset `homie_test`
 
-Copy `apps/api/.env.example` to the Git-ignored `apps/api/.env` if needed. Set `DATA_SOURCE=mongo`, `MONGODB_DB_NAME=homie_test` and `ROUTING_URL=` for time assertions. Set `MONGODB_URI` in the local file using the Atlas connection string for `homie_hm29_test`, with a percent-encoded password. Keep the full URI in the local file.
+The seed command uses `MONGODB_URI` and `MONGODB_DB_NAME`. To reset the test database, set `MONGODB_DB_NAME=homie_test` and an Atlas connection string that can write it (percent-encode the password). Keep the full URI in `apps/api/.env`.
 
 ```powershell
 npm.cmd run seed --workspace @homie/api
 npm.cmd run seed --workspace @homie/api -- --profile=budget-boundary
 npm.cmd run seed --workspace @homie/api -- --profile=near-match-boundary
+```
+
+Reset `homie_test` once after this change: the fixture rooms moved so that their estimated times stay the same.
+
+Routed times saved in a demo database can be cleared (demo databases only):
+
+```powershell
+npm.cmd run seed --workspace @homie/api -- --clear-commute-cache --target=homie_demo_preview --dry-run
+npm.cmd run seed --workspace @homie/api -- --clear-commute-cache --target=homie_demo_preview
 ```
 
 | Profile               | Fixture numbers | Expected result at VND 4,000,000                                                                                                                                                         |
@@ -222,7 +248,7 @@ npm.cmd run test:mongo --workspace @homie/api
 
 The suite uses Express and the MongoDB repositories. It checks repeated seed, profile switching, reset, SR08, CR05, CR10–CR13, the boundary fixtures, search persistence, and cache hit/miss/failure in a dedicated case. It removes the searches it creates and restores baseline when finished. [PA4 Test Cases](https://docs.google.com/spreadsheets/d/1-Xm4UauUmZD2SP_uBrhIaQslfdgDf5_FvKnjDMOXNPM/edit)
 
-For the shared demo smoke test, add `HOMIE_DEMO_MONGODB_URI` to the local `apps/api/.env` using the Atlas credential for `homie_demo`. The smoke test targets `homie`. It uses the prototype startup flow, exercises search, reload, destination update, details and compare, and removes the search it creates.
+`test:mongo` reads `MONGODB_TEST_URI` (or `MONGODB_URI`) and always uses `homie_test`. The demo smoke test uses the same target as `dev:demo`; it starts like the demo, exercises search, reload, destination update, details and compare, and removes the search it creates. Both name the missing variable when they cannot run.
 
 ```powershell
 npm.cmd run test:mongo:demo --workspace @homie/api
