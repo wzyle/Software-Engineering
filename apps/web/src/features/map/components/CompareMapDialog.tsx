@@ -8,7 +8,13 @@ import type { DestinationCommute } from "@/services/searchApi";
 import type { Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { useRoomRoute } from "../hooks/useRoomRoute";
-import { primaryDestination, routeView, type TravelMode } from "../mapLogic";
+import {
+  effectiveMode,
+  modesFor,
+  primaryDestination,
+  routeView,
+  type TravelMode,
+} from "../mapLogic";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { LeafletMap } from "./LeafletMap";
 import { MapDialogShell } from "./MapDialogShell";
@@ -46,8 +52,14 @@ export function CompareMapDialog({
   const [destDialog, setDestDialog] = useState(false);
 
   const selected = rooms.find((r) => r.id === selectedId) ?? rooms[0];
+  const offered = modesFor(
+    commutes.get(selected?.id ?? "")?.find((c) => c.destination.n === destination?.n)?.commute,
+  );
+  const shownMode = effectiveMode(mode, offered);
   const { state, retry } = useRoomRoute(
-    showRoute && selected && destination ? { roomId: selected.id, to: destination, mode } : null,
+    showRoute && selected && destination
+      ? { roomId: selected.id, to: destination, mode: shownMode }
+      : null,
   );
 
   return (
@@ -83,6 +95,10 @@ export function CompareMapDialog({
             <span>
               <Icon name="flag" size={16} />
               Điểm đến
+            </span>
+            <span>
+              <i className={dialogStyles.metroKey} />
+              Metro số 1
             </span>
           </>
         }
@@ -120,10 +136,10 @@ export function CompareMapDialog({
           <>
             {showRoute && selected && destination && (
               <>
-                <RouteModeSwitch mode={mode} onChange={setMode} />
+                <RouteModeSwitch mode={shownMode} offered={offered} onChange={setMode} />
                 <RouteSummary
                   title={`${selected.name} → ${destination.n}`}
-                  mode={mode}
+                  mode={shownMode}
                   state={state}
                   onRetry={retry}
                 />

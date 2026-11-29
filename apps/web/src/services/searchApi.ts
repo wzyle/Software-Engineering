@@ -74,7 +74,7 @@ export const readRoom = (id: string, searchId?: string | null) =>
 export const readRoute = (
   roomId: string,
   to: { lat: number; lng: number },
-  mode: "motorbike" | "walking",
+  mode: "motorbike" | "walking" | "metro",
   signal?: AbortSignal,
 ) =>
   apiRequest<RoomRouteResponse>(

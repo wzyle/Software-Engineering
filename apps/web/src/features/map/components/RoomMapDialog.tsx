@@ -7,7 +7,13 @@ import type { DestinationCommute } from "@/services/searchApi";
 import type { Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { useRoomRoute } from "../hooks/useRoomRoute";
-import { primaryDestination, routeView, type TravelMode } from "../mapLogic";
+import {
+  effectiveMode,
+  modesFor,
+  primaryDestination,
+  routeView,
+  type TravelMode,
+} from "../mapLogic";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { LeafletMap } from "./LeafletMap";
 import { MapDialogShell } from "./MapDialogShell";
@@ -32,8 +38,10 @@ export function RoomMapDialog({ room, commutes, onClose, onAddDestination }: Roo
   // The highest priority first, until the user picks another one.
   const destination =
     destinations.find((item) => item.n === chosen) ?? primaryDestination(destinations);
+  const offered = modesFor(commutes.find((c) => c.destination.n === destination?.n)?.commute);
+  const shownMode = effectiveMode(mode, offered);
   const { state, retry } = useRoomRoute(
-    destination ? { roomId: room.id, to: destination, mode } : null,
+    destination ? { roomId: room.id, to: destination, mode: shownMode } : null,
   );
 
   return (
@@ -65,6 +73,10 @@ export function RoomMapDialog({ room, commutes, onClose, onAddDestination }: Roo
               <Icon name="flag" size={16} />
               Điểm đến
             </span>
+            <span>
+              <i className={parts.metroKey} />
+              Metro số 1
+            </span>
           </>
         }
         list={
@@ -81,10 +93,10 @@ export function RoomMapDialog({ room, commutes, onClose, onAddDestination }: Roo
             </div>
             {destination && (
               <>
-                <RouteModeSwitch mode={mode} onChange={setMode} />
+                <RouteModeSwitch mode={shownMode} offered={offered} onChange={setMode} />
                 <RouteSummary
                   title={`Tuyến đến ${destination.n}`}
-                  mode={mode}
+                  mode={shownMode}
                   state={state}
                   onRetry={retry}
                 />

@@ -26,6 +26,20 @@ export function RouteSummary({ title, mode, state, onRetry }: RouteSummaryProps)
           )}
         </div>
       )}
+      {state.status === "ready" && state.route.legs && (
+        <ol className={styles.legs}>
+          {state.route.legs.map((leg, index) => (
+            <li key={index}>
+              {leg.type === "train"
+                ? `Tàu ${leg.from.name} → ${leg.to.name} (gồm chờ tàu)`
+                : leg.to.name
+                  ? `Đi bộ đến ${leg.to.name}`
+                  : `Đi bộ từ ${leg.from.name} đến điểm đến`}
+              : <b>{leg.minutes} phút</b>
+            </li>
+          ))}
+        </ol>
+      )}
       {state.status === "loading" && <div className="muted">{ROUTE_MESSAGES.loading}</div>}
       {state.status === "error" && (
         <>

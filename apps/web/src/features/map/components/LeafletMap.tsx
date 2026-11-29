@@ -1,9 +1,17 @@
-import { divIcon, type Map as LeafletMapInstance } from "leaflet";
+import { divIcon, type Map as LeafletMapInstance, type PathOptions } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import type { Place, Room } from "@/types/room";
-import { boundsOf, TILE_ERROR_MESSAGE, type MapPoint, type RouteView } from "../mapLogic";
+import {
+  boundsOf,
+  followsRoads,
+  TILE_ERROR_MESSAGE,
+  type MapPoint,
+  type RouteView,
+  type SegmentKind,
+} from "../mapLogic";
+import { METRO_COLOR, MetroLine, MetroStops } from "./MetroLayers";
 import styles from "./LeafletMap.module.css";
 
 /* OpenStreetMap tile policy: this exact URL, visible attribution, a Referer, no bulk loading. */
@@ -38,6 +46,15 @@ const destinationIcon = divIcon({
   html: '<span class="material-symbols-outlined" aria-hidden="true">flag</span>',
   iconSize: [32, 32],
 });
+
+const ROUTE_COLOR = "#8f6200";
+
+const SEGMENT_STYLES: Record<SegmentKind, PathOptions> = {
+  routed: { color: ROUTE_COLOR, weight: 5, opacity: 0.9 },
+  straight: { color: ROUTE_COLOR, weight: 5, opacity: 0.85, dashArray: "8 8" },
+  walk: { color: ROUTE_COLOR, weight: 5, opacity: 0.95, dashArray: "2 9", lineCap: "round" },
+  train: { color: METRO_COLOR, weight: 8, opacity: 1 },
+};
 
 /** Room for the legend at the bottom and the zoom buttons on the right of a dialog map. */
 const DIALOG_PADDING = { paddingTopLeft: [40, 48], paddingBottomRight: [72, 96] } as const;
@@ -88,7 +105,8 @@ export function LeafletMap({
 }: LeafletMapProps) {
   const [tilesFailed, setTilesFailed] = useState(false);
   const markers: MapPoint[] = [...rooms, ...destinations].map(({ lat, lng }) => [lat, lng]);
-  const fitted = route.line ? [...markers, ...route.line.points] : markers;
+  // The whole Metro line is not fitted: the view stays on the rooms, destinations and route.
+  const fitted = [...markers, ...route.segments.flatMap((segment) => segment.points)];
   const message = tilesFailed ? TILE_ERROR_MESSAGE : route.message;
 
   return (
@@ -115,21 +133,18 @@ export function LeafletMap({
             tileload: () => setTilesFailed(false),
           }}
         />
-        {route.line && (
+        <MetroLine labelled={interactive} hidden={route.stops.map((stop) => stop.point)} />
+        {route.segments.map((segment, index) => (
           <Polyline
-            // A new key replaces the layer, so its dash pattern and credit follow the new route.
-            key={route.line.straight ? "straight" : "routed"}
-            positions={route.line.points}
-            attribution={route.line.straight ? undefined : "Tuyến đường: OSRM"}
+            // A new key replaces the layer, so its style and credit follow the new route.
+            key={`${index}-${segment.kind}-${segment.points.length}-${segment.points[0]?.join()}`}
+            positions={segment.points}
+            attribution={followsRoads(segment) ? "Tuyến đường: OSRM" : undefined}
             interactive={false}
-            pathOptions={{
-              color: "#8f6200",
-              weight: 5,
-              opacity: 0.85,
-              dashArray: route.line.straight ? "8 8" : undefined,
-            }}
+            pathOptions={SEGMENT_STYLES[segment.kind]}
           />
-        )}
+        ))}
+        <MetroStops stops={route.stops} />
         {destinations.map((destination) => (
           <Marker
             key={`${destination.n}-${interactive}`}
