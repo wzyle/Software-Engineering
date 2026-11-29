@@ -120,7 +120,7 @@ Tình huống 3–5 phút dành cho sinh viên tìm phòng dưới 4 triệu có
 | 2 | Tìm **Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh**, rồi chọn điểm đến **ĐH Bách Khoa**. | Thẻ phòng hiện thời gian đi. Đặt điểm đến giữ nguyên `searchId` của lượt tìm. |
 | 3 | Bấm **Phân tích** rồi bấm **F5**. | Có điểm phù hợp. Lượt phân tích có `searchId` mới. F5 đọc lại cùng lượt phân tích và giữ thứ tự, điểm, thời gian đi. |
 | 4 | Mở chi tiết một phòng và quay lại kết quả. Chọn **Phòng yên tĩnh Xô Viết Nghệ Tĩnh** và **Phòng có gác gần Bách Khoa**, rồi bấm **Xem so sánh**. | Danh sách, chi tiết và so sánh khớp về tên, giá và ảnh. Hai phòng hiển thị cạnh nhau với hai ảnh riêng. |
-| 5 | Trong màn hình so sánh, mở **Xem bản đồ**. Đổi điểm đến sang **Landmark 81** và mở lại bản đồ nếu cần. | Cùng `searchId`. Metro của phòng Xô Viết Nghệ Tĩnh chuyển từ **Chưa có phương án Metro cho chặng này** sang khoảng **30 phút**, ga **Văn Thánh**. Phòng gần Bách Khoa vẫn hiện thông báo chưa có phương án Metro. |
+| 5 | Trong màn hình so sánh, mở **Xem bản đồ**. Đổi điểm đến sang **Landmark 81** và mở lại bản đồ nếu cần. | Cùng `searchId`. Metro của phòng Xô Viết Nghệ Tĩnh chuyển từ **Chưa có phương án Metro cho chặng này** sang khoảng **31 phút** (ước tính), ga **Công viên Văn Thánh**. Phòng gần Bách Khoa vẫn hiện thông báo chưa có phương án Metro. |
 
 Có thể mở DevTools → Network và lọc `/api/v1` để kiểm tra lượt tìm mới trả HTTP `201`, còn đổi điểm đến, đọc lại, chi tiết và so sánh trả `200`. Thử các profile fixture trên `homie_test`, dùng `homie` cho buổi demo. [Cấu hình Atlas và lệnh kiểm thử MongoDB](apps/api/README.md#run-the-atlas-demo)
 
