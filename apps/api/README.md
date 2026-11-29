@@ -164,13 +164,15 @@ Each id must be in the results or near matches of the search. The live room stat
 
 ### Route to one destination: `GET /api/v1/rooms/:roomId/route?lat=&lng=&mode=`
 
-For drawing the way on a map. `mode` is `motorbike` or `walking`; all three parameters are required.
+For drawing the way on a map. `mode` is `motorbike`, `walking` or `metro`; all three parameters are required.
 
 ```bash
 curl "http://127.0.0.1:3000/api/v1/rooms/<roomId>/route?lat=10.7721&lng=106.6604&mode=motorbike"
 ```
 
 Returns `{ distanceKm, minutes, source, geometry }`, with `geometry` as a list of `[lat, lng]` pairs. `minutes` follows the commute speeds (not the duration OSRM reports). When routing is not configured or fails, the answer is still 200: `source` is `"estimate"`, `geometry` is the straight line between the two points and `distanceKm` is 1.35 times that line. Nothing is cached. 400 for a bad query, 404 for an unknown or `REMOVED` room, 410 for a `RENTED` room, 422 for a destination outside Ho Chi Minh City.
+
+With `mode=metro` the answer is always an estimate and also has `legs`: walk, train, walk, each `{ type, from: { name, lat, lng }, to, minutes, geometry }` (`to.name` of the last leg is `null`). `minutes` equals the Metro minutes of the commute for the same room and destination, and the legs add up to it; the train leg includes the 5 minute wait. A walk is drawn along the foot route only when that route is at most 2.5 times the straight line, otherwise as a straight line. A pair without a Metro trip answers 422 `METRO_NOT_AVAILABLE`.
 
 ### Errors
 
@@ -191,14 +193,14 @@ Body `{ "error": { "code", "message" } }`.
 
 Each commute has `motorbike { minutes, km, source, fromCache }`, `walking { minutes, source, fromCache }`, `bus { minutes, route, source }` and `metro { available, minutes, station, source }`. `source` is `"routing"` only when the routing service answered or its answer was read from the cache. Order of lookup: **commuteCache** (`fromCache: true`), then the **routing service** (when `ROUTING_URL` is set), then the **estimate**.
 
-| Value     | Routed                                                             | Estimate (routing not available)             |
-| --------- | ------------------------------------------------------------------ | -------------------------------------------- |
-| Motorbike | road distance at 24 km/h, at least 3 minutes (not OSRM's car time) | 1.35 x straight line, same speed and minimum |
-| Walking   | foot distance at 4.8 km/h                                          | 1.35 x straight line at 4.8 km/h             |
-| Bus       | never                                                              | 1.35 x straight line at 15 km/h + 8 minutes  |
-| Metro     | never as a whole (see below)                                       | walk + 5 minutes of waiting + ride           |
+| Value     | Routed                                                             | Estimate (routing not available)                     |
+| --------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| Motorbike | road distance at 24 km/h, at least 3 minutes (not OSRM's car time) | 1.35 x straight line, same speed and minimum         |
+| Walking   | foot distance at 4.8 km/h, at least 3 minutes                      | 1.35 x straight line at 4.8 km/h, at least 3 minutes |
+| Bus       | never                                                              | 1.35 x straight line at 15 km/h + 8 minutes          |
+| Metro     | never as a whole (see below)                                       | walk + 5 minutes of waiting + ride                   |
 
-**Metro** is offered when one of the 14 Line 1 stations of `packages/geo-data/catalog.json` is within 1.3 km (straight line) of the room and another one of the destination. The two walks use the foot service when it answers, otherwise 1.35 x straight line. The ride adds the straight hops between neighbouring stations in line order at 40 km/h, plus 0.5 minute per station passed through (about 34 minutes end to end). These numbers are assumptions, not the operator's timetable; they are in `METRO_ASSUMPTIONS` in `src/modules/commute/metro.ts`. Metro and bus always have `source: "estimate"`, and are recalculated on every new calculation. `GET` of a saved search returns the snapshot unchanged.
+**Metro** is offered when one of the 14 Line 1 stations of `packages/geo-data/catalog.json` is within 1.3 km (straight line) of the room and another one of the destination. The two walks are **always estimated** (1.35 x straight line at 4.8 km/h, no minimum), so the commute and the route endpoint give the same minutes. The ride adds the straight hops between neighbouring stations in line order at 40 km/h, plus 0.5 minute per station passed through (about 34 minutes end to end). These numbers are assumptions, not the operator's timetable; they are in `METRO_ASSUMPTIONS` in `src/modules/commute/metro.ts`. Metro and bus always have `source: "estimate"`, and are recalculated on every new calculation. `GET` of a saved search returns the snapshot unchanged.
 
 **Cache.** A pair is saved (upsert by `roomId` + `destinationKey`, no expiry) only when both its motorbike and its walking distance were routed. Estimates and route shapes are never saved. Entries saved by an earlier version took walking from the road distance; clear them with `--clear-commute-cache` (see below).
 
@@ -214,9 +216,9 @@ Without `ROUTING_URL` no routing request is made and every time is an estimate. 
 
 The path is always `/route/v1/driving/` or `/table/v1/driving/`: the base URL selects the profile. If `ROUTING_FOOT_URL` is empty and `ROUTING_URL` is a car server, "walking" follows car roads although it is labelled as routed, so set both.
 
-**Public service of FOSSGIS** (routing.openstreetmap.de). `https://routing.openstreetmap.de/routed-car` answered one route request on 29/11/2026. The usual foot address, `https://routing.openstreetmap.de/routed-foot`, and the `table` service there **have not been tested**. The excerpt of its [usage policy](https://routing.openstreetmap.de/about.html) says: at most **one request per second**, no scraping and no heavy usage, a valid User-Agent (and Referer where it applies), attribution with a ["fix the map" link](https://www.openstreetmap.org/fixthemap). It promises no availability. The full policy (in German, on fossgis.de) could not be read automatically; read it before relying on the service. The demo server `router.project-osrm.org` has no separate foot profile documented here; its [wiki page](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy) forbids excessive use.
+**Public service of FOSSGIS** (routing.openstreetmap.de). `https://routing.openstreetmap.de/routed-car` (road) and `https://routing.openstreetmap.de/routed-foot` (foot) answered both `route` and `table` requests on 29/11/2026. The excerpt of its [usage policy](https://routing.openstreetmap.de/about.html) says: at most **one request per second**, no scraping and no heavy usage, a valid User-Agent (and Referer where it applies), attribution with a ["fix the map" link](https://www.openstreetmap.org/fixthemap). It promises no availability. The full policy (in German, on fossgis.de) could not be read automatically; read it before relying on the service. The demo server `router.project-osrm.org` has no separate foot profile documented here; its [wiki page](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy) forbids excessive use. Foot routes can detour widely where the map data lacks a crossing: from Ga Đại học Quốc gia to UIT (0.5 km apart) the foot service answered 9.2 km.
 
-**How Homie stays within it.** One calculation asks for many rooms at once with the `table` service (at most 100 coordinates per request): road, walking and up to two for the Metro walks, so about 6 requests for a first search of all rooms and 2 for later ones that hit the cache. Requests are spaced `ROUTING_MIN_INTERVAL_MS` apart for the whole API process; a request that would wait more than 10 seconds is answered by an estimate instead. The first routed search can therefore take several seconds. This suits a demo, not real traffic.
+**How Homie stays within it.** One search sends at most **two `table` requests**: one for the road, one for walking. A request holds at most 100 coordinates, so with many rooms only the 97 to 99 uncached rooms nearest to a destination are routed (a table of 100 coordinates has not been tried on the public service); the others show labelled estimates until a later search routes them. Requests go one at a time, `ROUTING_MIN_INTERVAL_MS` apart. A table has a 12 second timeout and waits at most 12 seconds for its turn; a route uses `EXTERNAL_TIMEOUT_MS` and waits at most 10 seconds. A failed, refused (429) or late request gives estimates; the search itself never fails. A first routed search of 3 rooms took about 11 seconds. This suits a demo, not real traffic.
 
 ## Seed data
 
