@@ -37,7 +37,11 @@ export interface ParsedDestination {
   lng: number;
 }
 
-/** What the query text said. Informational: explicit budget and filters win over it. */
+/**
+ * What the query text said. In a saved search `budget` and `priceRange` are the bounds that were
+ * used: a bound of the request replaces the one read from the text. Explicit filters also win, but
+ * the other fields stay as read.
+ */
 export interface ParsedQuery {
   /** Upper rent bound, or null. The lower bound is in priceRange. */
   budget: number | null;

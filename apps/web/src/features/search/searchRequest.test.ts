@@ -6,6 +6,7 @@ import {
   EMPTY_FILTERS,
   filtersFromParsed,
   readFilters,
+  upperPrice,
   withMaxPrice,
 } from "./searchRequest";
 
@@ -26,6 +27,19 @@ describe("an empty search box", () => {
     const body = buildSearchBody({ ...base, text: "   ", filters: null });
     expect(body).toEqual({ analyze: false, budget: BROWSE_BUDGET });
     expect(body).not.toHaveProperty("query");
+  });
+});
+
+describe("a search without a price limit", () => {
+  it("shows no price chip for the budget that keeps every room", () => {
+    const browse = {
+      ...parsed,
+      budget: BROWSE_BUDGET,
+      priceRange: { min: null, max: BROWSE_BUDGET, minInclusive: true, maxInclusive: true },
+    };
+    expect(upperPrice(browse)).toBeNull();
+    expect(filtersFromParsed(browse).price).toBeNull();
+    expect(upperPrice(parsed)).toBe(5_000_000);
   });
 });
 

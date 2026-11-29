@@ -14,10 +14,11 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 
 - **Endpoint:** `POST /searches`, `GET /searches/:id`, `PUT /searches/:id/destinations`
 - **Trường:** `parsed.priceRange`: `null` hoặc `{ min: number|null, max: number|null, minInclusive: boolean, maxInclusive: boolean }`. Hai cờ hiện luôn `true`.
-- **Quy tắc:** `parsed.budget` chỉ là cận **trên**, bằng `priceRange.max`. Lọc `giá >= min` và `giá <= budget`. Mỗi cận trong request thắng cận tương ứng đọc từ câu; cận đọc từ câu mâu thuẫn với request bị bỏ. Cận dưới được lưu và dùng lại khi PUT destinations; near match cũng phải đạt cận dưới.
+- **Quy tắc:** `parsed.budget` chỉ là cận **trên**, bằng `priceRange.max`. Lọc `giá >= min` và `giá <= budget`. Mỗi cận trong request thắng cận tương ứng đọc từ câu; cận đọc từ câu mâu thuẫn với request bị bỏ. Trong response của `POST /searches`, `parsed.budget` và `parsed.priceRange` là **các cận lượt tìm thực sự dùng**: cận request gửi thay cận đọc từ câu (kể cả khi không có `query`); cận request không gửi lấy từ câu. `GET` và `PUT` trả giá trị đã lưu. Giá lẻ được làm tròn xuống đồng nguyên trong hai trường này. Cận dưới được lưu và dùng lại khi PUT destinations; near match cũng phải đạt cận dưới.
 - **Cách đọc câu:** "trên/từ/hơn/tối thiểu/không dưới X", "X trở lên" là cận dưới. "dưới/tối đa/không quá X", "X trở xuống" là cận trên. "từ X đến Y", "X-Y", "giữa X và Y" là cả hai. "khoảng/tầm/cỡ/gần X" là X ± 500.000. Số tiền không kèm từ chỉ hướng là cận trên. Tiền cọc, điện, nước, diện tích, quận không tính là giá.
 - **Ví dụ:** `{"query":"phòng từ 3 đến 5 triệu có máy lạnh gần UIT"}` → `"parsed":{"budget":5000000,"priceRange":{"min":3000000,"max":5000000,"minInclusive":true,"maxInclusive":true},...}`
-- **Lý do:** quyết định Q1. Quy tắc "khoảng ± 500.000" là quy tắc mới, cần nhóm xác nhận.
+- **Ví dụ request thắng câu:** `{"query":"phòng dưới 3 triệu","budget":4000000}` → `"parsed":{"budget":4000000,"priceRange":{"min":null,"max":4000000,"minInclusive":true,"maxInclusive":true},...}`, mọi phòng giá ≤ 4.000.000.
+- **Lý do:** quyết định Q1. Quy tắc "khoảng ± 500.000" là quy tắc mới, cần nhóm xác nhận. `parsed` phản ánh giá trong request là yêu cầu bổ sung, khớp kỳ vọng của Test Case SR05.
 
 ## C3. `parsed.minArea`
 

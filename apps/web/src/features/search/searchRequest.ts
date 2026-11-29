@@ -18,12 +18,18 @@ export const EMPTY_FILTERS: SearchFilters = {
 const toMillions = (value: number | null | undefined) =>
   value === null || value === undefined ? null : value / MILLION;
 
-/** The filter chips that express what the API read from the sentence. Nothing is left out. */
+/** The upper price of a search. The budget sent to keep every room is not a price limit. */
+export function upperPrice(parsed: SearchResponse["parsed"]): number | null {
+  const max = parsed.priceRange?.max ?? parsed.budget;
+  return max !== null && max < BROWSE_BUDGET ? max : null;
+}
+
+/** The filter chips that express the conditions the API used. Nothing is left out. */
 export function filtersFromParsed(parsed: SearchResponse["parsed"] | undefined): SearchFilters {
   if (!parsed) return EMPTY_FILTERS;
   return {
     minPrice: toMillions(parsed.priceRange?.min),
-    price: toMillions(parsed.budget),
+    price: toMillions(upperPrice(parsed)),
     districts: [...parsed.district],
     area: parsed.minArea ?? null,
     amenities: [...parsed.amenities],

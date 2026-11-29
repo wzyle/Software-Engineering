@@ -51,6 +51,7 @@ export class SearchService {
 
     const parsed = query === null ? EMPTY_PARSED_QUERY : await this.deps.parser.parse(query);
     const price = mergePrice(explicitPrice, parsed);
+    const priceRange = toStoredRange(price);
     const budget = price.max;
     const filters = mergeFilters(explicit, parsed);
     const mentioned = parsed.destinations ?? [];
@@ -69,9 +70,11 @@ export class SearchService {
     const search: Search = {
       id: this.deps.newId(),
       query,
-      parsed,
+      // The price in `parsed` is the one the search used: a requested bound replaces the one read
+      // from the query.
+      parsed: { ...parsed, budget: priceRange?.max ?? null, priceRange },
       budget,
-      priceRange: toStoredRange(price),
+      priceRange,
       importance,
       destinations,
       analyzed: input.analyze ?? false,

@@ -46,7 +46,7 @@ import { isAnalysisFresh } from "@/lib/scoring";
 import type { Preferences } from "@/types/preferences";
 import type { AnalysisStatus, SearchFilters, SortKey } from "@/types/search";
 import type { SearchDialogKind } from "../components/SearchDialogs";
-import { buildSearchBody, filtersFromParsed, readFilters } from "../searchRequest";
+import { buildSearchBody, filtersFromParsed, readFilters, upperPrice } from "../searchRequest";
 import { useSearchFilters } from "./useSearchFilters";
 
 type Command =
@@ -213,7 +213,7 @@ export function useSearchPage() {
     const storedPrefs = preferencesStore.getSnapshot();
     const suggestedBudget = command.filters?.price
       ? command.filters.price * 1e6
-      : saved.parsed.budget;
+      : upperPrice(saved.parsed);
     if (suggestedBudget && storedPrefs.budget === null) {
       preferencesStore.set({ ...storedPrefs, budget: suggestedBudget });
     }
