@@ -185,13 +185,15 @@ Only routed answers are saved (upsert by `roomId` + `destinationKey`, no expiry)
 
 ## Seed data
 
-Memory mode uses the prototype seed with 12 available rooms, one rented room, one removed room, and one cached route. On `homie`, MongoDB startup loads the prototype when the rooms collection is empty. Startup on `homie_test` creates the collections and indexes, and fixtures are loaded through the seed command.
+Memory mode, `npm run seed` and the first start on an empty demo database all use the same seed (`createSeedData`): **114 rooms** and one cached route (room 1 to ĐH Bách Khoa). The rooms are the 12 prototype rooms and the 100 rooms of the expanded catalog (112 available), plus one rented and one removed room (for the 410 and 404 answers). Ids are fixed. On `homie`, MongoDB startup loads this seed when the rooms collection is empty. Startup on `homie_test` creates the collections and indexes, and the HM-29 fixtures (not this seed) are loaded through the seed command.
+
+`npm run seed` on a demo database **replaces** the seeded rooms by id, so manual edits to them are lost. To only add missing rooms, use `--demo-expanded` below.
 
 In Atlas, open **Data Explorer → homie-pa4 → homie → rooms → Documents** to browse the demo rooms. Use `{ "images.0": { "$exists": true } }` to find rooms with images. Each of the 12 available demo rooms has its own illustrative photograph. The seed maps room IDs to URLs via `src/data/seed/demo-room-photos.json`. The web app serves the JPEGs from `apps/web/public/demo-rooms`.
 
 ### Add the expanded demo catalog
 
-The expanded catalog adds 100 available listings across seven areas and four rental types. Each expanded listing has its own AI-generated illustrative photo served from `apps/web/public/demo-rooms/expanded`. The listings use synthetic addresses and contact details. A fresh database receives 114 seeded listings, including the original 12 available listings and the two unavailable examples. On an existing database, the expanded seed inserts only missing IDs and reports the number inserted. It does not write to `searches` or `commuteCache`. The `memory` mode and HM-29 fixtures continue to use their existing seeds.
+The expanded catalog adds 100 available listings across seven areas and four rental types. Each expanded listing has its own AI-generated illustrative photo served from `apps/web/public/demo-rooms/expanded`. The listings use synthetic addresses and contact details. `--demo-expanded` is for a database that already has rooms: it inserts only the missing ids of the 114 and reports the number inserted. It does not write to `searches` or `commuteCache`. HM-29 fixtures are separate.
 
 For preview, set `HOMIE_DEMO_PREVIEW_MONGODB_URI` or `MONGODB_URI` to an account with access to `homie_demo_preview`. The shared target uses `HOMIE_DEMO_MONGODB_URI`. Put the connection strings in the ignored `apps/api/.env`. Both targets must be given explicitly. From the repository root:
 

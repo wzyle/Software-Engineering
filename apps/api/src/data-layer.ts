@@ -90,7 +90,7 @@ function memoryLayer(): DataLayer {
 function warnFallback(logger: Logger, reason: string): void {
   logger.warn(
     `MONGODB IS NOT IN USE: ${reason} The API runs on the in-memory sample data ` +
-      "(12 available rooms, nothing is saved after a restart).",
+      "(112 available rooms, nothing is saved after a restart).",
   );
 }
 

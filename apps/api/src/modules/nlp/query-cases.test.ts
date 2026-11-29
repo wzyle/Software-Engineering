@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import type { ParsedQuery } from "../../domain/search.js";
+import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import type { GeminiClient } from "../../infrastructure/clients/gemini.client.js";
 import { createTestApp } from "../../test-utils/test-app.js";
 import { EXTRA_QUERY_CASES, QUERY_CASES, type QueryCase } from "./query-cases.js";
@@ -34,6 +35,9 @@ const geminiAnswer = ({ expected }: QueryCase) =>
     places: expected.destinations,
   });
 
+/** The exact price lists below are checked on the 12 prototype rooms (see full-catalog.test.ts). */
+const rooms = createSeedRooms();
+
 /** Prices of the 12 sample rooms, in millions, that each sentence must return in price order. */
 const ROOMS: Record<string, number[]> = {
   "phòng trên 3 triệu": [3.2, 3.3, 3.5, 3.6, 3.8, 3.9, 4.3, 4.4, 4.5, 5.2],
@@ -48,7 +52,7 @@ describe.each(["rules", "gemini (fake client)"])("POST /searches through %s", (p
   async function app(answer: string) {
     const gemini: GeminiClient | undefined =
       path === "rules" ? undefined : { generateText: vi.fn().mockResolvedValue(answer) };
-    return { ...(await createTestApp({ clients: { gemini } })), gemini };
+    return { ...(await createTestApp({ rooms, clients: { gemini } })), gemini };
   }
 
   it.each(QUERY_CASES)("$query returns the right rooms", async (testCase) => {
@@ -89,7 +93,7 @@ describe.each(["rules", "gemini (fake client)"])("POST /searches through %s", (p
 
 describe("request values win over the query", () => {
   const post = async (body: object) => {
-    const { app } = await createTestApp();
+    const { app } = await createTestApp({ rooms });
     return request(app).post("/api/v1/searches").send(body);
   };
   const prices = (body: { results: Array<{ room: { price: number } }> }) =>
