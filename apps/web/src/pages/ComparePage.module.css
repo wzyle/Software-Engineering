@@ -63,6 +63,8 @@
   column-gap: 16px;
   row-gap: 0;
   min-width: min-content;
+  /* With one or two rooms left, the columns keep a readable width. */
+  max-width: calc(var(--n) * 420px);
 }
 
 .prompt {

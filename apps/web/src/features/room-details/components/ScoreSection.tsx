@@ -8,7 +8,7 @@ interface ScoreSectionProps {
   evaluation: Evaluation | null;
 }
 
-/** AI match breakdown for one room, or a prompt to set criteria when none are applied. */
+/** Match score of one room, or a prompt to set criteria when none are applied. */
 export function ScoreSection({ evaluation }: ScoreSectionProps) {
   if (!evaluation) return <PreferencePrompt />;
 

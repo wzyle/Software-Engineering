@@ -158,7 +158,7 @@ function RoomDetailsContent({
               onShare={() => copy(window.location.href, "Đã sao chép liên kết")}
             />
           </div>
-          <DetailSection title="Phân tích AI">
+          <DetailSection title="Chấm điểm phù hợp">
             <ScoreSection evaluation={evaluation} />
           </DetailSection>
           <DetailSection title="Thời gian di chuyển">
