@@ -20,10 +20,17 @@ const filtersSchema = z.object({
   roomType: z.string().max(50).nullish(),
 });
 
+/** Rent bounds, both inclusive. `budget` wins over `max` when both are sent. */
+const priceRangeSchema = z.object({
+  min: z.number().int().positive().max(1_000_000_000).nullish(),
+  max: z.number().int().positive().max(1_000_000_000).nullish(),
+});
+
 /** Every field is optional; the service requires at least one of query, budget and filters. */
 export const createSearchSchema = z.object({
   query: z.string().max(500).nullish(),
   budget: z.number().positive().max(1_000_000_000).nullish(),
+  priceRange: priceRangeSchema.nullish(),
   filters: filtersSchema.nullish(),
   importance: z
     .object({

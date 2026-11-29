@@ -4,9 +4,12 @@ import type { ParsedQuery, SearchFilters } from "../../domain/search.js";
 
 export const EMPTY_PARSED_QUERY: ParsedQuery = {
   budget: null,
+  priceRange: null,
   district: [],
   amenities: [],
   roomType: null,
+  minArea: null,
+  destinations: [],
 };
 
 export const EMPTY_FILTERS: SearchFilters = {
@@ -46,7 +49,7 @@ export function explicitFilters(input: FilterInput | null | undefined): SearchFi
 export function mergeFilters(explicit: SearchFilters, parsed: ParsedQuery): SearchFilters {
   return {
     districts: explicit.districts.length > 0 ? explicit.districts : parsed.district,
-    minArea: explicit.minArea,
+    minArea: explicit.minArea ?? parsed.minArea ?? null,
     amenities: explicit.amenities.length > 0 ? explicit.amenities : parsed.amenities,
     roomType: explicit.roomType ?? parsed.roomType,
   };

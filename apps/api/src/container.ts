@@ -5,7 +5,7 @@ import { createClients, type Clients } from "./infrastructure/clients/index.js";
 import type { Repositories } from "./infrastructure/repositories/index.js";
 import type { AppConfig } from "./config/env.js";
 import { DefaultCommuteService } from "./modules/commute/commute.service.js";
-import { GeminiQueryParser } from "./modules/nlp/gemini-parser.js";
+import { GeminiQueryParser, LoggedRuleQueryParser } from "./modules/nlp/gemini-parser.js";
 import { RuleBasedQueryParser } from "./modules/nlp/rule-based-parser.js";
 import { PlaceController } from "./modules/places/place.controller.js";
 import { createPlaceRouter } from "./modules/places/place.routes.js";
@@ -45,7 +45,9 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
   const scorer = new RoomScorer(commute);
 
   const rules = new RuleBasedQueryParser();
-  const parser = clients.gemini ? new GeminiQueryParser(clients.gemini, rules, logger) : rules;
+  const parser = clients.gemini
+    ? new GeminiQueryParser(clients.gemini, rules, logger)
+    : new LoggedRuleQueryParser(rules, logger);
 
   const searchService = new SearchService({
     rooms: repositories.rooms,

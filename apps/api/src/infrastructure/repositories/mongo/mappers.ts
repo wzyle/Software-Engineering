@@ -90,6 +90,7 @@ export function searchToDoc(search: Search): SearchDoc {
       ...(search.parsed.priceRange ? { priceRange: { ...search.parsed.priceRange } } : {}),
       district: [...search.parsed.district],
       amenities: [...search.parsed.amenities],
+      destinations: (search.parsed.destinations ?? []).map((place) => ({ ...place })),
     },
     budget: search.budget,
     ...(search.priceRange !== undefined && {
@@ -145,6 +146,12 @@ export function docToSearch(doc: SearchDoc): Search {
       district: [...doc.parsed.district],
       amenities: [...doc.parsed.amenities],
       roomType: doc.parsed.roomType ?? null,
+      minArea: doc.parsed.minArea ?? null,
+      destinations: (doc.parsed.destinations ?? []).map(({ name, lat, lng }) => ({
+        name,
+        lat,
+        lng,
+      })),
     },
     budget: doc.budget ?? null,
     priceRange: readPriceRange(doc.priceRange, doc.budget ?? null),

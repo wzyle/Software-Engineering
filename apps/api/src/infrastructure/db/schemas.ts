@@ -68,6 +68,8 @@ export interface SearchDoc {
     district: string[];
     amenities: string[];
     roomType: string | null;
+    minArea?: number | null;
+    destinations?: Array<{ name: string; lat: number; lng: number }>;
   };
   budget: number | null;
   priceRange?: PriceRangeDoc | null;
@@ -178,6 +180,8 @@ export function createSearchSchema(): Schema<SearchDoc> {
         district: [String],
         amenities: [String],
         roomType: { type: String, default: null },
+        minArea: { type: Number, default: null },
+        destinations: [{ name: String, lat: Number, lng: Number, _id: false }],
       },
       budget: { type: Number, default: null },
       priceRange: priceRangeSchema,

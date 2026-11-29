@@ -47,14 +47,26 @@ describe("Mongo mappers", () => {
     const search: Search = {
       id: rid(1),
       query: "phòng quận 10",
-      parsed: { budget: 4_000_000, district: ["Quận 10"], amenities: ["Máy lạnh"], roomType: null },
+      parsed: {
+        budget: 4_000_000,
+        district: ["Quận 10"],
+        amenities: ["Máy lạnh"],
+        roomType: null,
+        minArea: null,
+        destinations: [],
+      },
       budget: 4_000_000,
       importance: { budget: "high", commute: "low", quiet: "medium", traffic: "medium" },
       destinations: [
         { name: "ĐH Bách Khoa", address: "Q10", lat: 10.7721, lng: 106.6604, priority: 3 },
       ],
       analyzed: true,
-      filters: { districts: ["Quận 10"], minArea: 20, amenities: ["Máy lạnh"], roomType: null },
+      filters: {
+        districts: ["Quận 10"],
+        minArea: 20,
+        amenities: ["Máy lạnh"],
+        roomType: null,
+      },
       results: [{ roomId: rid(1), commutes, evaluation: null }],
       nearMatches: [
         { roomId: rid(3), commutes, evaluation: null, overBudget: 400_000, closerByMinutes: 6 },
@@ -98,7 +110,14 @@ describe("Mongo mappers", () => {
     const search: Search = {
       id: rid(2),
       query: null,
-      parsed: { budget: null, district: [], amenities: [], roomType: null },
+      parsed: {
+        budget: null,
+        district: [],
+        amenities: [],
+        roomType: null,
+        minArea: null,
+        destinations: [],
+      },
       budget: null,
       importance: { budget: "medium", commute: "medium", quiet: "medium", traffic: "medium" },
       destinations: [],

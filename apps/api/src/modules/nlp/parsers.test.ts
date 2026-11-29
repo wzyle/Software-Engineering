@@ -19,8 +19,8 @@ describe("extractBudget", () => {
     ["giá 3.5 triệu", 3_500_000],
     ["giá 3,5tr", 3_500_000],
     ["dưới 4 triệu", 4_000_000],
-    ["tầm 3 triệu rưỡi", 3_500_000],
-    ["khoảng 4 củ", 4_000_000],
+    ["tầm 3 triệu rưỡi", 4_000_000], // "tầm" means 500,000 either side
+    ["khoảng 4 củ", 4_500_000],
     ["3500000", 3_500_000],
     ["3.500.000đ", 3_500_000],
     ["3,500,000", 3_500_000],
@@ -84,14 +84,14 @@ describe("parseQueryByRules", () => {
   it("parses the prototype's default query", async () => {
     const expected = {
       budget: 4_000_000,
+      priceRange: { min: null, max: 4_000_000, minInclusive: true, maxInclusive: true },
       district: [],
       amenities: ["Máy lạnh"],
       roomType: null,
+      minArea: null,
+      destinations: [{ name: "ĐH Bách Khoa", lat: 10.7721, lng: 106.6604 }],
     };
-    expect(parseQueryByRules("Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh")).toEqual({
-      ...expected,
-      roomType: null,
-    });
+    expect(parseQueryByRules("Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh")).toEqual(expected);
     expect(
       await new RuleBasedQueryParser().parse("Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh"),
     ).toEqual(expected);
@@ -107,13 +107,16 @@ describe("GeminiQueryParser", () => {
 
   it("uses a valid Gemini answer, even inside a markdown fence", async () => {
     const text =
-      '```json\n{"budget": 3500000, "district": ["Quận 3"], "amenities": ["Máy lạnh", "Hồ bơi"], "roomType": "PHONG_TRO"}\n```';
+      '```json\n{"minPrice": 5000000, "maxPrice": 3500000, "districts": ["q3", "Sao Hỏa"], "amenities": ["Máy lạnh", "Hồ bơi"], "roomType": "PHONG_TRO", "minArea": 20, "places": ["trường Đại học Bách Khoa", "Công ty không có thật"]}\n```';
     const parsed = await new GeminiQueryParser(answering(text), fallback, logger).parse("x");
     expect(parsed).toEqual({
-      budget: 3_500_000,
+      budget: 5_000_000, // the two bounds came back swapped
+      priceRange: { min: 3_500_000, max: 5_000_000, minInclusive: true, maxInclusive: true },
       district: ["Quận 3"],
       amenities: ["Máy lạnh"],
       roomType: "PHONG_TRO",
+      minArea: 20,
+      destinations: [{ name: "ĐH Bách Khoa", lat: 10.7721, lng: 106.6604 }],
     });
   });
 

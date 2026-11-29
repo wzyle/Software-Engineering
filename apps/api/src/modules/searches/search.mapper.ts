@@ -18,7 +18,7 @@ export interface NearMatchDto extends ResultDto {
 
 export interface SearchResponse {
   searchId: string;
-  parsed: Omit<ParsedQuery, "priceRange">;
+  parsed: Required<ParsedQuery>;
   destinations: Destination[];
   analyzed: boolean;
   results: ResultDto[];
@@ -41,9 +41,12 @@ export function toSearchResponse(search: Search, rooms: ReadonlyMap<string, Room
     searchId: search.id,
     parsed: {
       budget: search.parsed.budget,
+      priceRange: search.parsed.priceRange ?? null,
       district: search.parsed.district,
       amenities: search.parsed.amenities,
       roomType: search.parsed.roomType,
+      minArea: search.parsed.minArea ?? null,
+      destinations: search.parsed.destinations ?? [],
     },
     destinations: search.destinations.map((destination) => ({ ...destination })),
     analyzed: search.analyzed,

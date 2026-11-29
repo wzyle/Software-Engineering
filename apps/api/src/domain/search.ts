@@ -30,13 +30,24 @@ export interface PriceRange {
   maxInclusive: boolean;
 }
 
+/** A catalogue place named in the query text. */
+export interface ParsedDestination {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 /** What the query text said. Informational: explicit budget and filters win over it. */
 export interface ParsedQuery {
+  /** Upper rent bound, or null. The lower bound is in priceRange. */
   budget: number | null;
   priceRange?: PriceRange | null;
   district: string[];
   amenities: string[];
   roomType: string | null;
+  /** Missing in searches saved before the field existed. */
+  minArea?: number | null;
+  destinations?: ParsedDestination[];
 }
 
 /** The filters a search actually used (explicit values, otherwise the parsed ones). */
@@ -69,8 +80,9 @@ export interface Search {
   /** null when the search had no text */
   query: string | null;
   parsed: ParsedQuery;
-  /** null means no price limit */
+  /** Upper rent bound; null means no upper limit */
   budget: number | null;
+  /** The bounds the search used: `max` equals budget. null means no price bound at all. */
   priceRange?: PriceRange | null;
   importance: Importance;
   destinations: Destination[];

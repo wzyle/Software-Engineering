@@ -14,6 +14,7 @@ import type { RoomScorer } from "../scoring/room-scorer.js";
 import { assertValidDestinations } from "./destination-rules.js";
 import { EMPTY_PARSED_QUERY, explicitFilters, isEmptyFilters, mergeFilters } from "./filters.js";
 import { SearchEngine, type EngineResult } from "./search-engine.js";
+import { explicitBounds, fromMentions, mergePrice, toStoredRange } from "./search-input.js";
 import { toSearchResponse, type SearchResponse } from "./search.mapper.js";
 import type { CreateSearchInput } from "./search.schemas.js";
 
@@ -37,21 +38,31 @@ export class SearchService {
   async create(input: CreateSearchInput): Promise<SearchResponse> {
     const query = input.query?.trim() || null;
     const explicit = explicitFilters(input.filters);
-    const explicitBudget = input.budget ?? null;
-    if (query === null && explicitBudget === null && isEmptyFilters(explicit)) {
+    const explicitPrice = explicitBounds(input);
+    if (
+      query === null &&
+      explicitPrice.min === null &&
+      explicitPrice.max === null &&
+      isEmptyFilters(explicit)
+    ) {
       throw AppError.validation("Provide at least one of query, budget and filters");
     }
-    const destinations: Destination[] = input.destinations ?? [];
-    assertValidDestinations(destinations);
+    assertValidDestinations(input.destinations ?? []);
 
     const parsed = query === null ? EMPTY_PARSED_QUERY : await this.deps.parser.parse(query);
-    const budget = explicitBudget ?? parsed.budget;
+    const price = mergePrice(explicitPrice, parsed);
+    const budget = price.max;
     const filters = mergeFilters(explicit, parsed);
-    if (budget === null && isEmptyFilters(filters)) {
+    const mentioned = parsed.destinations ?? [];
+    if (budget === null && price.min === null && isEmptyFilters(filters) && !mentioned.length) {
       throw AppError.queryNotUnderstood(
-        "Could not find a budget, a district, an amenity or a room type in the query",
+        "Could not find a price, a district, an amenity, a room type or a known place in the query",
       );
     }
+    // A request without the destinations field takes the places named in the query. A list that
+    // was sent, even an empty one, wins.
+    const destinations: Destination[] = input.destinations ?? fromMentions(mentioned);
+    assertValidDestinations(destinations);
 
     const now = this.deps.now();
     const importance: Importance = { ...DEFAULT_IMPORTANCE, ...input.importance };
@@ -60,6 +71,7 @@ export class SearchService {
       query,
       parsed,
       budget,
+      priceRange: toStoredRange(price),
       importance,
       destinations,
       analyzed: input.analyze ?? false,
@@ -124,6 +136,7 @@ export class SearchService {
   private async recalculate(search: Search, now: Date): Promise<SearchResponse> {
     const outcome = await this.engine.run({
       budget: search.budget,
+      minPrice: search.priceRange?.min ?? null,
       filters: search.filters,
       importance: search.importance,
       destinations: search.destinations,

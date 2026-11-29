@@ -30,9 +30,12 @@ describe("POST /api/v1/searches: request rules", () => {
     expect(response.status).toBe(201);
     expect(response.body.parsed).toEqual({
       budget: null,
+      priceRange: null,
       district: [],
       amenities: [],
       roomType: null,
+      minArea: null,
+      destinations: [],
     });
   });
 
@@ -50,9 +53,12 @@ describe("POST /api/v1/searches: request rules", () => {
     expect(response.status).toBe(201);
     expect(response.body.parsed).toEqual({
       budget: 4_000_000,
+      priceRange: { min: null, max: 4_000_000, minInclusive: true, maxInclusive: true },
       district: [],
       amenities: ["Máy lạnh"],
       roomType: null,
+      minArea: null,
+      destinations: [],
     });
     expect(ids(response.body.results)).toEqual([
       fx(FIXTURE.AC_FASTEST),
