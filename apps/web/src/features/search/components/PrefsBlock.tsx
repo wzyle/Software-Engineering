@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/Input";
 import { usePreferences } from "@/hooks/useStores";
 import { formatNumber, parseDigits } from "@/lib/formatters";
 import { CRITERIA, IMPORTANCE_LEVELS } from "@/lib/scoring";
+import { editBudget } from "../priorityBudget";
 import styles from "./Filters.module.css";
 
 interface PrefsBlockProps {
@@ -24,7 +25,7 @@ export function PrefsBlock({ hasDestination, onAnalyze }: PrefsBlockProps) {
         inputMode="numeric"
         placeholder="4.000.000"
         value={prefs.budget ? formatNumber(prefs.budget) : ""}
-        onChange={(event) => setPrefs({ ...prefs, budget: parseDigits(event.target.value) })}
+        onChange={(event) => setPrefs(editBudget(prefs, parseDigits(event.target.value)))}
       />
       {CRITERIA.map((criterion) => (
         <div key={criterion.key} className={styles.criterion}>

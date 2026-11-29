@@ -31,7 +31,7 @@ function parsePreferences(raw: unknown): Preferences | null {
       if (isImportance(level)) importance[key] = level;
     }
   }
-  return { budget, importance };
+  return { budget, budgetEdited: raw.budgetEdited === true, importance };
 }
 
 function parseDestination(raw: unknown): TripDestination | null {

@@ -46,7 +46,8 @@ import { isAnalysisFresh } from "@/lib/scoring";
 import type { Preferences } from "@/types/preferences";
 import type { AnalysisStatus, SearchFilters, SortKey } from "@/types/search";
 import type { SearchDialogKind } from "../components/SearchDialogs";
-import { buildSearchBody, filtersFromParsed, readFilters, upperPrice } from "../searchRequest";
+import { filtersForAnalysis, followSearch, startSentenceSearch } from "../priorityBudget";
+import { buildSearchBody, filtersFromParsed, readFilters } from "../searchRequest";
 import { useSearchFilters } from "./useSearchFilters";
 
 type Command =
@@ -189,6 +190,14 @@ export function useSearchPage() {
   const filters = command.filters ?? filtersFromParsed(snapshot?.parsed);
   const announced = useRef<Loaded | null>(null);
 
+  // Opening the page with a sentence (from the home page or a link) is a new sentence search.
+  const openedWithSentence = useRef(command.kind === "create" && Boolean(command.query.trim()));
+  useEffect(() => {
+    if (!openedWithSentence.current) return;
+    openedWithSentence.current = false;
+    preferencesStore.set(startSentenceSearch(preferencesStore.getSnapshot()));
+  }, []);
+
   useEffect(() => {
     if (!settled) return;
     const messages = [...settled.notices];
@@ -210,12 +219,9 @@ export function useSearchPage() {
         `Đã bỏ ${selected.length - retained.length} phòng khỏi so sánh vì không còn trong kết quả mới.`,
       );
     }
-    const storedPrefs = preferencesStore.getSnapshot();
-    const suggestedBudget = command.filters?.price
-      ? command.filters.price * 1e6
-      : upperPrice(saved.parsed);
-    if (suggestedBudget && storedPrefs.budget === null) {
-      preferencesStore.set({ ...storedPrefs, budget: suggestedBudget });
+    // Only for a result that just arrived, and not for one that only changed the destinations.
+    if (first && command.kind !== "destination") {
+      preferencesStore.set(followSearch(preferencesStore.getSnapshot(), saved.parsed));
     }
     const key = destinationKey(saved.destinations.map(fromDestination));
     if (command.kind === "create" && command.preferences) {
@@ -361,8 +367,13 @@ export function useSearchPage() {
       settled?.error instanceof ApiError && settled.error.status === 404
         ? () => create(query, null)
         : reload,
-    submit: () => create(query, null),
-    analyze: () => create(command.query, command.filters, true),
+    submit() {
+      if (query.trim() !== command.query.trim()) {
+        preferencesStore.set(startSentenceSearch(preferencesStore.getSnapshot()));
+      }
+      create(query, null);
+    },
+    analyze: () => create(command.query, filtersForAnalysis(command.filters, prefs.budget), true),
     toggleCompare(id: string) {
       if (compare.toggle(id) === "full") setDialog("max");
     },
