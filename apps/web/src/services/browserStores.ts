@@ -1,5 +1,7 @@
 import { isRoomId, roomId } from "@/lib/roomId";
 import { createPersistentStore } from "@/lib/createStore";
+import { addRecentPlace, addRecentSearch, HISTORY_LIMIT } from "@/lib/history";
+import type { Place } from "@/types/room";
 import { MAX_DESTINATIONS, toPriority, type TripDestination } from "@/lib/destinations";
 import { CRITERIA, DEFAULT_PREFERENCES, IMPORTANCE_LEVELS } from "@/lib/scoring";
 import type { AppliedPreferences, ImportanceLevel, Preferences } from "@/types/preferences";
@@ -52,6 +54,51 @@ export const destinationsStore = createPersistentStore<readonly TripDestination[
       ? raw.flatMap((item) => parseDestination(item) ?? []).slice(0, MAX_DESTINATIONS)
       : null,
 });
+
+function parsePlace(raw: unknown): Place | null {
+  if (!isRecord(raw)) return null;
+  const { n, a, lat, lng } = raw;
+  if (typeof n !== "string" || !n || typeof a !== "string") return null;
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  return { n, a, lat, lng };
+}
+
+/** The last 10 sentences searched (localStorage). */
+export const searchHistoryStore = createPersistentStore<readonly string[]>({
+  storage: () => localStorage,
+  key: "homie-search-history",
+  initial: [],
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? raw
+          .filter((item): item is string => typeof item === "string" && item.trim() !== "")
+          .slice(0, HISTORY_LIMIT)
+      : null,
+});
+
+/** The last 10 destinations the user chose (localStorage). */
+export const placeHistoryStore = createPersistentStore<readonly Place[]>({
+  storage: () => localStorage,
+  key: "homie-place-history",
+  initial: [],
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? raw.flatMap((item) => parsePlace(item) ?? []).slice(0, HISTORY_LIMIT)
+      : null,
+});
+
+export function rememberSearch(text: string): void {
+  searchHistoryStore.set(addRecentSearch(searchHistoryStore.getSnapshot(), text));
+}
+
+export function rememberPlace(place: Place): void {
+  placeHistoryStore.set(addRecentPlace(placeHistoryStore.getSnapshot(), place));
+}
+
+export function clearHistory(): void {
+  searchHistoryStore.set([]);
+  placeHistoryStore.set([]);
+}
 
 /** Room ids selected for comparison (localStorage). */
 export const compareStore = createPersistentStore<readonly string[]>({

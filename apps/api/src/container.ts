@@ -70,7 +70,12 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
     explainer,
   });
 
-  const placeService = new PlaceService(clients.staticGeocoding, clients.remoteGeocoding, logger);
+  const placeService = new PlaceService(
+    clients.staticGeocoding,
+    clients.remoteGeocoding,
+    logger,
+    clients.openGeocoding,
+  );
 
   const apiRouter = Router();
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);

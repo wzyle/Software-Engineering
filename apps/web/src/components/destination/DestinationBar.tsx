@@ -13,6 +13,7 @@ import {
   type DestinationChange,
   type TripDestination,
 } from "@/lib/destinations";
+import { rememberPlace } from "@/services/browserStores";
 import type { Place } from "@/types/room";
 import { DestinationDialog } from "./DestinationDialog";
 import styles from "./DestinationBar.module.css";
@@ -105,6 +106,7 @@ export function DestinationBar({ destinations, options, onChange, disabled }: De
                   role="menuitem"
                   icon="location_on"
                   onSelect={() => {
+                    rememberPlace(place);
                     add(place);
                     setOpen(false);
                   }}
