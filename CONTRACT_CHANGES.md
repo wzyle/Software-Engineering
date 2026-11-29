@@ -57,12 +57,12 @@ Nhánh `fix/pa4-integration`. Chưa liệt kê ở đây nghĩa là giữ nguyê
 - **Endpoint:** mọi response có `commutes`
 - **Trường:** không đổi.
 - **Quy tắc:**
-  - Khi routing (OSRM) không có kết quả hoặc lỗi: xe máy và đi bộ tính trên **đường chim bay** (24 km/h và 4,8 km/h, làm tròn phút), `motorbike.km` bằng khoảng cách đường chim bay, `source: "estimate"`. Bỏ hệ số đường 1,35 và mức tối thiểu 3 phút so với bản trước, nên số phút có thể là 0 ở rất gần và điểm "Di chuyển" thay đổi.
-  - Xe buýt giữ công thức cũ (đường ước lượng 1,35 lần đường chim bay).
+  - Khi routing (OSRM) không có kết quả hoặc lỗi: ước lượng trên **đường đi ước tính bằng 1,35 lần đường chim bay**. Xe máy 24 km/h, tối thiểu 3 phút; đi bộ 4,8 km/h; làm tròn phút; `motorbike.km` là khoảng cách đã nhân hệ số 1,35; `source: "estimate"`. `distanceKm` vẫn là đường chim bay.
+  - Xe buýt dùng cùng đường đi ước tính (15 km/h + 8 phút chờ).
   - Metro: dùng đủ 14 ga cho cả hai đầu, ngưỡng 1,3 km mỗi đầu, hai ga phải khác nhau; `station` là ga **lên** (gần phòng) theo tên trong catalog. Không có phương án thì `minutes`, `station` là `null`. `source` luôn `estimate`.
   - Xe buýt và Metro được **tính lại ở mọi lượt tính mới**, kể cả khi xe máy và đi bộ lấy từ `commuteCache`. `GET /searches/:id` vẫn trả snapshot, không tính lại.
   - `commuteCache` (mục 5): chỉ lưu giá trị routing. `busMin`, `busRoute`, `metroMin`, `metroStation` ghi `null` và bị bỏ qua khi đọc.
-- **Ví dụ:** phòng 24 Võ Văn Ngân, điểm đến Ga Phước Long → `{"destinationName":"Ga Phước Long","distanceKm":3.3,"motorbike":{"minutes":8,"km":3.3,"source":"estimate","fromCache":false},"walking":{"minutes":41,"source":"estimate","fromCache":false},"bus":{"minutes":26,"route":"93","source":"estimate"},"metro":{"available":true,"minutes":24,"station":"Thủ Đức","source":"estimate"}}`
+- **Ví dụ:** phòng 24 Võ Văn Ngân, điểm đến Ga Phước Long → `{"destinationName":"Ga Phước Long","distanceKm":3.3,"motorbike":{"minutes":11,"km":4.5,"source":"estimate","fromCache":false},"walking":{"minutes":56,"source":"estimate","fromCache":false},"bus":{"minutes":26,"route":"93","source":"estimate"},"metro":{"available":true,"minutes":24,"station":"Thủ Đức","source":"estimate"}}`
 - **Lý do:** yêu cầu tích hợp PA4 và ghi chú bàn giao dữ liệu.
 
 ## C8. Phạm vi "trong TP.HCM"

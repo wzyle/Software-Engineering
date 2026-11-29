@@ -179,7 +179,7 @@ Body `{ "error": { "code", "message" } }`.
 
 ## Commute and cache
 
-Each commute has `motorbike { minutes, km, source, fromCache }`, `walking { minutes, source, fromCache }`, `bus { minutes, route, source }` and `metro { available, minutes, station, source }`. Order of lookup: **commuteCache** (`fromCache: true`), then the **routing service** (OSRM, when `ROUTING_URL` is set), then the **estimate**. When routing is not available, motorbike and walking come from the straight-line distance (24 km/h and 4.8 km/h, rounded to whole minutes, `source: "estimate"`). The bus estimate assumes a road 1.35 times the straight line (15 km/h + 8 min). Metro is offered only when one of the 14 Line 1 stations of `packages/geo-data/catalog.json` is within 1.3 km of both ends. Bus and metro are always estimates and are recalculated on every new calculation, even on a cache hit; metro `minutes` and `station` are `null` when it is not available. `GET` of a saved search returns the snapshot unchanged.
+Each commute has `motorbike { minutes, km, source, fromCache }`, `walking { minutes, source, fromCache }`, `bus { minutes, route, source }` and `metro { available, minutes, station, source }`. Order of lookup: **commuteCache** (`fromCache: true`), then the **routing service** (OSRM, when `ROUTING_URL` is set), then the **estimate**. The estimate assumes a road 1.35 times the straight line: motorbike 24 km/h with a 3 minute minimum, walking 4.8 km/h, bus 15 km/h + 8 min, rounded to whole minutes, `source: "estimate"`; `motorbike.km` is the road distance. Metro is offered only when one of the 14 Line 1 stations of `packages/geo-data/catalog.json` is within 1.3 km of both ends. Bus and metro are always estimates and are recalculated on every new calculation, even on a cache hit; metro `minutes` and `station` are `null` when it is not available. `GET` of a saved search returns the snapshot unchanged.
 
 Only routed answers are saved (upsert by `roomId` + `destinationKey`, no expiry). Estimates are never saved. `source` is `"routing"` only when the routing service answered or its answer was read from the cache.
 
@@ -220,8 +220,6 @@ npm.cmd run seed --workspace @homie/api
 npm.cmd run seed --workspace @homie/api -- --profile=budget-boundary
 npm.cmd run seed --workspace @homie/api -- --profile=near-match-boundary
 ```
-
-Reset `homie_test` once after this change: the fixture rooms moved so that their estimated times stay the same.
 
 Routed times saved in a demo database can be cleared (demo databases only):
 
@@ -270,4 +268,4 @@ Mongoose targets `MONGODB_DB_NAME`. PA4 uses `rooms` (GeoJSON point `[lng, lat]`
 - **Compare order of checks.** Body (400), number and repeated ids (422), search (404), ids not in the search (422).
 - **Several destinations.** The commute score uses the motorbike minutes averaged by priority; the reason says "trung bình" for more than one destination.
 - **Destination priority.** `priority` is optional on every destination (`POST /searches` and `PUT /searches/:id/destinations`). A missing priority becomes `1` before anything else happens, so the response, the saved snapshot and the weighted average all use `1`. A value that is not an integer from 1 to 3 is a 400.
-- **Kept on purpose.** The near-match rule (15% over budget and 70% of the average time), the bus and metro formulas of the estimator from `geo-data.js`, and no separate `tags` field.
+- **Kept on purpose.** The near-match rule (15% over budget and 70% of the average time), the speeds and formulas of the estimator from `geo-data.js`, and no separate `tags` field.
