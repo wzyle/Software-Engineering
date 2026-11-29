@@ -7,21 +7,23 @@ import { IconButton } from "@/components/ui/IconButton";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
-import { AMENITIES } from "@/data/amenities";
+import type { DestinationCommute } from "@/services/searchApi";
 import { CommuteBoxes } from "@/features/map/components/CommuteBoxes";
 import { formatFee, formatNumber, formatVnd } from "@/lib/formatters";
 import type { Evaluation } from "@/types/preferences";
-import type { Commute, Place, Room } from "@/types/room";
+import type { Room } from "@/types/room";
 import type { ViewMode } from "./ViewModeSwitch";
 import styles from "./RoomColumn.module.css";
 
 interface RoomColumnProps {
   room: Room;
   tags: readonly string[];
-  destination: Place | null;
+  /** One entry per destination of the search. */
+  commutes: readonly DestinationCommute[];
+  /** Every amenity listed by one of the compared rooms. */
+  amenities: readonly string[];
   mode: ViewMode;
   evaluation: Evaluation | null;
-  commute: Commute | null;
   searchId?: string;
   recommended: boolean;
   onRemove: (id: string) => void;
@@ -41,10 +43,10 @@ function Tag({ icon, children }: { icon: string; children: string }) {
 export function RoomColumn({
   room,
   tags,
-  destination,
+  commutes,
+  amenities,
   mode,
   evaluation,
-  commute,
   searchId,
   recommended,
   onRemove,
@@ -102,12 +104,16 @@ export function RoomColumn({
       </section>
 
       <section data-sec="commute" className={mode === "commute" ? styles.highlight : ""}>
-        <h3>Di chuyển{destination ? ` đến ${destination.n}` : ""}</h3>
-        {commute ? (
-          <CommuteBoxes commute={commute} columns={2} showWalk />
-        ) : (
-          <p className="text-small muted">Chưa đặt điểm đến</p>
-        )}
+        <h3>Di chuyển</h3>
+        {commutes.length === 0 && <p className="text-small muted">Chưa đặt điểm đến</p>}
+        {commutes.map(({ destination, commute }) => (
+          <div key={destination.n}>
+            <p className="text-small">
+              <b>Đến {destination.n}</b>
+            </p>
+            <CommuteBoxes commute={commute} columns={2} showWalk />
+          </div>
+        ))}
       </section>
 
       <section>
@@ -130,7 +136,7 @@ export function RoomColumn({
       <section data-sec="amen" className={mode === "amen" ? styles.highlight : ""}>
         <h3>Tiện ích</h3>
         <ul className={styles.amenities}>
-          {AMENITIES.map((amenity) => {
+          {amenities.map((amenity) => {
             const has = room.amen.includes(amenity);
             return (
               <li key={amenity} className={has ? "" : styles.missing}>
@@ -139,7 +145,7 @@ export function RoomColumn({
                   color={has ? "var(--color-success)" : "var(--color-text-muted)"}
                 />
                 {amenity}
-                {!has && <span className="sr-only"> (không có)</span>}
+                {!has && <span className="sr-only"> (tin đăng không ghi)</span>}
               </li>
             );
           })}

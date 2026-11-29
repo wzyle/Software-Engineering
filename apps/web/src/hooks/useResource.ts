@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 export type Resource<T> =
-  { status: "loading" } | { status: "error" } | { status: "ready"; data: T };
+  { status: "loading" } | { status: "error"; error: unknown } | { status: "ready"; data: T };
 
 interface Settled<T> {
   key: string;
   load: (signal: AbortSignal) => Promise<T>;
-  result: { status: "error" } | { status: "ready"; data: T };
+  result: { status: "error"; error: unknown } | { status: "ready"; data: T };
 }
 
 /**
@@ -28,9 +28,9 @@ export function useResource<T>(
         if (!controller.signal.aborted)
           setSettled({ key: fullKey, load, result: { status: "ready", data } });
       },
-      () => {
+      (error: unknown) => {
         if (!controller.signal.aborted)
-          setSettled({ key: fullKey, load, result: { status: "error" } });
+          setSettled({ key: fullKey, load, result: { status: "error", error } });
       },
     );
     return () => {

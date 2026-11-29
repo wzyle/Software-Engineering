@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { DestinationChip } from "@/components/destination/DestinationChip";
+import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Chip } from "@/components/ui/Chip";
-import { HOME_PLACE_NAMES } from "@/data/places";
-import { useDestination } from "@/hooks/useStores";
+import { HOME_PLACES } from "@/data/places";
+import { useChosenDestinations } from "@/hooks/useStores";
+import { applyChange } from "@/lib/destinations";
 import { SearchBox } from "./SearchBox";
 import styles from "./HomeHero.module.css";
 
@@ -18,7 +19,7 @@ const QUICK_FILTERS = [
 export function HomeHero() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [destination, setDestination] = useDestination();
+  const [destinations, setDestinations] = useChosenDestinations();
   const [active, setActive] = useState<ReadonlySet<string>>(new Set());
 
   const toggle = (key: string) =>
@@ -32,8 +33,8 @@ export function HomeHero() {
   const submit = () => {
     const trimmed = query.trim();
     const params = new URLSearchParams();
-    if (trimmed) params.set("q", trimmed);
-    if (destination) params.set("destination", destination);
+    // The chosen destinations are shared through storage; an empty box stays empty.
+    params.set("q", trimmed);
     navigate(`${ROUTES.search}${params.size ? `?${params}` : ""}${active.size ? "#prefs" : ""}`);
   };
 
@@ -49,11 +50,10 @@ export function HomeHero() {
         <div className={styles.search}>
           <SearchBox variant="hero" value={query} onChange={setQuery} onSubmit={submit} />
           <div className={styles.chips}>
-            <DestinationChip
-              value={destination}
-              options={HOME_PLACE_NAMES}
-              onSelect={setDestination}
-              onClear={() => setDestination(null)}
+            <DestinationBar
+              destinations={destinations}
+              options={HOME_PLACES}
+              onChange={(change) => setDestinations(applyChange(destinations, change))}
             />
             <span aria-hidden="true" className={styles.divider} />
             {QUICK_FILTERS.map((filter) => (

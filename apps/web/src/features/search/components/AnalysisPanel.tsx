@@ -52,12 +52,13 @@ export function AnalysisPanel({
   }
 
   const ready = Boolean(prefs.budget) && destinationName !== null;
+  // "destinationName" lists every destination, separated by commas.
   if (!ready || !hasApplied) {
     return (
       <div className={`${styles.box} ${styles.row}`}>
         <Icon name="auto_awesome" size={24} color="var(--color-accent)" />
         <span className={styles.text}>
-          Đặt tiêu chí ưu tiên và bấm Phân tích để AI đề xuất phòng phù hợp.
+          Đặt tiêu chí ưu tiên và bấm Phân tích để xem phòng phù hợp nhất.
         </span>
         <Button variant="secondary" onClick={onEditCriteria}>
           Đặt tiêu chí ưu tiên
@@ -89,7 +90,7 @@ export function AnalysisPanel({
     <section className={styles.box} aria-labelledby="ai-heading">
       <h2 id="ai-heading" className={`text-h3 ${styles.heading}`}>
         <Icon name="auto_awesome" color="var(--color-accent)" />
-        Kết quả phân tích AI
+        Kết quả phân tích
       </h2>
       <p className={`text-small muted ${styles.priority}`}>Ưu tiên: {parts.join(", ")}.</p>
       {top.length === 0 ? (
@@ -154,7 +155,7 @@ export function AnalysisPanel({
         </Button>
       </div>
       <p className={`text-caption muted ${styles.disclaimer}`}>
-        Phân tích do AI tạo, chỉ để tham khảo
+        Điểm được tính tự động theo tiêu chí bạn đặt, chỉ để tham khảo
       </p>
     </section>
   );

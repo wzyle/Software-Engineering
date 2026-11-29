@@ -1,9 +1,3 @@
-export type Amenity =
-  "Máy lạnh" | "Gác lửng" | "WC riêng" | "Bếp riêng" | "Máy giặt" | "Giờ giấc tự do" | "Chỗ để xe";
-
-export type District =
-  "Quận 1" | "Quận 3" | "Quận 5" | "Quận 10" | "Bình Thạnh" | "Thủ Đức" | "Gò Vấp";
-
 export interface RoomFees {
   /** Electricity, đ/kWh */
   e: number | null;
@@ -47,26 +41,14 @@ export interface Place {
   lng: number;
 }
 
-export interface MetroStation {
-  n: string;
-  lat: number;
-  lng: number;
-}
-
 export interface Commute {
   /** Straight-line distance in km */
   km: number;
-  moto: { min: number; km: number };
-  walk: { min: number };
+  /** estimated is true when the time does not come from the routing service */
+  moto: { min: number; km: number; estimated: boolean };
+  walk: { min: number; estimated: boolean };
   bus: { min: number; route: string };
   metro: { min: number; station: string } | null;
-}
-
-export interface NearbyPlace {
-  icon: string;
-  label: string;
-  /** Distance in metres */
-  meters: number;
 }
 
 export interface RoomFact {
@@ -90,14 +72,14 @@ export interface FeeEntry {
 export interface HostInfo {
   name: string;
   initial: string;
-  role: string;
-  since: string;
   phone: string;
   masked: string;
+  zalo: string;
 }
 
+/** What the room page shows, all taken from the API. */
 export interface RoomDetails {
-  code: string;
+  typeLabel: string;
   updatedDate: string;
   updatedTime: string;
   address: string;
@@ -105,9 +87,6 @@ export interface RoomDetails {
   amenities: AmenityEntry[];
   fees: FeeEntry[];
   deposit: string;
-  contract: string;
-  paymentDay: string;
-  nearby: NearbyPlace[];
   host: HostInfo;
   source: { name: string; url: string };
 }

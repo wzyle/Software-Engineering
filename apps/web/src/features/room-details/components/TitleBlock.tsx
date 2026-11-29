@@ -14,8 +14,7 @@ export function TitleBlock({ room, details, onShare }: TitleBlockProps) {
   return (
     <div className={styles.title}>
       <div className={styles.metaRow}>
-        <span className={styles.tag}>Phòng trọ</span>
-        <span className="text-caption muted">Mã tin: {details.code}</span>
+        {details.typeLabel && <span className={styles.tag}>{details.typeLabel}</span>}
         <span className="text-caption muted">
           Cập nhật {details.updatedDate} lúc {details.updatedTime}
         </span>

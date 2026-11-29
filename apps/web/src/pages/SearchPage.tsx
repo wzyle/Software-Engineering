@@ -1,12 +1,10 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { DestinationChip } from "@/components/destination/DestinationChip";
-import { DestinationDialog } from "@/components/destination/DestinationDialog";
+import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { PLACES } from "@/data/places";
+import { SEARCH_PLACES } from "@/data/places";
 import { AnalysisPanel } from "@/features/search/components/AnalysisPanel";
 import { CompareBar } from "@/features/search/components/CompareBar";
 import { FilterSheet } from "@/features/search/components/FilterSheet";
@@ -22,12 +20,10 @@ import { useSearchPage } from "@/features/search/hooks/useSearchPage";
 import styles from "./SearchPage.module.css";
 
 const SKELETON_COUNT = 4;
-const PLACE_NAMES = PLACES.map((place) => place.n);
 
 export function SearchPage() {
   const page = useSearchPage();
   const navigate = useNavigate();
-  const [destinationOpen, setDestinationOpen] = useState(false);
   const narrow = useMediaQuery("(max-width: 719px)");
 
   const { filtersApi, compare } = page;
@@ -37,7 +33,7 @@ export function SearchPage() {
     const item = [...page.list, ...page.nearItems].find(({ room }) => room.id === id);
     return item ? [item.room] : [];
   });
-  const hasDestination = page.destinationName !== null;
+  const hasDestination = page.destinations.length > 0;
 
   const analyze = () => {
     page.setSheetOpen(false);
@@ -45,14 +41,13 @@ export function SearchPage() {
   };
 
   const renderCard = (
-    { room, commute, evaluation }: (typeof page.list)[number],
+    { room, commutes, evaluation }: (typeof page.list)[number],
     near?: (typeof page.nearItems)[number]["near"],
   ) => (
     <ResultCard
       key={room.id}
       room={room}
-      commuteMinutes={commute}
-      destinationName={page.destinationName}
+      commutes={commutes}
       score={evaluation?.total}
       searchId={page.snapshot?.searchId}
       near={near}
@@ -71,12 +66,11 @@ export function SearchPage() {
       <div className={styles.top}>
         <SearchBox value={page.query} onChange={page.setQuery} onSubmit={page.submit} />
         <div className={styles.chips}>
-          <DestinationChip
-            value={page.destinationName}
-            options={PLACE_NAMES}
-            onSelect={page.setDestination}
-            onClear={() => void page.setDestination(null)}
-            onSearch={() => setDestinationOpen(true)}
+          <DestinationBar
+            destinations={page.destinations}
+            options={SEARCH_PLACES}
+            disabled={loading}
+            onChange={page.changeDestination}
           />
           <span className={styles.mobileFilter}>
             <Button variant="secondary" iconLeft="tune" onClick={() => page.setSheetOpen(true)}>
@@ -93,7 +87,7 @@ export function SearchPage() {
             status={page.analysisStatus}
             prefs={page.prefs}
             searchId={page.snapshot?.searchId}
-            destinationName={page.destinationName}
+            destinationName={page.destinationNames}
             hasApplied={Boolean(page.snapshot?.analyzed)}
             fresh={page.fresh}
             top={page.topRooms}
@@ -101,8 +95,9 @@ export function SearchPage() {
             onAnalyze={analyze}
             onEditCriteria={() => page.setSheetOpen(true)}
             onCompareTop={() => {
-              page.compareTopRooms();
-              navigate(ROUTES.compareSearch(page.snapshot?.searchId));
+              if (page.compareTopRooms()) {
+                navigate(ROUTES.compareSearch(page.snapshot?.searchId));
+              }
             }}
           />
           <div className={styles.toolbar}>
@@ -129,10 +124,13 @@ export function SearchPage() {
             ) : (
               <EmptyState
                 icon="search_off"
-                message="Chưa có phòng khớp với tất cả bộ lọc. Thử bỏ bớt bộ lọc hoặc tăng mức giá nhé."
+                message="Không tìm thấy phòng phù hợp. Thử đổi khu vực, tăng ngân sách hoặc bỏ bớt bộ lọc nhé."
                 actionLabel="Bỏ bớt bộ lọc"
                 actionVariant="secondary"
-                onAction={filtersApi.reset}
+                onAction={() => {
+                  page.setQuery("");
+                  filtersApi.clear();
+                }}
               />
             )}
           </div>
@@ -147,15 +145,6 @@ export function SearchPage() {
         onRemove={compare.toggle}
         onClear={compare.clear}
         onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId))}
-      />
-      <DestinationDialog
-        open={destinationOpen}
-        initialValue={page.destinationName ?? ""}
-        onClose={() => setDestinationOpen(false)}
-        onConfirm={(name) => {
-          void page.setDestination(name);
-          setDestinationOpen(false);
-        }}
       />
       <SearchDialogs open={page.dialog} onClose={() => page.setDialog(null)} />
       {page.sheetOpen && (

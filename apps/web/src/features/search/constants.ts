@@ -1,7 +1,6 @@
-import type { District } from "@/types/room";
-import type { SearchFilters, SortKey } from "@/types/search";
+import type { SortKey } from "@/types/search";
 
-export const DISTRICTS: readonly District[] = [
+export const DISTRICTS: readonly string[] = [
   "Quận 1",
   "Quận 3",
   "Quận 5",
@@ -31,21 +30,8 @@ export const SORT_OPTIONS: ReadonlyArray<{ key: SortKey; label: string }> = [
   { key: "near", label: "Gần nhất" },
 ];
 
-export const DEFAULT_QUERY = "Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh";
-
-export const DEFAULT_FILTERS: SearchFilters = {
-  price: 4,
-  districts: [],
-  area: null,
-  amenities: ["Máy lạnh"],
-};
-
-export const EMPTY_FILTERS: SearchFilters = {
-  price: null,
-  districts: [],
-  area: null,
-  amenities: [],
-};
+/** Shown as a hint in the empty search box. It is never searched on its own. */
+export const QUERY_PLACEHOLDER = "Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh";
 
 /** Maximum rooms in the comparison, mirrored in the dialog copy. */
 export const COMPARE_LIMIT = 4;

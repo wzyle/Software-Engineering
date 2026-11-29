@@ -3,7 +3,7 @@ import type { Store } from "@/lib/createStore";
 import {
   appliedStore,
   compareStore,
-  destinationStore,
+  destinationsStore,
   MAX_COMPARE_ROOMS,
   preferencesStore,
 } from "@/services/browserStores";
@@ -13,9 +13,9 @@ function useStore<T>(store: Store<T>): T {
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
-/** The commute destination name shared by every page. */
-export function useDestination(): readonly [string | null, (name: string | null) => void] {
-  return [useStore(destinationStore), destinationStore.set];
+/** The destinations the user chose, shared by every page. */
+export function useChosenDestinations() {
+  return [useStore(destinationsStore), destinationsStore.set] as const;
 }
 
 export function usePreferences(): readonly [Preferences, (prefs: Preferences) => void] {

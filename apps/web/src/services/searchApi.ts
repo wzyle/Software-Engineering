@@ -8,27 +8,21 @@ import type {
 } from "../../../api/src/modules/rooms/room.service";
 import type { SearchResponse } from "../../../api/src/modules/searches/search.mapper";
 import type { CreateSearchInput } from "../../../api/src/modules/searches/search.schemas";
+import { catalogPlace } from "@/data/places";
+import { BROWSE_BUDGET, toApiDestination } from "@/features/search/searchRequest";
+import { ApiError } from "@/lib/apiError";
+import { toPriority, type TripDestination } from "@/lib/destinations";
 import { CRITERIA } from "@/lib/scoring";
 import type { Evaluation, ImportanceLevel } from "@/types/preferences";
 import type { Commute, Place, Room } from "@/types/room";
 
 export type { CompareResponse, RoomDetailsResponse, SearchResponse, CreateSearchInput };
-export const BROWSE_BUDGET = 1_000_000_000;
+export { ApiError, BROWSE_BUDGET };
 const IMPORTANCE = { low: "Thấp", medium: "Vừa", high: "Cao" } satisfies Record<
   string,
   ImportanceLevel
 >;
 export const API_IMPORTANCE = { Thấp: "low", Vừa: "medium", Cao: "high" } as const;
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code?: string,
-  ) {
-    super(`Homie API returned HTTP ${status}`);
-    this.name = "ApiError";
-  }
-}
 
 async function apiRequest<T>(
   path: string,
@@ -59,9 +53,12 @@ export const createSearch = (body: CreateSearchInput, signal?: AbortSignal) =>
   apiRequest<SearchResponse>("/searches", "POST", body, signal);
 export const readSearch = (id: string, signal?: AbortSignal) =>
   apiRequest<SearchResponse>(`/searches/${encodeURIComponent(id)}`, "GET", undefined, signal);
-export const changeDestinations = (id: string, place: Place | null) =>
+export const toApiDestinations = (destinations: readonly TripDestination[]) =>
+  destinations.map(toApiDestination);
+
+export const changeDestinations = (id: string, destinations: readonly TripDestination[]) =>
   apiRequest<SearchResponse>(`/searches/${encodeURIComponent(id)}/destinations`, "PUT", {
-    destinations: place ? [toDestination(place)] : [],
+    destinations: destinations.map(toApiDestination),
   });
 export const readRoom = (id: string, searchId?: string | null) =>
   apiRequest<RoomDetailsResponse>(
@@ -70,31 +67,32 @@ export const readRoom = (id: string, searchId?: string | null) =>
 export const compareRooms = (searchId: string, roomIds: readonly string[], signal?: AbortSignal) =>
   apiRequest<CompareResponse>("/rooms/compare", "POST", { searchId, roomIds }, signal);
 
-export const toDestination = (place: Place): Destination => ({
-  name: place.n,
-  address: place.a,
-  lat: place.lat,
-  lng: place.lng,
-  priority: 1,
+export const fromDestination = (destination: Destination): TripDestination => ({
+  n: destination.name,
+  a: destination.address,
+  lat: destination.lat,
+  lng: destination.lng,
+  priority: toPriority(destination.priority),
 });
-export const fromDestination = (place: Omit<Destination, "priority">): Place => ({
-  n: place.name,
-  a: place.address,
-  lat: place.lat,
-  lng: place.lng,
-});
+
+/** Places the API read from the query, with the catalogue address. */
+export const mentionedPlaces = (parsed: SearchResponse["parsed"]): Place[] =>
+  parsed.destinations.map(({ name, lat, lng }) => ({
+    n: name,
+    a: catalogPlace(name)?.a ?? "",
+    lat,
+    lng,
+  }));
+
 export const suggestPlaces = (query: string, signal?: AbortSignal) =>
   apiRequest<Array<Omit<Destination, "priority">>>(
     `/places/suggest?q=${encodeURIComponent(query)}`,
     "GET",
     undefined,
     signal,
-  ).then((places) => places.map(fromDestination));
-
-export async function findDestination(name: string, signal?: AbortSignal): Promise<Place | null> {
-  const places = await suggestPlaces(name, signal);
-  return places.find((place) => place.n.toLowerCase() === name.toLowerCase()) ?? places[0] ?? null;
-}
+  ).then((places) =>
+    places.map(({ name, address, lat, lng }): Place => ({ n: name, a: address, lat, lng })),
+  );
 
 export function toRoom(dto: RoomSummaryDto | RoomDetailsDto): Room {
   const details = "fees" in dto ? dto : null;
@@ -143,12 +141,32 @@ export function toCommute(dto?: ApiCommute): Commute | null {
   if (!dto) return null;
   return {
     km: dto.distanceKm,
-    moto: { min: dto.motorbike.minutes, km: dto.motorbike.km },
-    walk: { min: dto.walking.minutes },
+    moto: {
+      min: dto.motorbike.minutes,
+      km: dto.motorbike.km,
+      estimated: dto.motorbike.source === "estimate",
+    },
+    walk: { min: dto.walking.minutes, estimated: dto.walking.source === "estimate" },
     bus: { min: dto.bus.minutes, route: dto.bus.route },
     metro:
       dto.metro.minutes !== null && dto.metro.station
         ? { min: dto.metro.minutes, station: dto.metro.station }
         : null,
   };
+}
+
+export interface DestinationCommute {
+  destination: TripDestination;
+  commute: Commute;
+}
+
+/** One entry per destination: the API returns the commutes in destination order. */
+export function toCommutes(
+  destinations: readonly TripDestination[],
+  commutes: readonly ApiCommute[] | undefined,
+): DestinationCommute[] {
+  return destinations.flatMap((destination, index) => {
+    const commute = toCommute(commutes?.[index]);
+    return commute ? [{ destination, commute }] : [];
+  });
 }

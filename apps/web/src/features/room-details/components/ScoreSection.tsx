@@ -20,7 +20,7 @@ export function ScoreSection({ evaluation }: ScoreSectionProps) {
           <span className={styles.bold}>{evaluation.label}</span>
         </div>
         <span className="text-small muted">
-          Đáp ứng {evaluation.met}/4 tiêu chí ưu tiên của bạn
+          Đáp ứng {evaluation.met}/{evaluation.criteria.length} tiêu chí ưu tiên của bạn
         </span>
       </div>
       <div className={styles.criteria}>
@@ -45,7 +45,9 @@ export function ScoreSection({ evaluation }: ScoreSectionProps) {
           </div>
         ))}
       </div>
-      <p className="text-caption muted">Phân tích do AI tạo, chỉ để tham khảo</p>
+      <p className="text-caption muted">
+        Điểm được tính tự động theo tiêu chí bạn đặt, chỉ để tham khảo
+      </p>
     </div>
   );
 }

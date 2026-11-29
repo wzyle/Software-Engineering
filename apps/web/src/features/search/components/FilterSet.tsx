@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { Chip } from "@/components/ui/Chip";
+import { ROOM_TYPE_LABELS } from "@/lib/roomDetails";
 import { AMENITIES, AREA_OPTIONS, DISTRICTS, PRICE_OPTIONS } from "../constants";
 import type { SearchFiltersApi } from "../hooks/useSearchFilters";
 import { PrefsBlock } from "./PrefsBlock";
 import styles from "./Filters.module.css";
+
+const millions = (value: number) => String(value).replace(".", ",");
 
 function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -27,6 +30,21 @@ export function FilterSet({ api, hasDestination, onAnalyze }: FilterSetProps) {
     <>
       <PrefsBlock hasDestination={hasDestination} onAnalyze={onAnalyze} />
       <FilterGroup title="Giá">
+        {/* Bounds read from the sentence that no preset covers stay visible and removable. */}
+        {filters.minPrice !== null && (
+          <Chip
+            label={`Từ ${millions(filters.minPrice)} triệu`}
+            selected
+            onRemove={api.clearMinPrice}
+          />
+        )}
+        {filters.price !== null && !PRICE_OPTIONS.some((o) => o.value === filters.price) && (
+          <Chip
+            label={`Đến ${millions(filters.price)} triệu`}
+            selected
+            onRemove={() => api.setPrice(null)}
+          />
+        )}
         {PRICE_OPTIONS.map((option) => (
           <Chip
             key={option.value}
@@ -36,17 +54,31 @@ export function FilterSet({ api, hasDestination, onAnalyze }: FilterSetProps) {
           />
         ))}
       </FilterGroup>
-      <FilterGroup title="Khu vực">
-        {DISTRICTS.map((district) => (
+      {filters.roomType !== null && (
+        <FilterGroup title="Loại phòng">
           <Chip
-            key={district}
-            label={district}
-            selected={filters.districts.includes(district)}
-            onClick={() => api.toggleDistrict(district)}
+            label={ROOM_TYPE_LABELS[filters.roomType] ?? filters.roomType}
+            selected
+            onRemove={api.clearRoomType}
           />
-        ))}
+        </FilterGroup>
+      )}
+      <FilterGroup title="Khu vực">
+        {[...DISTRICTS, ...filters.districts.filter((d) => !DISTRICTS.includes(d))].map(
+          (district) => (
+            <Chip
+              key={district}
+              label={district}
+              selected={filters.districts.includes(district)}
+              onClick={() => api.toggleDistrict(district)}
+            />
+          ),
+        )}
       </FilterGroup>
       <FilterGroup title="Diện tích">
+        {filters.area !== null && !AREA_OPTIONS.some((o) => o.value === filters.area) && (
+          <Chip label={`Từ ${filters.area} m²`} selected onRemove={() => api.setArea(null)} />
+        )}
         {AREA_OPTIONS.map((option) => (
           <Chip
             key={option.value}

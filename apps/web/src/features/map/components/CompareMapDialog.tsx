@@ -3,7 +3,9 @@ import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { formatKm, formatMillion } from "@/lib/formatters";
-import type { Commute, Place, Room } from "@/types/room";
+import type { TripDestination } from "@/lib/destinations";
+import type { DestinationCommute } from "@/services/searchApi";
+import type { Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { MapDialogShell } from "./MapDialogShell";
@@ -12,22 +14,24 @@ import dialogStyles from "./MapDialogParts.module.css";
 
 interface CompareMapDialogProps {
   rooms: readonly Room[];
-  destination: Place | null;
+  destinations: readonly TripDestination[];
   focusId: string | null;
-  commutes: ReadonlyMap<string, Commute | null>;
+  commutes: ReadonlyMap<string, readonly DestinationCommute[]>;
   onClose: () => void;
-  onSetDestination: (name: string) => void;
+  onAddDestination: (place: Place) => void;
 }
 
 /** Map of every compared room with per-room travel times and a route preview. Mount to open. */
 export function CompareMapDialog({
   rooms,
-  destination,
+  destinations,
   focusId,
   commutes,
   onClose,
-  onSetDestination,
+  onAddDestination,
 }: CompareMapDialogProps) {
+  // The map draws one destination: the one with the highest priority.
+  const destination = [...destinations].sort((a, b) => b.priority - a.priority)[0] ?? null;
   const view = useMapView();
   const firstId = rooms[0]?.id ?? "";
   const [selectedId, setSelectedId] = useState(
@@ -37,7 +41,9 @@ export function CompareMapDialog({
   const [destDialog, setDestDialog] = useState(false);
 
   const selected = rooms.find((r) => r.id === selectedId) ?? rooms[0];
-  const routeCommute = selected ? commutes.get(selected.id) : null;
+  const routeCommute = selected
+    ? (commutes.get(selected.id)?.find((c) => c.destination.n === destination?.n)?.commute ?? null)
+    : null;
 
   return (
     <>
@@ -74,7 +80,7 @@ export function CompareMapDialog({
           </>
         }
         list={rooms.map((room, index) => {
-          const commute = commutes.get(room.id);
+          const entries = commutes.get(room.id) ?? [];
           return (
             <button
               key={room.id}
@@ -91,11 +97,15 @@ export function CompareMapDialog({
                 </div>
                 <span className={dialogStyles.price}>{formatMillion(room.price)}</span>
               </div>
-              {commute ? (
-                <CommuteBoxes commute={commute} />
-              ) : (
+              {entries.length === 0 && (
                 <div className="muted">Đặt điểm đến để xem thời gian di chuyển.</div>
               )}
+              {entries.map(({ destination: target, commute }) => (
+                <div key={target.n}>
+                  <div className="muted">Đến {target.n}</div>
+                  <CommuteBoxes commute={commute} />
+                </div>
+              ))}
             </button>
           );
         })}
@@ -130,19 +140,19 @@ export function CompareMapDialog({
               fullWidth
               onClick={() => setDestDialog(true)}
             >
-              Đặt điểm đến mới
+              Thêm điểm đến
             </Button>
           </>
         }
       />
       <DestinationDialog
         open={destDialog}
-        title="Đặt điểm đến mới"
+        title="Thêm điểm đến"
         label="Tên địa điểm hoặc địa chỉ"
         placeholder="Ví dụ: Tòa nhà Bitexco"
         onClose={() => setDestDialog(false)}
-        onConfirm={(name) => {
-          onSetDestination(name);
+        onConfirm={(place) => {
+          onAddDestination(place);
           setDestDialog(false);
         }}
       />

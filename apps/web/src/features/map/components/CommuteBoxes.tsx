@@ -11,11 +11,7 @@ interface CommuteBoxesProps {
 export const METRO_UNAVAILABLE = "Chưa có phương án Metro cho chặng này";
 
 /** Compact grid of travel times by motorbike, metro and bus (and optionally on foot). */
-export function CommuteBoxes({
-  commute,
-  columns = 3,
-  showWalk = false,
-}: CommuteBoxesProps) {
+export function CommuteBoxes({ commute, columns = 3, showWalk = false }: CommuteBoxesProps) {
   return (
     <div
       className={styles.grid}
@@ -24,7 +20,10 @@ export function CommuteBoxes({
       <div>
         <b>Xe máy</b>
         <span>{commute.moto.min} phút</span>
-        <small>{formatKm(commute.moto.km)}</small>
+        <small>
+          {formatKm(commute.moto.km)}
+          {commute.moto.estimated ? " · ước lượng" : ""}
+        </small>
       </div>
       <div>
         <b>Metro</b>
@@ -46,7 +45,7 @@ export function CommuteBoxes({
         <div>
           <b>Đi bộ</b>
           <span>{commute.walk.min} phút</span>
-          <small>{formatKm(commute.moto.km)}</small>
+          <small>{commute.walk.estimated ? "ước lượng" : "theo tuyến đường"}</small>
         </div>
       )}
     </div>

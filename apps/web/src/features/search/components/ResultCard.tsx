@@ -5,15 +5,15 @@ import { LinkButton } from "@/components/ui/LinkButton";
 import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { formatNumber, formatVnd } from "@/lib/formatters";
+import type { DestinationCommute } from "@/services/searchApi";
 import type { NearMatch } from "@/types/preferences";
 import type { Room } from "@/types/room";
 import styles from "./ResultCard.module.css";
 
 interface ResultCardProps {
   room: Room;
-  /** Minutes by motorbike to the destination, null when no destination is set. */
-  commuteMinutes: number | null;
-  destinationName: string | null;
+  /** One entry per destination, empty when none is set. */
+  commutes: readonly DestinationCommute[];
   score?: number;
   searchId?: string;
   near?: NearMatch;
@@ -25,8 +25,7 @@ interface ResultCardProps {
 /** Horizontal result card. The "Xem chi tiết" link is stretched over the whole card. */
 export function ResultCard({
   room,
-  commuteMinutes,
-  destinationName,
+  commutes,
   score,
   searchId,
   near,
@@ -66,12 +65,20 @@ export function ResultCard({
           {room.district}
         </div>
         <div className="text-small muted ellipsis">{room.addr}</div>
-        <div className={`text-small ${styles.row}`}>
-          <Icon name="schedule" color="var(--color-accent)" />
-          {commuteMinutes !== null
-            ? `${commuteMinutes} phút đến ${destinationName}`
-            : "Chưa đặt điểm đến"}
-        </div>
+        {commutes.length === 0 && (
+          <div className={`text-small ${styles.row}`}>
+            <Icon name="schedule" color="var(--color-accent)" />
+            Chưa đặt điểm đến
+          </div>
+        )}
+        {commutes.map(({ destination, commute }) => (
+          <div key={destination.n} className={`text-small ${styles.row}`}>
+            <Icon name="schedule" color="var(--color-accent)" />
+            {commute.moto.min} phút xe máy đến {destination.n}
+            {commute.moto.estimated ? " (ước lượng)" : ""}
+            {commute.metro ? ` · Metro ${commute.metro.min} phút` : ""}
+          </div>
+        ))}
         <div className={`text-small muted ${styles.row}`}>
           <Icon name="info" color="var(--color-text-muted)" />
           <span className={styles.pros}>{room.pros}</span>

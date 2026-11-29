@@ -1,22 +1,46 @@
-import { isRoomId, roomId } from "@/lib/roomId";
+import { isRoomId } from "@/lib/roomId";
 import {
   ApiError,
   BROWSE_BUDGET,
   createSearch,
   readRoom,
+  readSearch,
   toRoom,
   type RoomDetailsResponse,
+  type SearchResponse,
 } from "./searchApi";
 
-// The PA4 guest demo has no account-backed saved listings.
-const SAVED_ROOM_IDS = [1, 3, 2, 7, 10, 4].map(roomId);
+const BROWSE_KEY = "homie-browse-id";
+let browsing: Promise<SearchResponse> | null = null;
+
+/**
+ * The home page needs a list of rooms. One browse search is saved per tab session and read again,
+ * instead of saving a new search on every page load.
+ */
+async function browseSearch(): Promise<SearchResponse> {
+  const savedId = sessionStorage.getItem(BROWSE_KEY);
+  if (savedId) {
+    try {
+      return await readSearch(savedId);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) throw error;
+    }
+  }
+  const created = await createSearch({ budget: BROWSE_BUDGET });
+  sessionStorage.setItem(BROWSE_KEY, created.searchId);
+  return created;
+}
 
 export const roomService = {
-  async listRooms(signal: AbortSignal) {
-    const result = await createSearch({ budget: BROWSE_BUDGET }, signal);
+  async listRooms() {
+    // One request at a time: development mode runs effects twice.
+    browsing ??= browseSearch().finally(() => {
+      browsing = null;
+    });
+    const result = await browsing;
     return result.results.map(({ room }) => toRoom(room));
   },
-  listSavedRoomIds: async () => [...SAVED_ROOM_IDS],
+
   async getRoomDetails(id: string, searchId: string | null): Promise<RoomDetailsResponse | null> {
     if (!isRoomId(id)) return null;
     try {

@@ -3,7 +3,8 @@ import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { formatKm, formatVnd } from "@/lib/formatters";
-import type { Commute, NearbyPlace, Place, Room } from "@/types/room";
+import type { DestinationCommute } from "@/services/searchApi";
+import type { Place, Room } from "@/types/room";
 import { useMapView } from "../hooks/useMapView";
 import { CommuteBoxes } from "./CommuteBoxes";
 import { MapDialogShell } from "./MapDialogShell";
@@ -12,25 +13,19 @@ import parts from "./MapDialogParts.module.css";
 
 interface RoomMapDialogProps {
   room: Room;
-  destination: Place | null;
-  commute: Commute | null;
-  nearby: readonly NearbyPlace[];
+  commutes: readonly DestinationCommute[];
   onClose: () => void;
-  onSetDestination: (name: string) => void;
+  onAddDestination: (place: Place) => void;
 }
 
-/** Map for a single room with travel times and nearby amenities. Mount to open. */
-export function RoomMapDialog({
-  room,
-  destination,
-  commute,
-  nearby,
-  onClose,
-  onSetDestination,
-}: RoomMapDialogProps) {
+/** Map for a single room with travel times to every destination. Mount to open. */
+export function RoomMapDialog({ room, commutes, onClose, onAddDestination }: RoomMapDialogProps) {
   const view = useMapView();
   const [destDialog, setDestDialog] = useState(false);
-  const sortedNearby = [...nearby].sort((a, b) => a.meters - b.meters);
+  // The map draws one destination: the one with the highest priority.
+  const destination =
+    [...commutes].sort((a, b) => b.destination.priority - a.destination.priority)[0]?.destination ??
+    null;
 
   return (
     <>
@@ -73,33 +68,21 @@ export function RoomMapDialog({
                 <span className="text-small muted">/tháng</span>
               </div>
             </div>
-            {commute ? (
-              <CommuteBoxes commute={commute} columns={2} showWalk />
-            ) : (
+            {commutes.length === 0 && (
               <div className={`${parts.room} ${parts.plain}`}>
                 <div className={parts.roomName}>Chưa đặt điểm đến</div>
                 <div className="muted">Đặt điểm đến để xem khoảng cách và thời gian di chuyển.</div>
               </div>
             )}
-            {commute && (
-              <div className="text-small muted">
-                Khoảng cách đường chim bay: <b className={parts.strong}>{formatKm(commute.km)}</b>
+            {commutes.map(({ destination: target, commute }) => (
+              <div key={target.n}>
+                <div className={`text-small ${parts.roomName}`}>Đến {target.n}</div>
+                <CommuteBoxes commute={commute} columns={2} showWalk />
+                <div className="text-small muted">
+                  Khoảng cách đường chim bay: <b className={parts.strong}>{formatKm(commute.km)}</b>
+                </div>
               </div>
-            )}
-            <div>
-              <div className={`text-small ${parts.roomName}`} style={{ marginBottom: 6 }}>
-                Xung quanh (trong 500 m)
-              </div>
-              <ul className={parts.nearby}>
-                {sortedNearby.map((place) => (
-                  <li key={place.label} className="text-small">
-                    <Icon name={place.icon} color="var(--color-accent)" />
-                    <span>{place.label}</span>
-                    <b>{place.meters} m</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            ))}
           </>
         }
         footer={
@@ -109,18 +92,18 @@ export function RoomMapDialog({
             fullWidth
             onClick={() => setDestDialog(true)}
           >
-            {destination ? "Đặt điểm đến mới" : "Đặt điểm đến"}
+            {destination ? "Thêm điểm đến" : "Đặt điểm đến"}
           </Button>
         }
       />
       <DestinationDialog
         open={destDialog}
-        title="Đặt điểm đến mới"
+        title="Thêm điểm đến"
         label="Tên địa điểm hoặc địa chỉ"
         placeholder="Ví dụ: Tòa nhà Bitexco"
         onClose={() => setDestDialog(false)}
-        onConfirm={(name) => {
-          onSetDestination(name);
+        onConfirm={(place) => {
+          onAddDestination(place);
           setDestDialog(false);
         }}
       />

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { DestinationDialog } from "@/components/destination/DestinationDialog";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { LoginRequiredDialog } from "@/components/rooms/LoginRequiredDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -21,17 +20,15 @@ import { RoomMapDialog } from "@/features/map/components/RoomMapDialog";
 import { useRoomWithDetails } from "@/hooks/useRooms";
 import { useCompare } from "@/hooks/useStores";
 import { roomId } from "@/lib/roomId";
-import {
-  BROWSE_BUDGET,
-  changeDestinations,
-  createSearch,
-  findDestination,
-  toDestination,
-} from "@/services/searchApi";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
 import { useToast } from "@/hooks/useToast";
+import { errorMessage } from "@/lib/apiError";
 import { copyToClipboard } from "@/lib/clipboard";
+import { applyChange, DESTINATIONS_FULL_MESSAGE, addDestination } from "@/lib/destinations";
+import type { TripDestination } from "@/lib/destinations";
+import type { DestinationCommute } from "@/services/searchApi";
 import type { Evaluation } from "@/types/preferences";
-import type { Commute, Place, Room, RoomDetails } from "@/types/room";
+import type { Room, RoomDetails } from "@/types/room";
 import styles from "./RoomDetailsPage.module.css";
 
 export function RoomDetailsPage() {
@@ -53,7 +50,7 @@ export function RoomDetailsPage() {
             icon="home_work"
             message={
               resource.status === "error"
-                ? "Chưa tải được chi tiết phòng."
+                ? errorMessage(resource.error, "Chưa tải được chi tiết phòng.")
                 : resource.data.kind === "rented"
                   ? "Phòng này đã được thuê."
                   : "Không tìm thấy phòng này. Có thể tin đăng đã được gỡ."
@@ -78,22 +75,22 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "destination" | "login" | "map" | null;
+type DialogKind = "login" | "map" | null;
 
 function RoomDetailsContent({
   room,
   details,
   evaluation,
-  commute,
-  destination,
+  commutes,
+  destinations,
   searchId,
   onSearchChange,
 }: {
   room: Room;
   details: RoomDetails;
   evaluation: Evaluation | null;
-  commute: Commute | null;
-  destination: Place | null;
+  commutes: readonly DestinationCommute[];
+  destinations: readonly TripDestination[];
   searchId: string | null;
   onSearchChange: (id: string) => void;
 }) {
@@ -125,27 +122,8 @@ function RoomDetailsContent({
     );
   };
 
-  const [changingDestination, setChangingDestination] = useState(false);
-  const setDestinationWithToast = async (name: string) => {
-    if (changingDestination) return;
-    setChangingDestination(true);
-    try {
-      const place = await findDestination(name);
-      if (!place) {
-        notify("Chưa tìm thấy địa điểm.");
-        return;
-      }
-      const updated = searchId
-        ? await changeDestinations(searchId, place)
-        : await createSearch({ budget: BROWSE_BUDGET, destinations: [toDestination(place)] });
-      onSearchChange(updated.searchId);
-      notify("Đã đặt điểm đến");
-    } catch {
-      notify("Chưa cập nhật được điểm đến. Vui lòng thử lại.");
-    } finally {
-      setChangingDestination(false);
-    }
-  };
+  const trip = useTripDestinations(searchId, destinations, onSearchChange);
+  const destination = destinations[0] ?? null;
 
   const actions = {
     onSave: () => setDialog("login"),
@@ -185,11 +163,10 @@ function RoomDetailsContent({
           </DetailSection>
           <DetailSection title="Thời gian di chuyển">
             <CommuteSection
-              room={room}
-              destination={destination}
-              commute={commute}
-              onSetDestination={setDestinationWithToast}
-              onOpenDestinationDialog={() => setDialog("destination")}
+              destinations={destinations}
+              commutes={commutes}
+              busy={trip.busy}
+              onChange={(change) => void trip.save(applyChange(destinations, change), change)}
             />
           </DetailSection>
           <DetailSection title="Tiện nghi">
@@ -211,8 +188,7 @@ function RoomDetailsContent({
         <SummaryAside
           room={room}
           details={details}
-          destination={destination}
-          commute={commute}
+          commutes={commutes}
           score={score}
           compared={compared}
           phoneVisible={phoneVisible}
@@ -222,24 +198,16 @@ function RoomDetailsContent({
       </div>
       <MobileActionBar room={room} score={score} compared={compared} {...actions} />
 
-      <DestinationDialog
-        open={dialog === "destination"}
-        initialValue={destination?.n ?? ""}
-        description="Homie sẽ tính thời gian di chuyển từ mỗi phòng đến nơi này."
-        onClose={close}
-        onConfirm={(name) => {
-          setDestinationWithToast(name);
-          close();
-        }}
-      />
       {dialog === "map" && (
         <RoomMapDialog
           room={room}
-          destination={destination}
-          commute={commute}
-          nearby={details.nearby}
+          commutes={commutes}
           onClose={close}
-          onSetDestination={setDestinationWithToast}
+          onAddDestination={(place) => {
+            const result = addDestination(destinations, place);
+            if (result.ok) void trip.save(result.list, { kind: "add", place });
+            else if (result.reason === "full") notify(DESTINATIONS_FULL_MESSAGE);
+          }}
         />
       )}
       <LoginRequiredDialog open={dialog === "login"} onClose={close} />

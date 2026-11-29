@@ -31,7 +31,12 @@ export function AiSummary({
           ) : null;
         })}
       </ul>
-      {summary.explanation && <p>{summary.explanation}</p>}
+      {summary.explanation && (
+        <>
+          <p>{summary.explanation}</p>
+          <p className="text-caption muted">Nhận xét do AI viết, chỉ để tham khảo</p>
+        </>
+      )}
     </section>
   );
 }

@@ -1,7 +1,8 @@
 import { Icon } from "@/components/ui/Icon";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { formatVnd } from "@/lib/formatters";
-import type { Commute, Place, Room, RoomDetails } from "@/types/room";
+import type { DestinationCommute } from "@/services/searchApi";
+import type { Room, RoomDetails } from "@/types/room";
 import { ActionButtons } from "./ActionButtons";
 import { HostCard } from "./HostCard";
 import styles from "./RoomDetails.module.css";
@@ -9,8 +10,7 @@ import styles from "./RoomDetails.module.css";
 interface SummaryAsideProps {
   room: Room;
   details: RoomDetails;
-  destination: Place | null;
-  commute: Commute | null;
+  commutes: readonly DestinationCommute[];
   score: number | undefined;
   compared: boolean;
   phoneVisible: boolean;
@@ -24,8 +24,7 @@ interface SummaryAsideProps {
 export function SummaryAside({
   room,
   details,
-  destination,
-  commute,
+  commutes,
   score,
   compared,
   phoneVisible,
@@ -48,12 +47,12 @@ export function SummaryAside({
         </div>
         {score !== undefined && <ScoreBadge score={score} />}
       </div>
-      {destination && commute && (
-        <div className={`text-small ${styles.commuteLine}`}>
+      {commutes.map(({ destination, commute }) => (
+        <div key={destination.n} className={`text-small ${styles.commuteLine}`}>
           <Icon name="schedule" color="var(--color-accent)" />
           {commute.moto.min} phút đến {destination.n}
         </div>
-      )}
+      ))}
       <div className={styles.desktopOnly}>
         <ActionButtons
           compared={compared}
