@@ -25,14 +25,14 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 │   │       │   ├── search/        # Search box, filters, results, AI analysis, compare bar
 │   │       │   ├── room-details/  # Room details sections and sidebar
 │   │       │   ├── compare/       # Comparison columns, AI summary, saved-room picker
-│   │       │   └── map/           # Illustrative SVG map and map dialogs
+│   │       │   └── map/           # Leaflet map (OpenStreetMap tiles), routes, map dialogs
 │   │       ├── components/        # Shared components
 │   │       │   ├── ui/            # Button, Chip, Dialog, Toast, ...
 │   │       │   ├── layout/        # Header, footer, breadcrumbs, app layout
 │   │       │   ├── rooms/         # Room card and prompts
 │   │       │   └── destination/   # Destination chip, dialog and notice
 │   │       ├── services/          # API client and browser stores
-│   │       ├── data/              # Mock HCMC rooms, places and map geometry
+│   │       ├── data/              # Amenity and place lists
 │   │       ├── lib/               # Pure logic: scoring, commute, formatters
 │   │       ├── hooks/             # Shared React hooks and stores
 │   │       ├── types/             # Shared TypeScript types
@@ -109,6 +109,19 @@ npm.cmd run dev:web
 Open [Homie](http://127.0.0.1:5173/). Vite forwards `/api/v1` and `/health` to the backend on port 3000. To run the Atlas demo, set `HOMIE_DEMO_MONGODB_URI` in the Git-ignored `apps/api/.env` and use `npm.cmd run dev:demo` for the API terminal. This targets `homie`. [Demo database setup](apps/api/README.md#run-the-atlas-demo)
 
 The default setup works without an environment file. The web and API use ports `5173` and `3000`, respectively.
+
+## Maps
+
+The web app draws maps with [Leaflet](https://leafletjs.com/) and react-leaflet on the public OpenStreetMap tiles; routes come from the API (see [Routing service](apps/api/README.md#routing-service-osrm)). react-leaflet 5 is published under the Hippocratic License 2.1; Leaflet is BSD-2-Clause.
+
+The tiles are a shared free service. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+
+- Keep the "© OpenStreetMap contributors" attribution visible and linked, as the map component does.
+- Browsers must send a valid Referer: do not add a `Referrer-Policy` that removes it.
+- Only load what the user looks at. No bulk downloading, prefetching or offline copies, and let the browser cache the tiles.
+- The service has no availability guarantee. A public deployment with real traffic needs its own or a paid tile provider.
+
+When tiles or a route cannot be loaded, the map still shows the markers and says so.
 
 ## Check and build
 

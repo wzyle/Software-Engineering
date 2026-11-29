@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
-import { findDestination, suggestPlaces } from "@/services/searchApi";
+import { errorMessage } from "@/lib/apiError";
+import { pickPlace } from "@/lib/pickPlace";
+import { suggestPlaces } from "@/services/searchApi";
 import type { Place } from "@/types/room";
 import styles from "./DestinationDialog.module.css";
 
@@ -15,7 +17,7 @@ interface DestinationDialogProps {
   label?: string;
   placeholder?: string;
   onClose: () => void;
-  onConfirm: (name: string) => void;
+  onConfirm: (place: Place) => void;
 }
 
 export function DestinationDialog(props: DestinationDialogProps) {
@@ -65,14 +67,17 @@ function DestinationForm({
     }
     setSubmitting(true);
     try {
-      const place = suggestions.find(({ n }) => n === query) ?? (await findDestination(query));
-      if (!place) {
-        setError("Chưa tìm thấy địa điểm. Thử nhập tên khác.");
-        return;
+      const found = await suggestPlaces(query);
+      const place = pickPlace(query, found);
+      if (place) onConfirm(place);
+      else if (found.length === 0) setError("Chưa tìm thấy địa điểm. Thử nhập tên khác.");
+      else {
+        // Several places match: the user chooses, the first one is never assumed.
+        setSuggestions(found);
+        setError("Có nhiều địa điểm khớp. Hãy chọn một địa điểm bên dưới.");
       }
-      onConfirm(place.n);
-    } catch {
-      setError("Chưa tải được địa điểm. Vui lòng thử lại.");
+    } catch (failure) {
+      setError(errorMessage(failure, "Chưa tải được địa điểm. Vui lòng thử lại."));
     } finally {
       setSubmitting(false);
     }

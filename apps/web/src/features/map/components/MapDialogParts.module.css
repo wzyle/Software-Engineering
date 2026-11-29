@@ -115,3 +115,27 @@
   flex-direction: column;
   gap: 4px;
 }
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.estimate {
+  color: var(--color-text-muted);
+  font: var(--type-caption);
+}
+
+.metroKey {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: #c2185b;
+}
+
+.legs {
+  margin: 0;
+  padding-left: 18px;
+  list-style: decimal;
+}

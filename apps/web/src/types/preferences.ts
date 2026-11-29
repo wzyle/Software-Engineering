@@ -10,6 +10,8 @@ export interface Criterion {
 export interface Preferences {
   /** Maximum monthly budget in đ, null when not set */
   budget: number | null;
+  /** Set when the user typed the budget; searches then leave it alone. */
+  budgetEdited?: boolean;
   importance: Record<CriterionKey, ImportanceLevel>;
 }
 

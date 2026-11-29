@@ -1,5 +1,14 @@
-import { METRO_STATIONS, type MetroStation } from "../../data/seed/places.seed.js";
+import { CATALOG_METRO_STATIONS } from "../../data/geo/catalog.js";
 import type { LatLng } from "../../domain/room.js";
+
+export interface MetroStation extends LatLng {
+  name: string;
+}
+
+/** All of Metro Line 1, from the shared catalogue. */
+export const METRO_STATIONS: readonly MetroStation[] = CATALOG_METRO_STATIONS.map(
+  ({ name, lat, lng }) => ({ name, lat, lng }),
+);
 
 const toRad = (deg: number) => (deg * Math.PI) / 180;
 

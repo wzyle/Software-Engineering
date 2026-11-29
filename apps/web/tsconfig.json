@@ -9,6 +9,8 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
     "strict": true,
+    // react-leaflet 5 types import a path that @react-leaflet/core does not export
+    "skipLibCheck": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,

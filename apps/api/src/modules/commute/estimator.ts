@@ -1,17 +1,14 @@
 import type { Commute } from "../../domain/commute.js";
 import type { LatLng } from "../../domain/room.js";
-import { haversineKm, nearestStation } from "./geo.js";
+import { haversineKm } from "./geo.js";
+import { METRO_ASSUMPTIONS, planMetro, rideMinutes, type MetroPlan } from "./metro.js";
 
 const ROAD_FACTOR = 1.35;
+export const MIN_MINUTES = 3;
 const MOTORBIKE_KMH = 24;
 const WALKING_KMH = 4.8;
 const BUS_KMH = 15;
 const BUS_WAITING_MINUTES = 8;
-const METRO_MAX_ACCESS_KM = 1.3;
-const METRO_KMH = 35;
-const METRO_RIDE_FACTOR = 1.15;
-const METRO_ACCESS_FACTOR = 1.2;
-const METRO_TRANSFER_MINUTES = 5;
 const BUS_ROUTES = ["52", "104", "18", "93", "150", "08"] as const;
 
 export interface CommuteOrigin extends LatLng {
@@ -37,36 +34,38 @@ export function estimateRoadKm(origin: LatLng, target: LatLng): number {
 }
 
 export function motorbikeMinutes(roadKm: number): number {
-  return Math.max(3, Math.round((roadKm / MOTORBIKE_KMH) * 60));
+  return Math.max(MIN_MINUTES, Math.round((roadKm / MOTORBIKE_KMH) * 60));
 }
 
+/** A walking time shown on its own is at least 3 minutes, like the motorbike. */
 export function walkingMinutes(roadKm: number): number {
-  return Math.round((roadKm / WALKING_KMH) * 60);
+  return Math.max(MIN_MINUTES, Math.round((roadKm / WALKING_KMH) * 60));
+}
+
+/**
+ * Metro time: walk to the station, wait, ride, walk from the station. The commute and the route
+ * endpoint both use this, so their minutes are always equal. Both walks are always the estimate
+ * (1.35 x straight line at 4.8 km/h) with no minimum. The three whole parts add up to the total;
+ * the train part includes the wait.
+ */
+export function metroTimes(origin: LatLng, target: LatLng, plan: MetroPlan) {
+  const boardKm = estimateRoadKm(origin, plan.board);
+  const alightKm = estimateRoadKm(plan.alight, target);
+  const toStation = (boardKm / WALKING_KMH) * 60;
+  const fromStation = (alightKm / WALKING_KMH) * 60;
+  const total = Math.round(
+    toStation + fromStation + METRO_ASSUMPTIONS.waitMinutes + rideMinutes(plan),
+  );
+  const walkTo = Math.round(toStation);
+  const walkFrom = Math.round(fromStation);
+  return { total, walkTo, train: total - walkTo - walkFrom, walkFrom, boardKm, alightKm };
 }
 
 /** Pure estimate of travel times from a room to one destination. No I/O. */
 export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): Commute {
   const distance = haversineKm(origin, target);
   const road = distance * ROAD_FACTOR;
-
-  const fromRoom = nearestStation(origin);
-  const fromTarget = nearestStation(target);
-  const metroAvailable =
-    fromRoom.distanceKm <= METRO_MAX_ACCESS_KM &&
-    fromTarget.distanceKm <= METRO_MAX_ACCESS_KM &&
-    fromRoom.station.name !== fromTarget.station.name;
-
-  let metroMinutes: number | null = null;
-  if (metroAvailable) {
-    const ride =
-      ((haversineKm(fromRoom.station, fromTarget.station) * METRO_RIDE_FACTOR) / METRO_KMH) * 60;
-    metroMinutes = Math.round(
-      ((fromRoom.distanceKm * METRO_ACCESS_FACTOR) / WALKING_KMH) * 60 +
-        ((fromTarget.distanceKm * METRO_ACCESS_FACTOR) / WALKING_KMH) * 60 +
-        ride +
-        METRO_TRANSFER_MINUTES,
-    );
-  }
+  const plan = planMetro(origin, target);
 
   return {
     destinationName: target.name,
@@ -85,9 +84,9 @@ export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): C
       source: "estimate",
     },
     metro: {
-      available: metroAvailable,
-      minutes: metroMinutes,
-      station: metroAvailable ? fromRoom.station.name : null,
+      available: plan !== null,
+      minutes: plan ? metroTimes(origin, target, plan).total : null,
+      station: plan?.board.name ?? null,
       source: "estimate",
     },
   };

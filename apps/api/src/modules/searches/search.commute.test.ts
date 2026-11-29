@@ -9,6 +9,7 @@ import {
   fixtureId,
 } from "../../test-utils/fixtures.js";
 import { createTestApp, routingAnswering, routingFailing } from "../../test-utils/test-app.js";
+import { ExternalServiceError } from "../../common/http.js";
 
 interface CommuteDto {
   destinationName: string;
@@ -48,20 +49,31 @@ describe("commutes in a search: cache, routing and estimate", () => {
     expect(toB?.motorbike).toMatchObject({ minutes: 12, source: "routing", fromCache: false });
     expect(toB?.walking).toMatchObject({ source: "routing", fromCache: false });
     expect(toA?.bus.source).toBe("estimate");
-    // 4 rooms x 2 destinations = 8 pairs, one of them is cached
-    expect(routing.route).toHaveBeenCalledTimes(7);
+    // one table per travel mode, whatever the number of rooms (no room is near a station)
+    expect(routing.distances).toHaveBeenCalledTimes(2);
   });
 
   it("serves the routed pairs from the cache on the next search", async () => {
     const routing = routingAnswering(4.8);
     const { app } = await createTestApp({ rooms: createFixtureRooms(), clients: { routing } });
     await request(app).post("/api/v1/searches").send(body);
-    expect(routing.route).toHaveBeenCalledTimes(8);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
 
     const second = await request(app).post("/api/v1/searches").send(body);
-    expect(routing.route).toHaveBeenCalledTimes(8);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
     const [toA] = commutesOf(second.body.results, FIXTURE.AC_FASTEST);
     expect(toA?.motorbike).toMatchObject({ source: "routing", fromCache: true });
+  });
+
+  it("never answers 429: a refused routing request gives estimates", async () => {
+    const routing = routingFailing();
+    routing.distances.mockRejectedValue(new ExternalServiceError("routing", "HTTP 429"));
+    const { app } = await createTestApp({ rooms: createFixtureRooms(), clients: { routing } });
+    const response = await request(app).post("/api/v1/searches").send(body);
+    expect(response.status).toBe(201);
+    const [toA] = commutesOf(response.body.results, FIXTURE.AC_FASTEST);
+    expect(toA?.motorbike.source).toBe("estimate");
+    expect(toA?.walking.source).toBe("estimate");
   });
 
   it("falls back to estimates when routing fails and still answers 201", async () => {

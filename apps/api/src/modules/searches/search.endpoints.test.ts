@@ -29,10 +29,13 @@ describe("POST /api/v1/searches: request rules", () => {
     const response = await search(app, { budget: 4_000_000 });
     expect(response.status).toBe(201);
     expect(response.body.parsed).toEqual({
-      budget: null,
+      budget: 4_000_000,
+      priceRange: { min: null, max: 4_000_000, minInclusive: true, maxInclusive: true },
       district: [],
       amenities: [],
       roomType: null,
+      minArea: null,
+      destinations: [],
     });
   });
 
@@ -50,9 +53,12 @@ describe("POST /api/v1/searches: request rules", () => {
     expect(response.status).toBe(201);
     expect(response.body.parsed).toEqual({
       budget: 4_000_000,
+      priceRange: { min: null, max: 4_000_000, minInclusive: true, maxInclusive: true },
       district: [],
       amenities: ["Máy lạnh"],
       roomType: null,
+      minArea: null,
+      destinations: [],
     });
     expect(ids(response.body.results)).toEqual([
       fx(FIXTURE.AC_FASTEST),
@@ -273,7 +279,7 @@ describe("POST /api/v1/searches: explicit values override the query", () => {
   it("uses the explicit budget even when the query states another one", async () => {
     const { app } = await fixtureApp();
     const response = await search(app, { query: "phòng dưới 3 triệu", budget: 4_000_000 });
-    expect(response.body.parsed.budget).toBe(3_000_000); // what the text said
+    expect(response.body.parsed.budget).toBe(4_000_000); // the requested one
     expect(ids(response.body.results)).toContain(fx(FIXTURE.AC_SLOWEST)); // 3.6M is within 4M
   });
 

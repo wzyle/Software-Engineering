@@ -23,33 +23,49 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 ## Run the Atlas demo
 
-Set `HOMIE_DEMO_MONGODB_URI` for the Atlas account `homie_demo` in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.
+Set `HOMIE_DEMO_MONGODB_URI` (Atlas user `homie_demo`, `mongodb+srv://`) in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.
 
 ```powershell
 npm.cmd run dev:demo
 npm.cmd run dev:web
 ```
 
-Open [Homie](http://127.0.0.1:5173/). The demo command selects database `homie`. The Vite dev server proxies `/api/v1` to the API on port 3000. Try a search, select a destination, analyze the results, open a room and compare 2–4 rooms. The search URL carries the saved `searchId` so the browser can reload that snapshot.
+The demo database is `homie`; set `HOMIE_DEMO_DB_NAME` to `homie_demo_preview` or `homie_demo` to use another one. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
 
-For production builds, route `/api/v1` to the API at the same origin, or set the public `VITE_API_ORIGIN` at web build time and configure API CORS. Include the web build's `/demo-rooms/` assets.
+Open [Homie](http://127.0.0.1:5173/). The Vite dev server proxies `/api/v1` to the API on port 3000.
+
+For production builds, route `/api/v1` to the API at the same origin, or set the public `VITE_API_ORIGIN` at web build time and configure API CORS. Include the web build's `/demo-rooms/` assets. The API reads `packages/geo-data/catalog.json` at start, so deploy it with the same folder layout.
+
+## Gemini
+
+With `GEMINI_API_KEY` set, Gemini reads search sentences and writes the comparison explanation; without it, or when a call fails or the quota is used up, the rule-based parser answers and the explanation is `null`. With `LOG_LEVEL=debug`, each parsed query logs `parser` (`gemini` or `rules`) and `ms`.
+
+```powershell
+npm.cmd run gemini:models --workspace @homie/api   # models your key can use, with a JSON check
+npm.cmd run check:queries --workspace @homie/api   # the agreed sentences through Gemini
+```
 
 ## Environment variables
 
-| Variable              | Default                                       | Meaning                                                                            |
-| --------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `PORT`                | `3000`                                        | Listening port                                                                     |
-| `HOST`                | `127.0.0.1`                                   | Listening address                                                                  |
-| `DATA_SOURCE`         | `memory`                                      | `memory` or `mongo`                                                                |
-| `MONGODB_URI`         | –                                             | Required when `DATA_SOURCE=mongo` (and for `npm run seed`)                         |
-| `MONGODB_DB_NAME`     | `homie`                                       | Database name used on the MongoDB server                                           |
-| `CORS_ORIGIN`         | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
-| `LOG_LEVEL`           | `info`                                        | pino level (`silent` to mute)                                                      |
-| `GEMINI_API_KEY`      | –                                             | Enables Gemini for query parsing and the compare explanation                       |
-| `GEMINI_MODEL`        | `gemini-2.0-flash`                            | Gemini model name                                                                  |
-| `MAPBOX_TOKEN`        | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
-| `ROUTING_URL`         | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
-| `EXTERNAL_TIMEOUT_MS` | `4000`                                        | Timeout of every external call                                                     |
+| Variable                         | Default                                       | Meaning                                                                            |
+| -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `PORT`                           | `3000`                                        | Listening port                                                                     |
+| `HOST`                           | `127.0.0.1`                                   | Listening address                                                                  |
+| `DATA_SOURCE`                    | `memory`                                      | `memory` or `mongo`                                                                |
+| `MONGODB_URI`                    | –                                             | Needed for `DATA_SOURCE=mongo` and `npm run seed`                                  |
+| `HOMIE_DEMO_MONGODB_URI`         | –                                             | Atlas connection string of `homie_demo` for `dev:demo`                             |
+| `HOMIE_DEMO_DB_NAME`             | `homie`                                       | `homie`, `homie_demo` or `homie_demo_preview`                                      |
+| `HOMIE_DEMO_PREVIEW_MONGODB_URI` | –                                             | For the preview database (falls back to `MONGODB_URI`)                             |
+| `MONGODB_TEST_URI`               | –                                             | For `test:mongo`, which always uses `homie_test` (falls back to `MONGODB_URI`)     |
+| `MONGODB_DB_NAME`                | `homie`                                       | Database name used on the MongoDB server                                           |
+| `CORS_ORIGIN`                    | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins                                                    |
+| `LOG_LEVEL`                      | `info`                                        | pino level (`silent` to mute)                                                      |
+| `GEMINI_API_KEY`                 | –                                             | Enables Gemini for query parsing and the compare explanation                       |
+| `GEMINI_MODEL`                   | `gemini-3.5-flash-lite`                       | Gemini model name                                                                  |
+| `GEMINI_TIMEOUT_MS`              | `8000`                                        | Timeout of a Gemini call (one retry after a server error or dropped connection)    |
+| `MAPBOX_TOKEN`                   | –                                             | Enables Mapbox geocoding in `/places/suggest`                                      |
+| `ROUTING_URL`                    | –                                             | Base URL of an OSRM server. With an empty value, cache misses use estimated times. |
+| `EXTERNAL_TIMEOUT_MS`            | `4000`                                        | Timeout of every external call                                                     |
 
 Invalid values stop the server at start with a readable message. Every external service has a fallback: when Gemini, Mapbox or OSRM fail or time out, the call is logged (never with keys or URLs) and the built-in behaviour answers, so these failures never produce a 500.
 
@@ -91,7 +107,8 @@ All fields are optional, but at least one of `query`, `budget` and `filters` is 
 
 | Field          | Meaning                                                                                                                           |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `query`        | Natural-language text, parsed into budget, districts, amenities and room type (Gemini, rule-based fallback)                       |
+| `query`        | Natural-language text, parsed into price bounds, districts, amenities, room type, minimum area and catalogue places               |
+| `priceRange`   | `{ min, max }` in VND, both optional and inclusive. `budget` wins over `max`                                                      |
 | `budget`       | Maximum monthly rent. Wins over a budget in the text. Without any budget there is no price limit                                  |
 | `filters`      | `{ districts, minArea, amenities, roomType }`. Each field set here replaces the parsed one. The UI's smart tags go in `amenities` |
 | `importance`   | `{ budget, commute, quiet, traffic }`, each `low`, `medium` or `high`. Default `medium` for all four                              |
@@ -145,6 +162,18 @@ curl -X POST http://127.0.0.1:3000/api/v1/rooms/compare -H "Content-Type: applic
 
 Each id must be in the results or near matches of the search. The live room status decides: `AVAILABLE` rooms go to `rooms` (request order, the same room object as in details, with the saved commutes and evaluation); the others go to `unavailableRooms: [{ roomId, reason }]` with `RENTED`, `REMOVED` or `NOT_FOUND`. `summary` is `null` when fewer than 2 rooms are available, otherwise `{ bestOverall, bestPrice, bestCommute, explanation }`. A value that cannot be determined is `null`: `bestOverall` without evaluations, `bestCommute` without a destination, `explanation` without evaluations or without Gemini. Ties go to the room that comes first in `roomIds`.
 
+### Route to one destination: `GET /api/v1/rooms/:roomId/route?lat=&lng=&mode=`
+
+For drawing the way on a map. `mode` is `motorbike`, `walking` or `metro`; all three parameters are required.
+
+```bash
+curl "http://127.0.0.1:3000/api/v1/rooms/<roomId>/route?lat=10.7721&lng=106.6604&mode=motorbike"
+```
+
+Returns `{ distanceKm, minutes, source, geometry }`, with `geometry` as a list of `[lat, lng]` pairs. `minutes` follows the commute speeds (not the duration OSRM reports). When routing is not configured or fails, the answer is still 200: `source` is `"estimate"`, `geometry` is the straight line between the two points and `distanceKm` is 1.35 times that line. Nothing is cached. 400 for a bad query, 404 for an unknown or `REMOVED` room, 410 for a `RENTED` room, 422 for a destination outside Ho Chi Minh City.
+
+With `mode=metro` the answer is always an estimate and also has `legs`: walk, train, walk, each `{ type, from: { name, lat, lng }, to, minutes, geometry }` (`to.name` of the last leg is `null`). `minutes` equals the Metro minutes of the commute for the same room and destination, and the legs add up to it; the train leg includes the 5 minute wait. A walk is drawn along the foot route only when that route is at most 2.5 times the straight line, otherwise as a straight line. A pair without a Metro trip answers 422 `METRO_NOT_AVAILABLE`.
+
 ### Errors
 
 Body `{ "error": { "code", "message" } }`.
@@ -155,31 +184,87 @@ Body `{ "error": { "code", "message" } }`.
 | 404    | `NOT_FOUND`            | Unknown route, search or room; `REMOVED` room                                                                                                                  |
 | 410    | `ROOM_RENTED`          | Details of a `RENTED` room                                                                                                                                     |
 | 422    | `UNPROCESSABLE_ENTITY` | More than 3 destinations; destination outside Ho Chi Minh City; fewer than 2 or more than 4, repeated, or not-in-search room ids in a comparison               |
-| 422    | `QUERY_NOT_UNDERSTOOD` | No budget, no filter and nothing usable in the text                                                                                                            |
+| 422    | `QUERY_NOT_UNDERSTOOD` | No price, no filter and no known place in the request or the text                                                                                              |
 | 500    | `INTERNAL_ERROR`       | Unexpected error (no details are returned)                                                                                                                     |
 
 `GET /health` returns `{ "status": "ok" }`.
 
 ## Commute and cache
 
-Each commute has `motorbike { minutes, km, source, fromCache }`, `walking { minutes, source, fromCache }`, `bus { minutes, route, source }` and `metro { available, minutes, station, source }`. Order of lookup: **commuteCache** (`fromCache: true`), then the **routing service** (OSRM, when `ROUTING_URL` is set), then the **estimate** from the straight-line distance (road factor 1.35, motorbike 24 km/h, walking 4.8 km/h, bus 15 km/h + 8 min, metro only when a station is within 1.3 km of both ends). Bus and metro are always estimates; metro `minutes` and `station` are `null` when it is not available.
+Each commute has `motorbike { minutes, km, source, fromCache }`, `walking { minutes, source, fromCache }`, `bus { minutes, route, source }` and `metro { available, minutes, station, source }`. `source` is `"routing"` only when the routing service answered or its answer was read from the cache. Order of lookup: **commuteCache** (`fromCache: true`), then the **routing service** (when `ROUTING_URL` is set), then the **estimate**.
 
-Only routed answers are saved (upsert by `roomId` + `destinationKey`, no expiry). Estimates are never saved. `source` is `"routing"` only when the routing service answered or its answer was read from the cache.
+| Value     | Routed                                                             | Estimate (routing not available)                     |
+| --------- | ------------------------------------------------------------------ | ---------------------------------------------------- |
+| Motorbike | road distance at 24 km/h, at least 3 minutes (not OSRM's car time) | 1.35 x straight line, same speed and minimum         |
+| Walking   | foot distance at 4.8 km/h, at least 3 minutes                      | 1.35 x straight line at 4.8 km/h, at least 3 minutes |
+| Bus       | never                                                              | 1.35 x straight line at 15 km/h + 8 minutes          |
+| Metro     | never as a whole (see below)                                       | walk + 5 minutes of waiting + ride                   |
+
+**Metro** is offered when one of the 14 Line 1 stations of `packages/geo-data/catalog.json` is within 1.3 km (straight line) of the room and another one of the destination. The two walks are **always estimated** (1.35 x straight line at 4.8 km/h, no minimum), so the commute and the route endpoint give the same minutes. The ride adds the straight hops between neighbouring stations in line order at 40 km/h, plus 0.5 minute per station passed through (about 34 minutes end to end). These numbers are assumptions, not the operator's timetable; they are in `METRO_ASSUMPTIONS` in `src/modules/commute/metro.ts`. Metro and bus always have `source: "estimate"`, and are recalculated on every new calculation. `GET` of a saved search returns the snapshot unchanged.
+
+**Cache.** A pair is saved (upsert by `roomId` + `destinationKey`, no expiry) only when both its motorbike and its walking distance were routed. Estimates and route shapes are never saved. Entries saved by an earlier version took walking from the road distance; clear them with `--clear-commute-cache` (see below).
+
+## Routing service (OSRM)
+
+Without `ROUTING_URL` no routing request is made and every time is an estimate. To use routed times, set in `apps/api/.env`:
+
+| Variable                  | Meaning                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `ROUTING_URL`             | OSRM server for road routes                                                  |
+| `ROUTING_FOOT_URL`        | OSRM server with the foot profile; empty means `ROUTING_URL`                 |
+| `ROUTING_MIN_INTERVAL_MS` | Smallest gap between requests, default 1000. Use 0 only with your own server |
+
+The path is always `/route/v1/driving/` or `/table/v1/driving/`: the base URL selects the profile. If `ROUTING_FOOT_URL` is empty and `ROUTING_URL` is a car server, "walking" follows car roads although it is labelled as routed, so set both.
+
+**Public service of FOSSGIS** (routing.openstreetmap.de). `https://routing.openstreetmap.de/routed-car` (road) and `https://routing.openstreetmap.de/routed-foot` (foot) answered both `route` and `table` requests on 29/11/2026. The excerpt of its [usage policy](https://routing.openstreetmap.de/about.html) says: at most **one request per second**, no scraping and no heavy usage, a valid User-Agent (and Referer where it applies), attribution with a ["fix the map" link](https://www.openstreetmap.org/fixthemap). It promises no availability. The full policy (in German, on fossgis.de) could not be read automatically; read it before relying on the service. The demo server `router.project-osrm.org` has no separate foot profile documented here; its [wiki page](https://github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy) forbids excessive use. Foot routes can detour widely where the map data lacks a crossing: from Ga Đại học Quốc gia to UIT (0.5 km apart) the foot service answered 9.2 km.
+
+**How Homie stays within it.** One search sends at most **two `table` requests**: one for the road, one for walking. A request holds at most 100 coordinates, so with many rooms only the 97 to 99 uncached rooms nearest to a destination are routed (a table of 100 coordinates has not been tried on the public service); the others show labelled estimates until a later search routes them. Requests go one at a time, `ROUTING_MIN_INTERVAL_MS` apart. A table has a 12 second timeout and waits at most 12 seconds for its turn; a route uses `EXTERNAL_TIMEOUT_MS` and waits at most 10 seconds. A failed, refused (429) or late request gives estimates; the search itself never fails. A first routed search of 3 rooms took about 11 seconds. This suits a demo, not real traffic.
 
 ## Seed data
 
-Memory mode uses the prototype seed with 12 available rooms, one rented room, one removed room, and one cached route. On `homie`, MongoDB startup loads the prototype when the rooms collection is empty. Startup on `homie_test` creates the collections and indexes, and fixtures are loaded through the seed command.
+Memory mode, `npm run seed` and the first start on an empty demo database all use the same seed (`createSeedData`): **114 rooms** and one cached route (room 1 to ĐH Bách Khoa). The rooms are the 12 prototype rooms and the 100 rooms of the expanded catalog (112 available), plus one rented and one removed room (for the 410 and 404 answers). Ids are fixed. On `homie`, MongoDB startup loads this seed when the rooms collection is empty. Startup on `homie_test` creates the collections and indexes, and the HM-29 fixtures (not this seed) are loaded through the seed command.
+
+`npm run seed` on a demo database **replaces** the seeded rooms by id, so manual edits to them are lost. To only add missing rooms, use `--demo-expanded` below.
 
 In Atlas, open **Data Explorer → homie-pa4 → homie → rooms → Documents** to browse the demo rooms. Use `{ "images.0": { "$exists": true } }` to find rooms with images. Each of the 12 available demo rooms has its own illustrative photograph. The seed maps room IDs to URLs via `src/data/seed/demo-room-photos.json`. The web app serves the JPEGs from `apps/web/public/demo-rooms`.
 
+### Add the expanded demo catalog
+
+The expanded catalog adds 100 available listings across seven areas and four rental types. Each expanded listing has its own AI-generated illustrative photo served from `apps/web/public/demo-rooms/expanded`. The listings use synthetic addresses and contact details. `--demo-expanded` is for a database that already has rooms: it inserts only the missing ids of the 114 and reports the number inserted. It does not write to `searches` or `commuteCache`. HM-29 fixtures are separate.
+
+For preview, set `HOMIE_DEMO_PREVIEW_MONGODB_URI` or `MONGODB_URI` to an account with access to `homie_demo_preview`. The shared target uses `HOMIE_DEMO_MONGODB_URI`. Put the connection strings in the ignored `apps/api/.env`. Both targets must be given explicitly. From the repository root:
+
+```powershell
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview --dry-run
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie --dry-run
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie
+```
+
+The second preview write should insert zero listings. After updating the shared catalog, start `npm.cmd run dev:demo` and submit a new search. An existing `searchId` still opens its previously saved list. In Data Explorer, filter by `{ "source.name": "Dữ liệu demo Homie" }` to see the 100 added listings.
+
+The Quận 10 listings at exactly 3,000,000 and 5,000,000 VND have IDs `65f0d1000000000000000025` and `65f0d1000000000000000026`, respectively.
+
+### Stored price ranges
+
+`searches.parsed.priceRange` holds the range extracted from text and `searches.priceRange` holds the applied range. Both use `{ min, max, minInclusive, maxInclusive }`, with integer VND per month and null for a missing bound. A legacy document without a range is read using its `budget` as an inclusive maximum. An explicitly null range is unbounded. The existing API contract still exposes the same fields until the search service adopts the stored range.
+
 ### Configure and reset `homie_test`
 
-Copy `apps/api/.env.example` to the Git-ignored `apps/api/.env` if needed. Set `DATA_SOURCE=mongo`, `MONGODB_DB_NAME=homie_test` and `ROUTING_URL=` for time assertions. Set `MONGODB_URI` in the local file using the Atlas connection string for `homie_hm29_test`, with a percent-encoded password. Keep the full URI in the local file.
+The seed command uses `MONGODB_URI` and `MONGODB_DB_NAME`. To reset the test database, set `MONGODB_DB_NAME=homie_test` and an Atlas connection string that can write it (percent-encode the password). Keep the full URI in `apps/api/.env`.
 
 ```powershell
 npm.cmd run seed --workspace @homie/api
 npm.cmd run seed --workspace @homie/api -- --profile=budget-boundary
 npm.cmd run seed --workspace @homie/api -- --profile=near-match-boundary
+```
+
+Routed times saved in a demo database can be cleared (demo databases only):
+
+```powershell
+npm.cmd run seed --workspace @homie/api -- --clear-commute-cache --target=homie_demo_preview --dry-run
+npm.cmd run seed --workspace @homie/api -- --clear-commute-cache --target=homie_demo_preview
 ```
 
 | Profile               | Fixture numbers | Expected result at VND 4,000,000                                                                                                                                                         |
@@ -200,7 +285,7 @@ npm.cmd run test:mongo --workspace @homie/api
 
 The suite uses Express and the MongoDB repositories. It checks repeated seed, profile switching, reset, SR08, CR05, CR10–CR13, the boundary fixtures, search persistence, and cache hit/miss/failure in a dedicated case. It removes the searches it creates and restores baseline when finished. [PA4 Test Cases](https://docs.google.com/spreadsheets/d/1-Xm4UauUmZD2SP_uBrhIaQslfdgDf5_FvKnjDMOXNPM/edit)
 
-For the shared demo smoke test, add `HOMIE_DEMO_MONGODB_URI` to the local `apps/api/.env` using the Atlas credential for `homie_demo`. The smoke test targets `homie`. It uses the prototype startup flow, exercises search, reload, destination update, details and compare, and removes the search it creates.
+`test:mongo` reads `MONGODB_TEST_URI` (or `MONGODB_URI`) and always uses `homie_test`. The demo smoke test uses the same target as `dev:demo`; it starts like the demo, exercises search, reload, destination update, details and compare, and removes the search it creates. Both name the missing variable when they cannot run.
 
 ```powershell
 npm.cmd run test:mongo:demo --workspace @homie/api

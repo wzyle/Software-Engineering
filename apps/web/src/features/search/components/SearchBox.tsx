@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { DEFAULT_QUERY } from "../constants";
+import { QUERY_PLACEHOLDER } from "../constants";
 import styles from "./SearchBox.module.css";
 
 interface SearchBoxProps {
@@ -30,7 +30,7 @@ export function SearchBox({ value, onChange, onSubmit, variant = "compact" }: Se
           aria-label="Mô tả phòng bạn muốn tìm"
           rows={1}
           value={value}
-          placeholder={DEFAULT_QUERY}
+          placeholder={`Ví dụ: ${QUERY_PLACEHOLDER}`}
           className={styles.textarea}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {

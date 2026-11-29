@@ -1,5 +1,6 @@
 import { isRoomId, roomId } from "@/lib/roomId";
 import { createPersistentStore } from "@/lib/createStore";
+import { MAX_DESTINATIONS, toPriority, type TripDestination } from "@/lib/destinations";
 import { CRITERIA, DEFAULT_PREFERENCES, IMPORTANCE_LEVELS } from "@/lib/scoring";
 import type { AppliedPreferences, ImportanceLevel, Preferences } from "@/types/preferences";
 
@@ -30,15 +31,26 @@ function parsePreferences(raw: unknown): Preferences | null {
       if (isImportance(level)) importance[key] = level;
     }
   }
-  return { budget, importance };
+  return { budget, budgetEdited: raw.budgetEdited === true, importance };
 }
 
-/** Destination the user commutes to (localStorage, shared across pages and tabs). */
-export const destinationStore = createPersistentStore<string | null>({
+function parseDestination(raw: unknown): TripDestination | null {
+  if (!isRecord(raw)) return null;
+  const { n, a, lat, lng, priority } = raw;
+  if (typeof n !== "string" || !n || typeof a !== "string") return null;
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  return { n, a, lat, lng, priority: toPriority(priority) };
+}
+
+/** Destinations the user chose, at most 3 (localStorage, shared across pages and tabs). */
+export const destinationsStore = createPersistentStore<readonly TripDestination[]>({
   storage: () => localStorage,
-  key: "homie-dest",
-  initial: null,
-  parse: (raw) => (typeof raw === "string" && raw ? raw : null),
+  key: "homie-dests",
+  initial: [],
+  parse: (raw) =>
+    Array.isArray(raw)
+      ? raw.flatMap((item) => parseDestination(item) ?? []).slice(0, MAX_DESTINATIONS)
+      : null,
 });
 
 /** Room ids selected for comparison (localStorage). */

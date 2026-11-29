@@ -1,14 +1,15 @@
-import type { Amenity, District } from "./room";
-
 export type SortKey = "match" | "price" | "near";
 
 export interface SearchFilters {
-  /** Max price in millions of đ */
+  /** Lowest price in millions of đ */
+  minPrice: number | null;
+  /** Highest price in millions of đ */
   price: number | null;
-  districts: District[];
+  districts: string[];
   /** Min area in m² */
   area: number | null;
-  amenities: Amenity[];
+  amenities: string[];
+  roomType: string | null;
 }
 
 export type AnalysisStatus = "idle" | "loading" | "done";

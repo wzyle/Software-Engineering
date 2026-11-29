@@ -51,17 +51,28 @@ interface NearSnapshotItemDoc extends SnapshotItemDoc {
   closerByMinutes: number;
 }
 
+interface PriceRangeDoc {
+  min: number | null;
+  max: number | null;
+  minInclusive: boolean;
+  maxInclusive: boolean;
+}
+
 export interface SearchDoc {
   _id: Types.ObjectId;
   userId?: string;
   query: string | null;
   parsed: {
     budget: number | null;
+    priceRange?: PriceRangeDoc | null;
     district: string[];
     amenities: string[];
     roomType: string | null;
+    minArea?: number | null;
+    destinations?: Array<{ name: string; lat: number; lng: number }>;
   };
   budget: number | null;
+  priceRange?: PriceRangeDoc | null;
   importance: { budget: string; commute: string; quiet: string; traffic: string };
   destinations: Array<{ name: string; address: string; location: GeoPointDoc; priority: number }>;
   analyzed: boolean;
@@ -84,8 +95,8 @@ export interface CommuteCacheDoc {
   motorbikeMin: number;
   motorbikeKm: number;
   walkingMin: number;
-  busMin: number;
-  busRoute: string;
+  busMin: number | null;
+  busRoute: string | null;
   metroMin: number | null;
   metroStation: string | null;
   computedAt: Date;
@@ -145,6 +156,18 @@ const snapshotItem = {
   evaluation: { type: Schema.Types.Mixed, default: null },
 };
 
+const isRentBound = (value: number | null) => value === null || Number.isSafeInteger(value);
+
+const priceRangeSchema = new Schema<PriceRangeDoc>(
+  {
+    min: { type: Number, min: 1, validate: isRentBound, default: null },
+    max: { type: Number, min: 1, validate: isRentBound, default: null },
+    minInclusive: { type: Boolean, required: true },
+    maxInclusive: { type: Boolean, required: true },
+  },
+  { _id: false },
+);
+
 export function createSearchSchema(): Schema<SearchDoc> {
   return new Schema<SearchDoc>(
     {
@@ -153,11 +176,15 @@ export function createSearchSchema(): Schema<SearchDoc> {
       query: { type: String, default: null },
       parsed: {
         budget: { type: Number, default: null },
+        priceRange: priceRangeSchema,
         district: [String],
         amenities: [String],
         roomType: { type: String, default: null },
+        minArea: { type: Number, default: null },
+        destinations: [{ name: String, lat: Number, lng: Number, _id: false }],
       },
       budget: { type: Number, default: null },
+      priceRange: priceRangeSchema,
       importance: {
         budget: String,
         commute: String,
@@ -205,8 +232,8 @@ export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
       motorbikeMin: Number,
       motorbikeKm: Number,
       walkingMin: Number,
-      busMin: Number,
-      busRoute: String,
+      busMin: { type: Number, default: null },
+      busRoute: { type: String, default: null },
       metroMin: { type: Number, default: null },
       metroStation: { type: String, default: null },
       computedAt: { type: Date, required: true },

@@ -55,21 +55,23 @@ describe("GET /api/v1/searches/:searchId returns the saved snapshot", () => {
   it("does not call routing or recalculate anything", async () => {
     const routing = routingAnswering(4.8);
     const { app, created, searchId } = await create({ clients: { routing } }, analyzedBody);
-    const callsAfterCreate = routing.route.mock.calls.length;
+    const callsAfterCreate = routing.distances.mock.calls.length;
     expect(callsAfterCreate).toBeGreaterThan(0);
 
     for (let i = 0; i < 3; i++) {
       const fetched = await request(app).get(`/api/v1/searches/${searchId}`);
       expect(fetched.body).toEqual(created.body);
     }
-    expect(routing.route).toHaveBeenCalledTimes(callsAfterCreate);
+    expect(routing.distances).toHaveBeenCalledTimes(callsAfterCreate);
   });
 
   it("keeps the same order and scores even if routing would answer differently now", async () => {
-    const answers = { km: 4.8 };
-    const routing = { route: vi.fn(async () => ({ distanceKm: answers.km })) };
+    const routing = routingAnswering(4.8);
     const { app, created, searchId } = await create({ clients: { routing } }, analyzedBody);
-    answers.km = 50; // a fresh calculation would now give very different scores
+    // a fresh calculation would now give very different scores
+    routing.distances.mockImplementation(async (origins, targets) =>
+      origins.map(() => targets.map(() => 50)),
+    );
     const fetched = await request(app).get(`/api/v1/searches/${searchId}`);
     expect(ids(fetched.body.results)).toEqual(ids(created.body.results));
     expect(fetched.body.results.map((r: Item) => r.evaluation?.total)).toEqual(

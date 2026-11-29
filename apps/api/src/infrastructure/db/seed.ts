@@ -4,7 +4,10 @@ import {
   createHm29SeedData,
   type Hm29Profile,
 } from "../../data/seed/hm29.seed.js";
+import { DEMO_DB_NAMES } from "../../config/demo-target.js";
+import { createExpandedDemoRooms } from "../../data/seed/expanded-demo.seed.js";
 import { createSeedData, type SeedData } from "../../data/seed/index.js";
+import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import { cacheToDoc, roomToDoc } from "../repositories/mongo/mappers.js";
 import type { Models } from "./schemas.js";
 
@@ -41,7 +44,57 @@ async function writeSeed(models: Models, seed: SeedData): Promise<SeedSummary> {
   return { rooms: seed.rooms.length, commuteCache: seed.commuteCache.length };
 }
 
-export class SeedTargetError extends Error {}
+export class SeedTargetError extends Error {
+  override readonly name = "SeedTargetError";
+}
+
+export const EXPANDED_DEMO_TARGETS = DEMO_DB_NAMES;
+
+/**
+ * Empties commuteCache in a demo database, so routed times are asked for again. Never allowed on
+ * another database.
+ */
+export async function clearDemoCommuteCache(
+  commuteCache: Models["commuteCache"],
+  dryRun: boolean,
+): Promise<number> {
+  assertExpandedDemoTarget(commuteCache.db.name);
+  if (dryRun) return commuteCache.countDocuments({});
+  return (await commuteCache.deleteMany({})).deletedCount;
+}
+
+export function assertExpandedDemoTarget(dbName: string): void {
+  if (!EXPANDED_DEMO_TARGETS.some((target) => target === dbName)) {
+    throw new SeedTargetError(
+      `Demo commands require --target=${EXPANDED_DEMO_TARGETS.join(" or --target=")}.`,
+    );
+  }
+}
+
+/** Adds the demo catalog without replacing a room that has already been seeded or edited. */
+export async function seedExpandedDemo(
+  rooms: Models["rooms"],
+  dryRun: boolean,
+): Promise<{ originalRooms: number; expandedRooms: number; roomsToInsert: number }> {
+  assertExpandedDemoTarget(rooms.db.name);
+  const original = createSeedRooms();
+  const expanded = createExpandedDemoRooms();
+  const docs = [...original, ...expanded].map(roomToDoc);
+  const counts = { originalRooms: original.length, expandedRooms: expanded.length };
+
+  if (dryRun) {
+    const existing = await rooms.countDocuments({ _id: { $in: docs.map((doc) => doc._id) } });
+    return { ...counts, roomsToInsert: docs.length - existing };
+  }
+
+  await rooms.createIndexes();
+  const result = await rooms.bulkWrite(
+    docs.map(({ _id, ...fields }) => ({
+      updateOne: { filter: { _id }, update: { $setOnInsert: fields }, upsert: true },
+    })),
+  );
+  return { ...counts, roomsToInsert: result.upsertedCount };
+}
 
 export function assertSeedTarget(dbName: string, profile?: Hm29Profile): void {
   if (profile !== undefined && dbName !== HM29_DB_NAME) {

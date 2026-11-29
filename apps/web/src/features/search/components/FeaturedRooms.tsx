@@ -27,7 +27,7 @@ export function FeaturedRooms() {
       <div className={styles.head}>
         <div className={styles.title}>
           <h2 className="text-h2">Phòng nổi bật</h2>
-          <p className="text-small muted">Điểm phù hợp tính theo giá, vị trí và tiện nghi.</p>
+          <p className="text-small muted">Một số phòng đang trống, xếp theo giá từ thấp đến cao.</p>
         </div>
         <LinkButton to={ROUTES.search} variant="tertiary" iconRight="arrow_forward">
           Xem tất cả

@@ -13,8 +13,10 @@ import { matchesFilters } from "./filters.js";
 export const MAX_NEAR_MATCHES = 3;
 
 export interface EngineInput {
-  /** null means no price limit */
+  /** Upper rent bound; null means no upper limit */
   budget: number | null;
+  /** Lowest rent to keep, inclusive */
+  minPrice?: number | null;
   filters: SearchFilters;
   importance: Importance;
   destinations: readonly Destination[];
@@ -48,7 +50,10 @@ export class SearchEngine {
 
   async run(input: EngineInput): Promise<EngineResult> {
     const available = await this.rooms.findAll({ status: "AVAILABLE" });
-    const matching = available.filter((room) => matchesFilters(room, input.filters));
+    const minPrice = input.minPrice ?? 0;
+    const matching = available.filter(
+      (room) => room.price >= minPrice && matchesFilters(room, input.filters),
+    );
 
     // Comparable rooms: within the budget and matching the same filters. They are the results.
     const { budget } = input;

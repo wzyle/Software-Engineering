@@ -22,7 +22,7 @@ function Row({
   );
 }
 
-/** Monthly costs, contract length, deposit and payment day. */
+/** Monthly costs and the deposit. */
 export function FeesTable({ details }: { details: RoomDetails }) {
   return (
     <div className={styles.fees}>
@@ -32,14 +32,9 @@ export function FeesTable({ details }: { details: RoomDetails }) {
           <span className="text-small muted">{fee.unit}</span>
         </Row>
       ))}
-      <Row icon="description" label="Thời hạn hợp đồng">
-        <b>{details.contract}</b>
-      </Row>
+
       <Row icon="savings" label="Tiền cọc">
         <b>{details.deposit}</b>
-      </Row>
-      <Row icon="event" label="Ngày đóng tiền">
-        <b>{details.paymentDay}</b>
       </Row>
     </div>
   );

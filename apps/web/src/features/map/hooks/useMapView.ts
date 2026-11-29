@@ -1,34 +1,27 @@
+import type { Map as LeafletMapInstance } from "leaflet";
 import { useCallback, useMemo, useState } from "react";
-import type { Pt } from "../mapLayers";
-
-const MIN_ZOOM = 0.3;
-const MAX_ZOOM = 8;
-const ZOOM_STEP = 1.5;
 
 export interface MapView {
-  zoom: number;
-  /** Manual center in km space; null means "fit the markers". */
-  center: Pt | null;
+  /** Given to the map component once the Leaflet map exists. */
+  attach: (map: LeafletMapInstance | null) => void;
+  /** Changes when the user asks to fit the markers again. */
+  refit: number;
   zoomIn: () => void;
   zoomOut: () => void;
   recenter: () => void;
-  panTo: (center: Pt) => void;
 }
 
-/** Zoom and pan state for an SvgMap. */
+/** The zoom buttons of a map dialog, which sit outside the map itself. */
 export function useMapView(): MapView {
-  const [zoom, setZoom] = useState(1);
-  const [center, setCenter] = useState<Pt | null>(null);
+  const [map, setMap] = useState<LeafletMapInstance | null>(null);
+  const [refit, setRefit] = useState(0);
 
-  const zoomIn = useCallback(() => setZoom((z) => Math.min(MAX_ZOOM, z * ZOOM_STEP)), []);
-  const zoomOut = useCallback(() => setZoom((z) => Math.max(MIN_ZOOM, z / ZOOM_STEP)), []);
-  const recenter = useCallback(() => {
-    setZoom(1);
-    setCenter(null);
-  }, []);
+  const zoomIn = useCallback(() => void map?.zoomIn(), [map]);
+  const zoomOut = useCallback(() => void map?.zoomOut(), [map]);
+  const recenter = useCallback(() => setRefit((count) => count + 1), []);
 
   return useMemo(
-    () => ({ zoom, center, zoomIn, zoomOut, recenter, panTo: setCenter }),
-    [zoom, center, zoomIn, zoomOut, recenter],
+    () => ({ attach: setMap, refit, zoomIn, zoomOut, recenter }),
+    [refit, zoomIn, zoomOut, recenter],
   );
 }

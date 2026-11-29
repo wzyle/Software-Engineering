@@ -5,5 +5,6 @@ export function createRoomRouter(controller: RoomController): Router {
   const router = Router();
   router.post("/rooms/compare", controller.compare);
   router.get("/rooms/:roomId", controller.details);
+  router.get("/rooms/:roomId/route", controller.route);
   return router;
 }

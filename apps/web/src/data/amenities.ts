@@ -1,6 +1,4 @@
-import type { Amenity } from "@/types/room";
-
-export const AMENITIES: readonly Amenity[] = [
+export const AMENITIES: readonly string[] = [
   "Máy lạnh",
   "Gác lửng",
   "WC riêng",

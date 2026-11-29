@@ -12,7 +12,10 @@ import {
   createFixtureRooms,
   fixtureId,
 } from "../../test-utils/fixtures.js";
+import { routingAnswering, routingFailing } from "../../test-utils/test-app.js";
 import { DefaultCommuteService } from "./commute.service.js";
+import { haversineKm } from "./geo.js";
+import { createSeedData } from "../../data/seed/index.js";
 
 const logger = createLogger("silent");
 const rooms = createFixtureRooms();
@@ -22,8 +25,14 @@ const room = (() => {
   return found;
 })();
 
+/** Answers every pair with the same distance; null means "no route". */
 function routingReturning(distanceKm: number | null) {
-  return { route: vi.fn().mockResolvedValue(distanceKm === null ? null : { distanceKm }) };
+  return {
+    route: vi.fn<RoutingClient["route"]>().mockResolvedValue(null),
+    distances: vi.fn<RoutingClient["distances"]>(async (origins, targets) =>
+      origins.map(() => targets.map(() => distanceKm)),
+    ),
+  } satisfies RoutingClient;
 }
 
 function brokenCache() {
@@ -48,14 +57,15 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
       fromCache: true,
     });
     expect(commute?.walking).toEqual({ minutes: 85, source: "routing", fromCache: true });
-    expect(commute?.bus).toEqual({ minutes: 40, route: "52", source: "estimate" });
+    expect(commute?.bus.source).toBe("estimate");
+    expect(commute?.bus.minutes).not.toBe(40); // recalculated, not the saved value
     expect(commute?.metro).toEqual({
       available: false,
       minutes: null,
       station: null,
       source: "estimate",
     });
-    expect(routing.route).not.toHaveBeenCalled();
+    expect(routing.distances).not.toHaveBeenCalled();
   });
 
   it("2. asks the routing service on a miss, then saves the routed answer (upsert)", async () => {
@@ -79,14 +89,21 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
       computedAt: now,
     });
     expect(saved).toHaveProperty("distanceKm");
-    expect(saved).toHaveProperty("busMin");
-    expect(saved).toHaveProperty("busRoute");
-    expect(saved).toHaveProperty("metroMin");
-    expect(saved).toHaveProperty("metroStation");
+    // only routed values are saved
+    expect(saved).toMatchObject({
+      busMin: null,
+      busRoute: null,
+      metroMin: null,
+      metroStation: null,
+    });
 
     const [second] = await service.commutesFor(room, [DEST_B]);
     expect(second?.motorbike).toMatchObject({ minutes: 14, source: "routing", fromCache: true });
-    expect(routing.route).toHaveBeenCalledTimes(1);
+    // one road table and one walking table; the second lookup asked nothing
+    expect(routing.distances.mock.calls.map(([, , mode]) => mode)).toEqual([
+      "motorbike",
+      "walking",
+    ]);
   });
 
   it("3. estimates from the straight-line distance when routing has no answer, and saves nothing", async () => {
@@ -104,8 +121,10 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
   it("falls back to the estimate when routing fails or times out, and does not throw or save", async () => {
     const cache = new MemoryCommuteCacheRepository();
     const save = vi.spyOn(cache, "save");
+    const timedOut = new ExternalServiceError("routing", "timed out");
     const routing: RoutingClient = {
-      route: vi.fn().mockRejectedValue(new ExternalServiceError("routing", "timed out")),
+      route: vi.fn().mockRejectedValue(timedOut),
+      distances: vi.fn().mockRejectedValue(timedOut),
     };
     const [commute] = await new DefaultCommuteService(routing, cache, logger).commutesFor(room, [
       DEST_A,
@@ -135,7 +154,7 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
   it("never saves an estimate, whichever way the estimate was reached", async () => {
     const cache = new MemoryCommuteCacheRepository();
     const save = vi.spyOn(cache, "save");
-    const failing: RoutingClient = { route: vi.fn().mockRejectedValue(new Error("down")) };
+    const failing: RoutingClient = routingFailing();
     for (const routing of [failing, routingReturning(null)]) {
       await new DefaultCommuteService(routing, cache, logger).commutesForRooms(rooms, [
         DEST_A,
@@ -143,6 +162,69 @@ describe("commute lookup order: cache, then routing, then estimate", () => {
       ]);
     }
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("routed road and walking distances", () => {
+  const service = (routing: RoutingClient, cache = new MemoryCommuteCacheRepository()) =>
+    new DefaultCommuteService(routing, cache, logger);
+
+  it("uses the road distance for the motorbike and the foot distance for walking", async () => {
+    const [commute] = await service(routingAnswering(6, 4)).commutesFor(room, [DEST_A]);
+    expect(commute?.motorbike).toMatchObject({ km: 6, minutes: 15, source: "routing" });
+    expect(commute?.walking).toMatchObject({ minutes: 50, source: "routing" });
+    expect(commute?.bus.source).toBe("estimate");
+  });
+
+  it("keeps the 3 minute floor on a short routed ride", async () => {
+    const [commute] = await service(routingAnswering(0.4)).commutesFor(room, [DEST_A]);
+    expect(commute?.motorbike).toMatchObject({ minutes: 3, source: "routing" });
+  });
+
+  it("keeps the routed half and caches nothing when the walking service fails", async () => {
+    const routing = routingAnswering(6);
+    routing.distances.mockImplementation(async (origins, targets, mode) => {
+      if (mode === "walking") throw new Error("foot service down");
+      return origins.map(() => targets.map(() => 6));
+    });
+    const cache = new MemoryCommuteCacheRepository();
+    const save = vi.spyOn(cache, "save");
+    const [commute] = await service(routing, cache).commutesFor(room, [DEST_A]);
+    expect(commute?.motorbike.source).toBe("routing");
+    expect(commute?.walking.source).toBe("estimate");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("asks for many rooms in the same two requests, even with Metro trips", async () => {
+    const routing = routingAnswering(4);
+    await service(routing).commutesForRooms(rooms, [DEST_A, DEST_B]);
+    const modes = routing.distances.mock.calls.map(([, , mode]) => mode);
+    expect(modes).toEqual(["motorbike", "walking"]);
+    expect(routing.route).not.toHaveBeenCalled();
+  });
+
+  it("sends two requests for the whole catalogue and 3 destinations, nearest rooms first", async () => {
+    const routing = routingAnswering(4);
+    const all = createSeedData().rooms.filter((item) => item.status === "AVAILABLE");
+    const station = { name: "Ga Phước Long", address: "", lat: 10.8210255, lng: 106.758185 };
+    await service(routing).commutesForRooms(all, [DEST_A, DEST_B, { ...station, priority: 1 }]);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
+
+    const [origins = [], targets = []] = routing.distances.mock.calls[0] ?? [];
+    const nearest = (point: { lat: number; lng: number }) =>
+      Math.min(...targets.map((target) => haversineKm(point, target)));
+    expect(origins.map(nearest)).toEqual(origins.map(nearest).sort((a, b) => a - b));
+  });
+
+  it("uses estimates for the mode whose request is refused with 429", async () => {
+    const routing = routingAnswering(6, 4);
+    routing.distances.mockImplementation(async (origins, targets, mode) => {
+      if (mode === "walking") throw new ExternalServiceError("routing", "HTTP 429");
+      return origins.map(() => targets.map(() => 6));
+    });
+    const [commute] = await service(routing).commutesFor(room, [DEST_A]);
+    expect(commute?.motorbike.source).toBe("routing");
+    expect(commute?.walking.source).toBe("estimate");
   });
 });
 
@@ -161,7 +243,8 @@ describe("commute service results", () => {
       fromCache: false,
       source: "routing",
     });
-    expect(routing.route).toHaveBeenCalledTimes(1);
+    // only the uncached destination is asked for
+    expect(routing.distances.mock.calls[0]?.[1]).toEqual([{ lat: DEST_B.lat, lng: DEST_B.lng }]);
     expect(await service.commutesFor(room, [])).toEqual([]);
   });
 

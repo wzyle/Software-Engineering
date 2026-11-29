@@ -1,0 +1,509 @@
+{
+  "homePlaceIds": [
+    "hcmut",
+    "hcmus-nguyen-van-cu",
+    "ueh-nguyen-dinh-chieu",
+    "hcmue",
+    "vnuhcm-campus"
+  ],
+  "searchPlaceIds": [
+    "bitexco",
+    "hcmut",
+    "hcmus-nguyen-van-cu",
+    "ueh-nguyen-dinh-chieu",
+    "hcmue",
+    "landmark-81",
+    "vnuhcm-campus"
+  ],
+  "places": [
+    {
+      "id": "bitexco",
+      "category": "landmark",
+      "name": "Tòa nhà Bitexco (Q.1)",
+      "address": "2 Hải Triều, Bến Nghé, Quận 1",
+      "lat": 10.7716,
+      "lng": 106.7044,
+      "aliases": ["Bitexco", "Bitexco Financial Tower"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.bitexcofinancialtower.com/"
+    },
+    {
+      "id": "hcmut",
+      "category": "university",
+      "name": "ĐH Bách Khoa",
+      "address": "268 Lý Thường Kiệt, Quận 10",
+      "lat": 10.7721,
+      "lng": 106.6604,
+      "aliases": ["Đại học Bách Khoa", "Bách Khoa", "HCMUT"],
+      "pointKind": "representative",
+      "sourceUrl": "https://hcmut.edu.vn/"
+    },
+    {
+      "id": "hcmus-nguyen-van-cu",
+      "category": "university",
+      "name": "ĐH Khoa học Tự nhiên",
+      "address": "227 Nguyễn Văn Cừ, Quận 5",
+      "lat": 10.7629,
+      "lng": 106.6825,
+      "aliases": ["Đại học Khoa học Tự nhiên", "HCMUS Nguyễn Văn Cừ", "KHTN Quận 5"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.fit.hcmus.edu.vn/beta/gioi-thieu/co-so-vat-chat"
+    },
+    {
+      "id": "ueh-nguyen-dinh-chieu",
+      "category": "university",
+      "name": "ĐH Kinh tế TP.HCM",
+      "address": "59C Nguyễn Đình Chiểu, Quận 3",
+      "lat": 10.7835,
+      "lng": 106.695,
+      "aliases": ["Đại học Kinh tế TP.HCM", "UEH", "UEH cơ sở A"],
+      "pointKind": "representative",
+      "sourceUrl": "https://ueh.edu.vn/"
+    },
+    {
+      "id": "hcmue",
+      "category": "university",
+      "name": "ĐH Sư phạm TP.HCM",
+      "address": "280 An Dương Vương, Quận 5",
+      "lat": 10.76,
+      "lng": 106.682,
+      "aliases": ["Đại học Sư phạm TP.HCM", "HCMUE"],
+      "pointKind": "representative",
+      "sourceUrl": "https://hcmue.edu.vn/"
+    },
+    {
+      "id": "landmark-81",
+      "category": "landmark",
+      "name": "Landmark 81 (Bình Thạnh)",
+      "address": "208 Nguyễn Hữu Cảnh, Bình Thạnh",
+      "lat": 10.7951,
+      "lng": 106.7218,
+      "aliases": ["Landmark 81", "Landmark"],
+      "pointKind": "representative",
+      "sourceUrl": "https://vinhomescentralpark.vinhomes.vn/"
+    },
+    {
+      "id": "vnuhcm-campus",
+      "category": "university",
+      "name": "Làng Đại học Thủ Đức",
+      "address": "Khu phố 6, Linh Trung, Thủ Đức",
+      "lat": 10.87,
+      "lng": 106.803,
+      "aliases": ["Làng đại học", "Khu đô thị ĐHQG-HCM"],
+      "pointKind": "representative",
+      "sourceUrl": "https://vnuhcm.edu.vn/"
+    },
+    {
+      "id": "sgu",
+      "category": "university",
+      "name": "Đại học Sài Gòn",
+      "address": "273 An Dương Vương, Quận 5",
+      "lat": 10.7597031,
+      "lng": 106.6817595,
+      "aliases": ["SGU", "ĐH Sài Gòn"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/152993734"
+    },
+    {
+      "id": "hcmute",
+      "category": "university",
+      "name": "Đại học Công nghệ Kỹ thuật TP.HCM",
+      "address": "01 Võ Văn Ngân, Phường Thủ Đức",
+      "lat": 10.8499244,
+      "lng": 106.7716508,
+      "aliases": [
+        "HCMUTE",
+        "HCM-UTE",
+        "Đại học Sư phạm Kỹ thuật",
+        "ĐH Sư phạm Kỹ thuật",
+        "ĐH SPKT"
+      ],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/2500263306"
+    },
+    {
+      "id": "iuh",
+      "category": "university",
+      "name": "Đại học Công nghiệp TP.HCM",
+      "address": "12 Nguyễn Văn Bảo, Gò Vấp",
+      "lat": 10.8220244,
+      "lng": 106.6875689,
+      "aliases": ["IUH", "ĐH Công nghiệp TP.HCM", "Đại học Công nghiệp Thành phố Hồ Chí Minh"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/326052098"
+    },
+    {
+      "id": "uit",
+      "category": "university",
+      "name": "Đại học Công nghệ Thông tin",
+      "address": "Khu đô thị ĐHQG-HCM, Khu phố 9, Phường Linh Xuân",
+      "lat": 10.8704795,
+      "lng": 106.8020947,
+      "aliases": ["UIT", "ĐH Công nghệ Thông tin", "ĐH CNTT"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/11303698310"
+    },
+    {
+      "id": "uel",
+      "category": "university",
+      "name": "Đại học Kinh tế - Luật",
+      "address": "669 Đỗ Mười, Phường Linh Xuân",
+      "lat": 10.8713425,
+      "lng": 106.7785233,
+      "aliases": ["UEL", "ĐH Kinh tế Luật", "Đại học Kinh tế Luật"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/1024454546"
+    },
+    {
+      "id": "uth-vo-oanh",
+      "category": "university",
+      "name": "Đại học Giao thông Vận tải TP.HCM",
+      "address": "2 Võ Oanh, Bình Thạnh",
+      "lat": 10.8048584,
+      "lng": 106.7167612,
+      "aliases": ["UTH", "ĐH Giao thông Vận tải TP.HCM"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/226185751"
+    },
+    {
+      "id": "vlu-nguyen-khac-nhu",
+      "category": "university",
+      "name": "Đại học Văn Lang – cơ sở Nguyễn Khắc Nhu",
+      "address": "45 Nguyễn Khắc Nhu, Phường Cầu Ông Lãnh",
+      "lat": 10.7628184,
+      "lng": 106.6932824,
+      "aliases": ["VLU", "Đại học Văn Lang", "ĐH Văn Lang"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/807577739"
+    },
+    {
+      "id": "hcmus-thu-duc",
+      "category": "university",
+      "name": "ĐH Khoa học Tự nhiên – cơ sở Thủ Đức",
+      "address": "Đường số 6, Khu đô thị ĐHQG-HCM",
+      "lat": 10.8762276,
+      "lng": 106.7968525,
+      "aliases": ["KHTN Thủ Đức", "HCMUS cơ sở 2", "Khoa học Tự nhiên Linh Trung"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/1419105579"
+    },
+    {
+      "id": "tao-dan",
+      "category": "park",
+      "name": "Công viên Tao Đàn",
+      "address": "Đường Trương Định, Phường Bến Thành",
+      "lat": 10.7737401,
+      "lng": 106.6923465,
+      "aliases": ["Tao Đàn", "CV Tao Đàn"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/11494719172"
+    },
+    {
+      "id": "gia-dinh",
+      "category": "park",
+      "name": "Công viên Gia Định",
+      "address": "Đường Hoàng Minh Giám, TP.HCM",
+      "lat": 10.8124661,
+      "lng": 106.674442,
+      "aliases": ["Gia Định", "CV Gia Định"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/relation/17583696"
+    },
+    {
+      "id": "le-van-tam",
+      "category": "park",
+      "name": "Công viên Lê Văn Tám",
+      "address": "Đường Hai Bà Trưng, Phường Tân Định",
+      "lat": 10.7881913,
+      "lng": 106.6937582,
+      "aliases": ["Lê Văn Tám", "CV Lê Văn Tám"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/32735082"
+    },
+    {
+      "id": "le-thi-rieng",
+      "category": "park",
+      "name": "Công viên Lê Thị Riêng",
+      "address": "Đường Cách Mạng Tháng Tám, Phường Hòa Hưng",
+      "lat": 10.7849107,
+      "lng": 106.6646223,
+      "aliases": ["Lê Thị Riêng", "CV Lê Thị Riêng"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/32735042"
+    },
+    {
+      "id": "park-23-9",
+      "category": "park",
+      "name": "Công viên 23 Tháng 9",
+      "address": "Đường Phạm Ngũ Lão, Phường Bến Thành",
+      "lat": 10.7689566,
+      "lng": 106.6925933,
+      "aliases": ["23/9", "CV 23/9", "Công viên 23-9"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/relation/14939719"
+    },
+    {
+      "id": "vinhomes-central-park",
+      "category": "park",
+      "name": "Công viên Vinhomes Central Park",
+      "address": "Khu Vinhomes Central Park, Bình Thạnh",
+      "lat": 10.7934852,
+      "lng": 106.7242056,
+      "aliases": ["Central Park", "Công viên Vinhomes"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/504571792"
+    },
+    {
+      "id": "van-thanh-park",
+      "category": "park",
+      "name": "Khu du lịch Văn Thánh",
+      "address": "Hẻm 602 Điện Biên Phủ, Bình Thạnh",
+      "lat": 10.7976083,
+      "lng": 106.7156151,
+      "aliases": ["Khu du lịch Công viên Văn Thánh", "Công viên Văn Thánh"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/32735045"
+    },
+    {
+      "id": "ben-thanh-market",
+      "category": "landmark",
+      "name": "Chợ Bến Thành",
+      "address": "Công trường Quách Thị Trang, Phường Bến Thành",
+      "lat": 10.7725301,
+      "lng": 106.6980365,
+      "aliases": ["Ben Thanh Market"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/39514795"
+    },
+    {
+      "id": "independence-palace",
+      "category": "landmark",
+      "name": "Dinh Độc Lập",
+      "address": "135 Nam Kỳ Khởi Nghĩa, Phường Bến Thành",
+      "lat": 10.7771887,
+      "lng": 106.695548,
+      "aliases": ["Dinh Thống Nhất", "Hội trường Thống Nhất"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/2907851675"
+    },
+    {
+      "id": "central-post-office",
+      "category": "landmark",
+      "name": "Bưu điện Trung tâm Sài Gòn",
+      "address": "2 Công xã Paris, Phường Sài Gòn",
+      "lat": 10.7799557,
+      "lng": 106.6999921,
+      "aliases": ["Bưu điện Thành phố", "Bưu điện Trung tâm"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/39514793"
+    },
+    {
+      "id": "war-remnants-museum",
+      "category": "landmark",
+      "name": "Bảo tàng Chứng tích Chiến tranh",
+      "address": "28 Võ Văn Tần, Phường Xuân Hòa",
+      "lat": 10.7793647,
+      "lng": 106.6922806,
+      "aliases": ["Bảo tàng Chứng tích", "War Remnants Museum"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/186249226"
+    },
+    {
+      "id": "student-cultural-house",
+      "category": "landmark",
+      "name": "Nhà Văn hóa Sinh viên TP.HCM",
+      "address": "6 Lưu Hữu Phước, Khu đô thị ĐHQG-HCM",
+      "lat": 10.8751674,
+      "lng": 106.800719,
+      "aliases": ["Nhà Văn hóa Sinh viên", "NVH Sinh viên"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/717915808"
+    },
+    {
+      "id": "suoi-tien-theme-park",
+      "category": "landmark",
+      "name": "Khu du lịch Văn hóa Suối Tiên",
+      "address": "120 Xa lộ Hà Nội, Phường Linh Xuân",
+      "lat": 10.8618947,
+      "lng": 106.8025939,
+      "aliases": ["Khu du lịch Suối Tiên", "Suối Tiên Theme Park"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/463548000"
+    },
+    {
+      "id": "mien-dong-old",
+      "category": "transport",
+      "name": "Bến xe Miền Đông cũ",
+      "address": "292 Đinh Bộ Lĩnh, Phường Bình Thạnh",
+      "lat": 10.8149424,
+      "lng": 106.7107009,
+      "aliases": ["Bến xe Miền Đông", "BX Miền Đông cũ"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/node/11757386654"
+    },
+    {
+      "id": "mien-dong-new",
+      "category": "transport",
+      "name": "Bến xe Miền Đông mới",
+      "address": "Xa lộ Hà Nội, Khu phố Tân Lập",
+      "lat": 10.8795958,
+      "lng": 106.8159644,
+      "aliases": ["BX Miền Đông mới"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/1178249798"
+    },
+    {
+      "id": "tan-son-nhat-t1",
+      "category": "transport",
+      "name": "Sân bay Tân Sơn Nhất – nhà ga T1",
+      "address": "Nhà ga quốc nội T1, Phường Tân Sơn Hòa",
+      "lat": 10.8137889,
+      "lng": 106.6620986,
+      "aliases": ["Sân bay Tân Sơn Nhất", "Tân Sơn Nhất", "SGN", "Ga quốc nội T1"],
+      "pointKind": "representative",
+      "sourceUrl": "https://www.openstreetmap.org/way/196966091"
+    }
+  ],
+  "metroLine1": [
+    {
+      "id": "L1-01",
+      "name": "Bến Thành",
+      "address": "Công trường Quách Thị Trang, Phường Bến Thành",
+      "lat": 10.7719376,
+      "lng": 106.6978281,
+      "aliases": ["Ben Thanh Metro"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/10237519583"
+    },
+    {
+      "id": "L1-02",
+      "name": "Nhà hát Thành phố",
+      "address": "Đường Lê Lợi, Phường Sài Gòn",
+      "lat": 10.7752928,
+      "lng": 106.7016259,
+      "aliases": ["Opera House"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/10237519587"
+    },
+    {
+      "id": "L1-03",
+      "name": "Ba Son",
+      "address": "Khu Ba Son, Phường Sài Gòn",
+      "lat": 10.7818282,
+      "lng": 106.7084184,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12484187198"
+    },
+    {
+      "id": "L1-04",
+      "name": "Công viên Văn Thánh",
+      "address": "Hẻm 602 Điện Biên Phủ, Phường Thạnh Mỹ Tây",
+      "lat": 10.796352,
+      "lng": 106.7158639,
+      "aliases": ["Văn Thánh", "Ga Văn Thánh"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12932461107"
+    },
+    {
+      "id": "L1-05",
+      "name": "Tân Cảng",
+      "address": "Gần cầu Sài Gòn, Phường Thạnh Mỹ Tây",
+      "lat": 10.7985012,
+      "lng": 106.7227479,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12942164869"
+    },
+    {
+      "id": "L1-06",
+      "name": "Thảo Điền",
+      "address": "Đường Song hành Võ Nguyên Giáp, Phường An Khánh",
+      "lat": 10.8003721,
+      "lng": 106.7330234,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12944888669"
+    },
+    {
+      "id": "L1-07",
+      "name": "An Phú",
+      "address": "Đường Song hành Võ Nguyên Giáp, Phường An Khánh",
+      "lat": 10.8020276,
+      "lng": 106.7416181,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12942117394"
+    },
+    {
+      "id": "L1-08",
+      "name": "Rạch Chiếc",
+      "address": "Đường Võ Nguyên Giáp, Phường Bình Trưng",
+      "lat": 10.8079896,
+      "lng": 106.7549388,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12944973155"
+    },
+    {
+      "id": "L1-09",
+      "name": "Phước Long",
+      "address": "Đường Võ Nguyên Giáp, Phường Thủ Đức",
+      "lat": 10.8210255,
+      "lng": 106.758185,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/11845765017"
+    },
+    {
+      "id": "L1-10",
+      "name": "Bình Thái",
+      "address": "Đường Võ Nguyên Giáp, Phường Thủ Đức",
+      "lat": 10.8322338,
+      "lng": 106.7637895,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/11845612432"
+    },
+    {
+      "id": "L1-11",
+      "name": "Thủ Đức",
+      "address": "Ngã tư Thủ Đức, Phường Thủ Đức",
+      "lat": 10.8460086,
+      "lng": 106.7715498,
+      "aliases": [],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/13406520626"
+    },
+    {
+      "id": "L1-12",
+      "name": "Khu Công nghệ cao",
+      "address": "Đường Song hành Xa Lộ Hà Nội, Phường Linh Xuân",
+      "lat": 10.8587115,
+      "lng": 106.7885901,
+      "aliases": ["Ga SHTP", "SHTP"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/11845612433"
+    },
+    {
+      "id": "L1-13",
+      "name": "Đại học Quốc gia",
+      "address": "Hẻm 9 Quốc lộ 1A, Phường Linh Xuân",
+      "lat": 10.866036,
+      "lng": 106.8009394,
+      "aliases": ["ĐH Quốc gia", "Ga ĐH Quốc gia"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/13097674764"
+    },
+    {
+      "id": "L1-14",
+      "name": "Bến xe Suối Tiên",
+      "address": "Xa lộ Hà Nội, khu Bến xe Miền Đông mới",
+      "lat": 10.8791067,
+      "lng": 106.8138826,
+      "aliases": ["Suối Tiên", "Ga Suối Tiên", "Suoi Tien Terminal"],
+      "pointKind": "entrance",
+      "sourceUrl": "https://www.openstreetmap.org/node/12942121403"
+    }
+  ]
+}

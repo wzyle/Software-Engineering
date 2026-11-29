@@ -11,6 +11,8 @@ describe("loadConfig", () => {
       geminiApiKey: undefined,
       mapboxToken: undefined,
       routingUrl: undefined,
+      routingFootUrl: undefined,
+      routingMinIntervalMs: 1000,
     });
     expect(config.corsOrigins).toEqual(["http://localhost:5173", "http://127.0.0.1:5173"]);
   });

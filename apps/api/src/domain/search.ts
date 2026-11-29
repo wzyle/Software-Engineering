@@ -22,12 +22,36 @@ export interface Destination {
   priority: number;
 }
 
-/** What the query text said. Informational: explicit budget and filters win over it. */
+/** Rent bounds in VND per month. Inclusivity only matters for a bound that is present. */
+export interface PriceRange {
+  min: number | null;
+  max: number | null;
+  minInclusive: boolean;
+  maxInclusive: boolean;
+}
+
+/** A catalogue place named in the query text. */
+export interface ParsedDestination {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+/**
+ * What the query text said. In a saved search `budget` and `priceRange` are the bounds that were
+ * used: a bound of the request replaces the one read from the text. Explicit filters also win, but
+ * the other fields stay as read.
+ */
 export interface ParsedQuery {
+  /** Upper rent bound, or null. The lower bound is in priceRange. */
   budget: number | null;
+  priceRange?: PriceRange | null;
   district: string[];
   amenities: string[];
   roomType: string | null;
+  /** Missing in searches saved before the field existed. */
+  minArea?: number | null;
+  destinations?: ParsedDestination[];
 }
 
 /** The filters a search actually used (explicit values, otherwise the parsed ones). */
@@ -60,8 +84,10 @@ export interface Search {
   /** null when the search had no text */
   query: string | null;
   parsed: ParsedQuery;
-  /** null means no price limit */
+  /** Upper rent bound; null means no upper limit */
   budget: number | null;
+  /** The bounds the search used: `max` equals budget. null means no price bound at all. */
+  priceRange?: PriceRange | null;
   importance: Importance;
   destinations: Destination[];
   analyzed: boolean;

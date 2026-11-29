@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { DestinationDialog } from "@/components/destination/DestinationDialog";
-import { DestinationNotice } from "@/components/destination/DestinationNotice";
+import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { SEARCH_PLACES } from "@/data/places";
 import { AiSummary } from "@/features/compare/components/AiSummary";
 import { PickSavedDialog } from "@/features/compare/components/PickSavedDialog";
 import { RoomColumn } from "@/features/compare/components/RoomColumn";
@@ -15,21 +15,22 @@ import { CompareMapDialog } from "@/features/map/components/CompareMapDialog";
 import { useResource } from "@/hooks/useResource";
 import { useCompare } from "@/hooks/useStores";
 import { useToast } from "@/hooks/useToast";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { errorMessage } from "@/lib/apiError";
+import { addDestination, applyChange, DESTINATIONS_FULL_MESSAGE } from "@/lib/destinations";
 import { lastSearchStore, MAX_COMPARE_ROOMS } from "@/services/browserStores";
 import {
   ApiError,
   BROWSE_BUDGET,
-  changeDestinations,
   compareRooms,
   createSearch,
-  findDestination,
   fromDestination,
   readSearch,
-  toCommute,
-  toDestination,
+  toCommutes,
   toEvaluation,
   toRoom,
   type CompareResponse,
+  type SearchResponse,
 } from "@/services/searchApi";
 import styles from "./ComparePage.module.css";
 
@@ -39,6 +40,9 @@ const UNAVAILABLE = {
   NOT_FOUND: "Không còn tồn tại",
 };
 
+const roomIdsOf = (snapshot: SearchResponse) =>
+  new Set([...snapshot.results, ...snapshot.nearMatches].map(({ room }) => room.id));
+
 export function ComparePage() {
   const navigate = useNavigate();
   const { notify } = useToast();
@@ -46,9 +50,8 @@ export function ComparePage() {
   const routeSearchId = params.get("searchId");
   const compare = useCompare();
   const [mode, setMode] = useState<ViewMode>("all");
-  const [dialog, setDialog] = useState<"destination" | "pick" | null>(null);
+  const [picking, setPicking] = useState(false);
   const [map, setMap] = useState<{ focusId: string | null } | null>(null);
-  const [changingDestination, setChangingDestination] = useState(false);
 
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -60,30 +63,21 @@ export function ComparePage() {
             throw error;
           })
         : null;
-      let result: CompareResponse | null = null;
-      let outside: string[] = [];
-      if (ids.length >= 2) {
-        if (snapshot) {
-          try {
-            result = await compareRooms(snapshot.searchId, ids, signal);
-          } catch (error) {
-            if (routeSearchId || !(error instanceof ApiError) || error.status !== 422) throw error;
-          }
-        }
-        if (!result) {
-          snapshot = await createSearch(
-            { budget: BROWSE_BUDGET, destinations: snapshot?.destinations ?? [] },
-            signal,
-          );
-          const present = new Set(snapshot.results.map(({ room }) => room.id));
-          const available = ids.filter((id) => present.has(id));
-          outside = ids.filter((id) => !present.has(id));
-          if (available.length >= 2)
-            result = await compareRooms(snapshot.searchId, available, signal);
-        }
-      } else if (!snapshot && ids.length === 1) {
-        snapshot = await createSearch({ budget: BROWSE_BUDGET }, signal);
+      // Without a search in the address, a browse search gives the selected rooms a context.
+      const missing = !snapshot || ids.some((id) => !roomIdsOf(snapshot as SearchResponse).has(id));
+      if (!routeSearchId && ids.length > 0 && missing) {
+        snapshot = await createSearch(
+          { budget: BROWSE_BUDGET, destinations: snapshot?.destinations ?? [] },
+          signal,
+        );
       }
+      const present = snapshot ? roomIdsOf(snapshot) : new Set<string>();
+      const inside = ids.filter((id) => present.has(id));
+      const outside = ids.filter((id) => !present.has(id));
+      const result: CompareResponse | null =
+        snapshot && inside.length >= 2
+          ? await compareRooms(snapshot.searchId, inside, signal)
+          : null;
       return { snapshot, result, outside };
     },
     [compare.ids, routeSearchId],
@@ -94,23 +88,24 @@ export function ComparePage() {
   );
   const data = resource.status === "ready" ? resource.data : null;
   const snapshot = data?.snapshot ?? null;
-  const destination = snapshot?.destinations[0] ? fromDestination(snapshot.destinations[0]) : null;
+  const destinations = snapshot?.destinations.map(fromDestination) ?? [];
   const allRooms = [...(snapshot?.results ?? []), ...(snapshot?.nearMatches ?? [])].map(
     ({ room }) => toRoom(room),
   );
   const items = (data?.result?.rooms ?? []).map((item) => ({
     room: toRoom(item.room),
     evaluation: toEvaluation(item.evaluation),
-    commute: toCommute(item.commutes[0]),
+    commutes: toCommutes(destinations, item.commutes),
   }));
   const rooms = items.map(({ room }) => room);
+  const amenities = [...new Set(rooms.flatMap((room) => room.amen))];
   const summary = data?.result?.summary ?? null;
   const unavailable = [
     ...(data?.result?.unavailableRooms ?? []).map(({ roomId, reason }) => ({
       id: roomId,
       message: UNAVAILABLE[reason],
     })),
-    ...(data?.outside ?? []).map((id) => ({ id, message: "Phòng không còn trong danh sách" })),
+    ...(data?.outside ?? []).map((id) => ({ id, message: "Không thuộc lượt tìm này" })),
   ];
 
   const changeMode = (next: ViewMode) => {
@@ -119,27 +114,11 @@ export function ComparePage() {
       document.querySelector(`[data-sec="${next}"]`)?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const setDestination = async (name: string) => {
-    if (changingDestination || resource.status === "loading") return;
-    setChangingDestination(true);
-    try {
-      const place = await findDestination(name);
-      if (!place) {
-        notify("Chưa tìm thấy địa điểm.");
-        return;
-      }
-      const updated = snapshot
-        ? await changeDestinations(snapshot.searchId, place)
-        : await createSearch({ budget: BROWSE_BUDGET, destinations: [toDestination(place)] });
-      if (updated.searchId === routeSearchId) reload();
-      else setParams({ searchId: updated.searchId }, { replace: true });
-      notify("Đã đặt điểm đến");
-    } catch {
-      notify("Chưa cập nhật được điểm đến. Vui lòng thử lại.");
-    } finally {
-      setChangingDestination(false);
-    }
-  };
+  const trip = useTripDestinations(snapshot?.searchId ?? null, destinations, (id) => {
+    if (id === routeSearchId) reload();
+    else setParams({ searchId: id }, { replace: true });
+  });
+  const busy = trip.busy || resource.status === "loading";
 
   const searchLink = ROUTES.searchSnapshot(routeSearchId);
   return (
@@ -157,19 +136,21 @@ export function ComparePage() {
             Quay lại tìm kiếm
           </Link>
           <h1 className={styles.h1}>So sánh phòng</h1>
-          <DestinationNotice
-            destination={destination?.n ?? null}
-            onSet={() => setDialog("destination")}
+          <DestinationBar
+            destinations={destinations}
+            options={SEARCH_PLACES}
+            disabled={busy}
+            onChange={(change) => void trip.save(applyChange(destinations, change), change)}
           />
         </div>
         <div className={styles.headActions}>
           <Button
             variant="secondary"
-            iconLeft="bookmark"
+            iconLeft="add"
             disabled={!snapshot}
-            onClick={() => setDialog("pick")}
+            onClick={() => setPicking(true)}
           >
-            Thêm phòng từ đã lưu
+            Thêm phòng
           </Button>
           {rooms.length > 0 && (
             <Button variant="secondary" iconLeft="map" onClick={() => setMap({ focusId: null })}>
@@ -184,22 +165,27 @@ export function ComparePage() {
         </div>
       </div>
       {unavailable.length > 0 && (
-        <ul role="status" className="text-small">
-          {unavailable.map(({ id, message }) => (
-            <li key={id}>
-              {allRooms.find((room) => room.id === id)?.name ?? `Phòng …${id.slice(-6)}`} ·{" "}
-              {message}{" "}
-              <Button variant="tertiary" onClick={() => compare.toggle(id)}>
-                Bỏ chọn
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <section role="status" aria-labelledby="unavailable-heading" className="text-small">
+          <h2 id="unavailable-heading" className="text-h3">
+            Phòng không so sánh được
+          </h2>
+          <ul>
+            {unavailable.map(({ id, message }) => (
+              <li key={id}>
+                {allRooms.find((room) => room.id === id)?.name ?? `Phòng …${id.slice(-6)}`} ·{" "}
+                {message}{" "}
+                <Button variant="tertiary" onClick={() => compare.toggle(id)}>
+                  Bỏ chọn
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {resource.status === "error" ? (
         <EmptyState
           icon="cloud_off"
-          message="Chưa tải được kết quả so sánh."
+          message={errorMessage(resource.error, "Chưa tải được kết quả so sánh.")}
           actionLabel="Tải lại"
           onAction={reload}
         />
@@ -222,18 +208,18 @@ export function ComparePage() {
               className={styles.grid}
               style={{ "--n": rooms.length, "--rows": 6 } as React.CSSProperties}
             >
-              {items.map(({ room, evaluation, commute }) => (
+              {items.map(({ room, evaluation, commutes }) => (
                 <RoomColumn
                   key={room.id}
                   room={room}
-                  destination={destination}
+                  commutes={commutes}
+                  amenities={amenities}
                   mode={mode}
                   tags={[
                     ...(summary?.bestPrice === room.id ? ["Rẻ nhất"] : []),
                     ...(summary?.bestCommute === room.id ? ["Gần nhất"] : []),
                   ]}
                   evaluation={evaluation}
-                  commute={commute}
                   searchId={snapshot?.searchId}
                   recommended={summary?.bestOverall === room.id}
                   onRemove={compare.toggle}
@@ -245,7 +231,9 @@ export function ComparePage() {
           {summary ? (
             <AiSummary rooms={rooms} summary={summary} />
           ) : (
-            <p role="status">Còn một phòng khả dụng trong lượt so sánh.</p>
+            <p role="status">
+              Chỉ còn một phòng khả dụng nên chưa có kết luận so sánh. Hãy chọn thêm phòng.
+            </p>
           )}
         </>
       ) : (
@@ -256,30 +244,25 @@ export function ComparePage() {
           onAction={() => navigate(searchLink)}
         />
       )}
-      <DestinationDialog
-        open={dialog === "destination"}
-        initialValue={destination?.n ?? ""}
-        onClose={() => setDialog(null)}
-        onConfirm={(name) => {
-          void setDestination(name);
-          setDialog(null);
-        }}
-      />
       <PickSavedDialog
-        open={dialog === "pick"}
+        open={picking}
         rooms={allRooms}
         selectedIds={compare.ids}
         onToggle={compare.toggle}
-        onClose={() => setDialog(null)}
+        onClose={() => setPicking(false)}
       />
       {map && rooms.length > 0 && (
         <CompareMapDialog
           rooms={rooms}
-          destination={destination}
+          destinations={destinations}
           focusId={map.focusId}
-          commutes={new Map(items.map(({ room, commute }) => [room.id, commute]))}
+          commutes={new Map(items.map(({ room, commutes }) => [room.id, commutes]))}
           onClose={() => setMap(null)}
-          onSetDestination={setDestination}
+          onAddDestination={(place) => {
+            const result = addDestination(destinations, place);
+            if (result.ok) void trip.save(result.list, { kind: "add", place });
+            else if (result.reason === "full") notify(DESTINATIONS_FULL_MESSAGE);
+          }}
         />
       )}
     </main>

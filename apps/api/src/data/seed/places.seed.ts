@@ -5,12 +5,7 @@ export interface PlaceSeed {
   lng: number;
 }
 
-export interface MetroStation {
-  name: string;
-  lat: number;
-  lng: number;
-}
-
+/** Destinations the seed data refers to. Suggestions come from packages/geo-data/catalog.json. */
 export const PLACES: readonly PlaceSeed[] = [
   {
     name: "Tòa nhà Bitexco (Q.1)",
@@ -44,14 +39,4 @@ export const PLACES: readonly PlaceSeed[] = [
     lat: 10.87,
     lng: 106.803,
   },
-];
-
-export const METRO_STATIONS: readonly MetroStation[] = [
-  { name: "Bến Thành", lat: 10.7726, lng: 106.6981 },
-  { name: "Nhà hát Thành phố", lat: 10.7769, lng: 106.7033 },
-  { name: "Ba Son", lat: 10.7842, lng: 106.7066 },
-  { name: "Văn Thánh", lat: 10.796, lng: 106.7151 },
-  { name: "Tân Cảng", lat: 10.7996, lng: 106.721 },
-  { name: "Thảo Điền", lat: 10.802, lng: 106.733 },
-  { name: "An Phú", lat: 10.8, lng: 106.746 },
 ];

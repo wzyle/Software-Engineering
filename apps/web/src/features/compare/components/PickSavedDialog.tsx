@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { useSavedRoomIds } from "@/hooks/useRooms";
 import { MAX_COMPARE_ROOMS } from "@/services/browserStores";
 import { formatVnd } from "@/lib/formatters";
 import type { Room } from "@/types/room";
@@ -8,13 +7,14 @@ import styles from "./PickSavedDialog.module.css";
 
 interface PickSavedDialogProps {
   open: boolean;
+  /** Rooms of the current search: only these can be compared. */
   rooms: readonly Room[];
   selectedIds: readonly string[];
   onToggle: (id: string) => void;
   onClose: () => void;
 }
 
-/** Lets the user add saved rooms to the comparison, up to the limit. */
+/** Lets the user add rooms of the search to the comparison, up to the limit. */
 export function PickSavedDialog({
   open,
   rooms,
@@ -22,20 +22,12 @@ export function PickSavedDialog({
   onToggle,
   onClose,
 }: PickSavedDialogProps) {
-  const saved = useSavedRoomIds();
   const full = selectedIds.length >= MAX_COMPARE_ROOMS;
-  const savedRooms =
-    saved.status === "ready"
-      ? saved.data.flatMap((id) => {
-          const room = rooms.find((r) => r.id === id);
-          return room ? [room] : [];
-        })
-      : [];
 
   return (
     <Dialog
       open={open}
-      title="Thêm phòng từ đã lưu"
+      title="Thêm phòng để so sánh"
       onClose={onClose}
       footer={
         <Button variant="primary" onClick={onClose}>
@@ -46,9 +38,9 @@ export function PickSavedDialog({
       <p className={`text-small muted ${styles.count}`}>
         Đã chọn {selectedIds.length}/{MAX_COMPARE_ROOMS} phòng.
       </p>
-      {saved.status === "loading" && <p className="text-small">Đang tải phòng đã lưu…</p>}
+      {rooms.length === 0 && <p className="text-small">Lượt tìm này chưa có phòng nào.</p>}
       <div className={styles.list}>
-        {savedRooms.map((room) => {
+        {rooms.map((room) => {
           const on = selectedIds.includes(room.id);
           const disabled = !on && full;
           return (

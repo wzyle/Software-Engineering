@@ -17,14 +17,14 @@ export function HostCard({ host, phoneVisible, onRevealPhone }: HostCardProps) {
         </span>
         <div>
           <div className={styles.bold}>{host.name}</div>
-          <div className="text-small muted">
-            {host.role} · {host.since}
-          </div>
+          {host.zalo && <div className="text-small muted">Zalo: {host.zalo}</div>}
         </div>
       </div>
-      <Button variant="secondary" iconLeft="call" fullWidth onClick={onRevealPhone}>
-        {phoneVisible ? host.phone : `Hiện số ${host.masked}`}
-      </Button>
+      {host.phone && (
+        <Button variant="secondary" iconLeft="call" fullWidth onClick={onRevealPhone}>
+          {phoneVisible ? host.phone : `Hiện số ${host.masked}`}
+        </Button>
+      )}
     </div>
   );
 }

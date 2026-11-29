@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { ExternalServiceError, type FetchFn } from "../../common/http.js";
 import { HttpGeminiClient } from "./gemini.client.js";
 import { MapboxGeocodingClient, StaticGeocodingClient } from "./geocoding.client.js";
-import { NoopRoutingClient, OsrmRoutingClient } from "./routing.client.js";
+import { RequestSpacer } from "./request-spacer.js";
+import {
+  MAX_TABLE_COORDINATES,
+  NoopRoutingClient,
+  OsrmRoutingClient,
+  ROUTING_USER_AGENT,
+  TABLE_MAX_WAIT_MS,
+  TABLE_TIMEOUT_MS,
+  type OsrmOptions,
+} from "./routing.client.js";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -18,34 +27,114 @@ function fakeFetch(handler: (url: string, init: RequestInit) => Response | Promi
 const from = { lat: 10.7742, lng: 106.6665 };
 const to = { lat: 10.7721, lng: 106.6604 };
 
+const osrm = (fetchFn: FetchFn, extra: Partial<OsrmOptions> = {}) =>
+  new OsrmRoutingClient({ roadUrl: "https://osrm.test/", timeoutMs: 1000, fetchFn, ...extra });
+
+const routeAnswer = {
+  code: "Ok",
+  routes: [
+    {
+      distance: 1834.2,
+      duration: 312,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [106.6665, 10.7742],
+          [106.6604, 10.7721],
+        ],
+      },
+    },
+  ],
+};
+
 describe("OsrmRoutingClient", () => {
-  it("returns the road distance in km", async () => {
-    const fetchFn = fakeFetch(() => jsonResponse({ code: "Ok", routes: [{ distance: 1834.2 }] }));
-    const client = new OsrmRoutingClient("https://osrm.test/", 1000, fetchFn);
-    expect(await client.route(from, to)).toEqual({ distanceKm: 1.8342 });
+  it("returns distance, the service duration and the shape as [lat, lng]", async () => {
+    const fetchFn = fakeFetch(() => jsonResponse(routeAnswer));
+    expect(await osrm(fetchFn).route(from, to, "motorbike")).toEqual({
+      distanceKm: 1.8342,
+      durationMin: 5.2,
+      geometry: [
+        [10.7742, 106.6665],
+        [10.7721, 106.6604],
+      ],
+    });
     expect(fetchFn.mock.calls[0]?.[0]).toBe(
-      "https://osrm.test/route/v1/driving/106.6665,10.7742;106.6604,10.7721?overview=false",
+      "https://osrm.test/route/v1/driving/106.6665,10.7742;106.6604,10.7721?overview=full&geometries=geojson",
+    );
+    const headers = new Headers(fetchFn.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("user-agent")).toBe(ROUTING_USER_AGENT);
+  });
+
+  it("asks the foot service for walking, and the road service when there is none", async () => {
+    const fetchFn = fakeFetch(() => jsonResponse(routeAnswer));
+    const split = osrm(fetchFn, { footUrl: "https://foot.test/routed-foot" });
+    await split.route(from, to, "walking");
+    await split.route(from, to, "motorbike");
+    await osrm(fetchFn).route(from, to, "walking");
+    expect(fetchFn.mock.calls.map(([url]) => String(url).split("/route/")[0])).toEqual([
+      "https://foot.test/routed-foot",
+      "https://osrm.test",
+      "https://osrm.test",
+    ]);
+  });
+
+  it("asks many pairs in one table request and converts metres to km", async () => {
+    const fetchFn = fakeFetch(() => jsonResponse({ code: "Ok", distances: [[1500], [null]] }));
+    expect(await osrm(fetchFn).distances([from, to], [to], "walking")).toEqual([[1.5], [null]]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn.mock.calls[0]?.[0]).toBe(
+      "https://osrm.test/table/v1/driving/106.6665,10.7742;106.6604,10.7721;106.6604,10.7721" +
+        "?sources=0;1&destinations=2&annotations=distance",
     );
   });
 
-  it("returns null when there is no route", async () => {
-    const fetchFn = fakeFetch(() => jsonResponse({ code: "NoRoute", routes: [] }));
-    expect(
-      await new OsrmRoutingClient("https://osrm.test", 1000, fetchFn).route(from, to),
-    ).toBeNull();
+  it("sends one table request and leaves the origins that do not fit unanswered", async () => {
+    const fetchFn = fakeFetch((url) => {
+      const sources = new URL(url).search.match(/sources=([^&]*)/)?.[1]?.split(";") ?? [];
+      return jsonResponse({ code: "Ok", distances: sources.map(() => [1000, 2000, 3000]) });
+    });
+    const origins = Array.from({ length: 112 }, (_, i) => ({ lat: 10 + i / 1000, lng: 106 }));
+    const rows = await osrm(fetchFn).distances(origins, [from, to, from], "motorbike");
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const path = new URL(String(fetchFn.mock.calls[0]?.[0])).pathname.split("/").at(-1) ?? "";
+    expect(path.split(";")).toHaveLength(MAX_TABLE_COORDINATES);
+    expect(rows).toHaveLength(112);
+    expect(rows[96]).toEqual([1, 2, 3]);
+    expect(rows[97]).toEqual([null, null, null]);
+  });
+
+  it("gives a table its own timeout, longer than that of a route", async () => {
+    const slow = vi.fn<FetchFn>(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    const client = osrm(slow, { timeoutMs: 100, tableTimeoutMs: 150 });
+    await expect(client.route(from, to, "walking")).rejects.toThrow("timed out after 100 ms");
+    await expect(client.distances([from], [to], "walking")).rejects.toThrow(
+      "timed out after 150 ms",
+    );
+    expect([TABLE_TIMEOUT_MS, TABLE_MAX_WAIT_MS]).toEqual([12_000, 12_000]);
+  });
+
+  it("returns null when there is no route and rejects a malformed table", async () => {
+    const none = fakeFetch(() => jsonResponse({ code: "NoRoute", routes: [] }));
+    expect(await osrm(none).route(from, to, "motorbike")).toBeNull();
+    const short = fakeFetch(() => jsonResponse({ code: "Ok", distances: [] }));
+    await expect(osrm(short).distances([from], [to], "motorbike")).rejects.toThrow(
+      /unexpected table response/,
+    );
   });
 
   it("throws ExternalServiceError on HTTP errors and network failures", async () => {
     const down = fakeFetch(() => jsonResponse({}, 503));
-    await expect(
-      new OsrmRoutingClient("https://osrm.test", 1000, down).route(from, to),
-    ).rejects.toThrow(ExternalServiceError);
+    await expect(osrm(down).route(from, to, "motorbike")).rejects.toThrow(ExternalServiceError);
     const broken = fakeFetch(() => {
       throw new TypeError("fetch failed");
     });
-    await expect(
-      new OsrmRoutingClient("https://osrm.test", 1000, broken).route(from, to),
-    ).rejects.toThrow(/request failed/);
+    await expect(osrm(broken).route(from, to, "motorbike")).rejects.toThrow(/request failed/);
   });
 
   it("times out slow responses", async () => {
@@ -55,15 +144,91 @@ describe("OsrmRoutingClient", () => {
           init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
     );
-    await expect(
-      new OsrmRoutingClient("https://osrm.test", 120, slow).route(from, to),
-    ).rejects.toThrow(/timed out/);
+    await expect(osrm(slow, { timeoutMs: 120 }).route(from, to, "motorbike")).rejects.toThrow(
+      /timed out/,
+    );
+  });
+});
+
+describe("RequestSpacer", () => {
+  /** A clock that moves only when the spacer sleeps or a fake request takes time. */
+  function fakeClock() {
+    let time = 0;
+    return {
+      now: () => time,
+      sleep: async (ms: number) => {
+        time += ms;
+      },
+      /** A request that records when it starts and takes `ms`. */
+      request: (starts: number[], ms: number) => async () => {
+        starts.push(time);
+        await Promise.resolve();
+        time += ms;
+      },
+    };
+  }
+
+  it("never overlaps requests and rests one interval after each one ends", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 60_000, clock.now, clock.sleep);
+    const starts: number[] = [];
+    await Promise.all([1, 2, 3].map(() => spacer.run(clock.request(starts, 3000))));
+    expect(starts).toEqual([0, 4000, 8000]);
+  });
+
+  it("goes on after a failed request", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 60_000, clock.now, clock.sleep);
+    const failed = spacer.run(() => Promise.reject(new Error("HTTP 429")));
+    const next = spacer.run(async () => "ok");
+    await expect(failed).rejects.toThrow("HTTP 429");
+    await expect(next).resolves.toBe("ok");
+  });
+
+  it("refuses a request that cannot start in time", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 1500, clock.now, clock.sleep);
+    const starts: number[] = [];
+    const results = await Promise.allSettled(
+      [1, 2, 3, 4].map(() => spacer.run(clock.request(starts, 2000))),
+    );
+    // the second one waits too long for the first, the others are not even queued behind it
+    expect(results[0]?.status).toBe("fulfilled");
+    expect(results.at(-1)).toMatchObject({ status: "rejected" });
+    expect((results.at(-1) as PromiseRejectedResult).reason).toBeInstanceOf(ExternalServiceError);
+    expect(starts.length).toBeLessThan(4);
+  });
+
+  it("lets one request wait longer than the usual limit", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 500, clock.now, clock.sleep);
+    const starts: number[] = [];
+    await Promise.all([
+      spacer.run(clock.request(starts, 3000)),
+      spacer.run(clock.request(starts, 100), 12_000),
+    ]);
+    expect(starts).toEqual([0, 4000]);
+  });
+
+  it("does not queue anything with an interval of 0", async () => {
+    const spacer = new RequestSpacer(0, 10);
+    let running = 0;
+    let most = 0;
+    const request = async () => {
+      most = Math.max(most, ++running);
+      await Promise.resolve();
+      running--;
+    };
+    await Promise.all([spacer.run(request), spacer.run(request)]);
+    expect(most).toBe(2);
   });
 });
 
 describe("NoopRoutingClient", () => {
   it("never answers", async () => {
-    expect(await new NoopRoutingClient().route()).toBeNull();
+    const client = new NoopRoutingClient();
+    expect(await client.route()).toBeNull();
+    expect(await client.distances([from, to], [to])).toEqual([[null], [null]]);
   });
 });
 

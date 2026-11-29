@@ -22,7 +22,8 @@ describe("seed data", () => {
 
   it("has AVAILABLE, RENTED and REMOVED rooms", () => {
     const statuses = createSeedData().rooms.map((room) => room.status);
-    expect(statuses.filter((s) => s === "AVAILABLE")).toHaveLength(12);
+    expect(statuses.filter((s) => s === "AVAILABLE")).toHaveLength(112);
+    expect(statuses).toHaveLength(114);
     expect(statuses).toContain("RENTED");
     expect(statuses).toContain("REMOVED");
   });
@@ -56,12 +57,12 @@ describe("seedDatabase (idempotent upserts)", () => {
   it("writes every room and the cached route as upserts keyed by fixed ids", async () => {
     const { models, rooms, commuteCache } = fakeModels();
     const summary = await seedDatabase(models);
-    expect(summary).toEqual({ rooms: 14, commuteCache: 1 });
+    expect(summary).toEqual({ rooms: 114, commuteCache: 1 });
 
     const roomOps = rooms.mock.calls[0]?.[0] as Array<{
       replaceOne: { filter: { _id: { toHexString(): string } }; upsert: boolean };
     }>;
-    expect(roomOps).toHaveLength(14);
+    expect(roomOps).toHaveLength(114);
     expect(roomOps.every((op) => op.replaceOne.upsert)).toBe(true);
     expect(roomOps[0]?.replaceOne.filter._id.toHexString()).toBe(rid(1));
 

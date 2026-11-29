@@ -5,7 +5,11 @@ import {
   StaticGeocodingClient,
   type GeocodingClient,
 } from "./geocoding.client.js";
+import { RequestSpacer } from "./request-spacer.js";
 import { NoopRoutingClient, OsrmRoutingClient, type RoutingClient } from "./routing.client.js";
+
+/** A route request that would wait longer than this for its turn is answered by an estimate. */
+const ROUTING_MAX_WAIT_MS = 10_000;
 
 export interface Clients {
   /** undefined when no GEMINI_API_KEY is set; callers then use their rule-based fallback. */
@@ -20,10 +24,15 @@ export function createClients(config: AppConfig): Clients {
   const timeout = config.externalTimeoutMs;
   return {
     gemini: config.geminiApiKey
-      ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, timeout)
+      ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, config.geminiTimeoutMs)
       : undefined,
     routing: config.routingUrl
-      ? new OsrmRoutingClient(config.routingUrl, timeout)
+      ? new OsrmRoutingClient({
+          roadUrl: config.routingUrl,
+          footUrl: config.routingFootUrl,
+          timeoutMs: timeout,
+          spacer: new RequestSpacer(config.routingMinIntervalMs, ROUTING_MAX_WAIT_MS),
+        })
       : new NoopRoutingClient(),
     remoteGeocoding: config.mapboxToken
       ? new MapboxGeocodingClient(config.mapboxToken, timeout)
