@@ -139,13 +139,15 @@ export class OsrmRoutingClient implements RoutingClient {
     const { roadUrl, footUrl, timeoutMs, spacer, fetchFn = fetch } = this.options;
     const base = (mode === "walking" ? (footUrl ?? roadUrl) : roadUrl).replace(/\/+$/, "");
     const coordinates = points.map(({ lat, lng }) => `${lng},${lat}`).join(";");
-    await spacer?.wait();
-    return fetchJson(
-      "routing",
-      fetchFn,
-      `${base}/${service}/v1/driving/${coordinates}?${query}`,
-      { headers: { "User-Agent": ROUTING_USER_AGENT } },
-      timeoutMs,
-    );
+    // The timeout starts when the request is sent, not while it waits for its turn.
+    const send = () =>
+      fetchJson(
+        "routing",
+        fetchFn,
+        `${base}/${service}/v1/driving/${coordinates}?${query}`,
+        { headers: { "User-Agent": ROUTING_USER_AGENT } },
+        timeoutMs,
+      );
+    return spacer ? spacer.run(send) : send();
   }
 }

@@ -133,37 +133,65 @@ describe("OsrmRoutingClient", () => {
 });
 
 describe("RequestSpacer", () => {
+  /** A clock that moves only when the spacer sleeps or a fake request takes time. */
   function fakeClock() {
     let time = 0;
-    const waits: number[] = [];
     return {
-      waits,
       now: () => time,
       sleep: async (ms: number) => {
-        waits.push(ms);
+        time += ms;
       },
-      advance: (ms: number) => (time += ms),
+      /** A request that records when it starts and takes `ms`. */
+      request: (starts: number[], ms: number) => async () => {
+        starts.push(time);
+        await Promise.resolve();
+        time += ms;
+      },
     };
   }
 
-  it("keeps requests one interval apart", async () => {
+  it("never overlaps requests and rests one interval after each one ends", async () => {
     const clock = fakeClock();
-    const spacer = new RequestSpacer(1000, 10_000, clock.now, clock.sleep);
-    await spacer.wait();
-    await spacer.wait();
-    await spacer.wait();
-    expect(clock.waits).toEqual([1000, 2000]);
-    clock.advance(5000);
-    await spacer.wait();
-    expect(clock.waits).toEqual([1000, 2000]);
+    const spacer = new RequestSpacer(1000, 60_000, clock.now, clock.sleep);
+    const starts: number[] = [];
+    await Promise.all([1, 2, 3].map(() => spacer.run(clock.request(starts, 3000))));
+    expect(starts).toEqual([0, 4000, 8000]);
   });
 
-  it("refuses a request that would wait too long", async () => {
+  it("goes on after a failed request", async () => {
+    const clock = fakeClock();
+    const spacer = new RequestSpacer(1000, 60_000, clock.now, clock.sleep);
+    const failed = spacer.run(() => Promise.reject(new Error("HTTP 429")));
+    const next = spacer.run(async () => "ok");
+    await expect(failed).rejects.toThrow("HTTP 429");
+    await expect(next).resolves.toBe("ok");
+  });
+
+  it("refuses a request that cannot start in time", async () => {
     const clock = fakeClock();
     const spacer = new RequestSpacer(1000, 1500, clock.now, clock.sleep);
-    await spacer.wait();
-    await spacer.wait();
-    await expect(spacer.wait()).rejects.toThrow(ExternalServiceError);
+    const starts: number[] = [];
+    const results = await Promise.allSettled(
+      [1, 2, 3, 4].map(() => spacer.run(clock.request(starts, 2000))),
+    );
+    // the second one waits too long for the first, the others are not even queued behind it
+    expect(results[0]?.status).toBe("fulfilled");
+    expect(results.at(-1)).toMatchObject({ status: "rejected" });
+    expect((results.at(-1) as PromiseRejectedResult).reason).toBeInstanceOf(ExternalServiceError);
+    expect(starts.length).toBeLessThan(4);
+  });
+
+  it("does not queue anything with an interval of 0", async () => {
+    const spacer = new RequestSpacer(0, 10);
+    let running = 0;
+    let most = 0;
+    const request = async () => {
+      most = Math.max(most, ++running);
+      await Promise.resolve();
+      running--;
+    };
+    await Promise.all([spacer.run(request), spacer.run(request)]);
+    expect(most).toBe(2);
   });
 });
 
