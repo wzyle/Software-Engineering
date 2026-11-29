@@ -14,6 +14,7 @@ import {
   destinationsStore,
   appliedStore,
   preferencesStore,
+  rememberSearch,
 } from "@/services/browserStores";
 import {
   API_IMPORTANCE,
@@ -41,7 +42,7 @@ import {
   type DestinationChange,
   type TripDestination,
 } from "@/lib/destinations";
-import { pickPlace } from "@/lib/pickPlace";
+import { findPlace } from "@/lib/findPlace";
 import { isAnalysisFresh } from "@/lib/scoring";
 import type { Preferences } from "@/types/preferences";
 import type { AnalysisStatus, SearchFilters, SortKey } from "@/types/search";
@@ -91,7 +92,7 @@ async function runCreate(
 
   if (command.initialDestination) {
     const name = command.initialDestination;
-    const place = pickPlace(name, await suggestPlaces(name, signal));
+    const { place } = await findPlace(name, suggestPlaces, signal);
     if (place) {
       const added = addDestination(destinationsStore.getSnapshot(), place);
       if (added.ok) destinationsStore.set(added.list);
@@ -368,6 +369,7 @@ export function useSearchPage() {
         ? () => create(query, null)
         : reload,
     submit() {
+      rememberSearch(query);
       if (query.trim() !== command.query.trim()) {
         preferencesStore.set(startSentenceSearch(preferencesStore.getSnapshot()));
       }

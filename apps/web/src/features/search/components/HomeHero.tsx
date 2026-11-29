@@ -5,7 +5,10 @@ import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Chip } from "@/components/ui/Chip";
 import { HOME_PLACES } from "@/data/places";
 import { useChosenDestinations } from "@/hooks/useStores";
-import { applyChange } from "@/lib/destinations";
+import { useToast } from "@/hooks/useToast";
+import { addDestination, applyChange, DESTINATIONS_FULL_MESSAGE } from "@/lib/destinations";
+import { rememberSearch } from "@/services/browserStores";
+import { RecentHistory } from "./RecentHistory";
 import { SearchBox } from "./SearchBox";
 import styles from "./HomeHero.module.css";
 
@@ -30,8 +33,11 @@ export function HomeHero() {
       return next;
     });
 
-  const submit = () => {
-    const trimmed = query.trim();
+  const { notify } = useToast();
+
+  const submit = (text: string = query) => {
+    const trimmed = text.trim();
+    rememberSearch(trimmed);
     const params = new URLSearchParams();
     // The chosen destinations are shared through storage; an empty box stays empty.
     params.set("q", trimmed);
@@ -48,7 +54,7 @@ export function HomeHero() {
           </p>
         </div>
         <div className={styles.search}>
-          <SearchBox variant="hero" value={query} onChange={setQuery} onSubmit={submit} />
+          <SearchBox variant="hero" value={query} onChange={setQuery} onSubmit={() => submit()} />
           <div className={styles.chips}>
             <DestinationBar
               destinations={destinations}
@@ -66,6 +72,15 @@ export function HomeHero() {
               />
             ))}
           </div>
+          <RecentHistory
+            onSearch={submit}
+            onPlace={(place) => {
+              const result = addDestination(destinations, place);
+              if (result.ok) setDestinations(result.list);
+              else if (result.reason === "full") notify(DESTINATIONS_FULL_MESSAGE);
+              else notify("Địa điểm này đã có trong danh sách.");
+            }}
+          />
         </div>
       </div>
     </section>

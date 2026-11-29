@@ -5,7 +5,9 @@ import {
   compareStore,
   destinationsStore,
   MAX_COMPARE_ROOMS,
+  placeHistoryStore,
   preferencesStore,
+  searchHistoryStore,
 } from "@/services/browserStores";
 import type { AppliedPreferences, Preferences } from "@/types/preferences";
 
@@ -17,6 +19,9 @@ function useStore<T>(store: Store<T>): T {
 export function useChosenDestinations() {
   return [useStore(destinationsStore), destinationsStore.set] as const;
 }
+
+export const useSearchHistory = () => useStore(searchHistoryStore);
+export const usePlaceHistory = () => useStore(placeHistoryStore);
 
 export function usePreferences(): readonly [Preferences, (prefs: Preferences) => void] {
   return [useStore(preferencesStore), preferencesStore.set];

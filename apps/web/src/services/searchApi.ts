@@ -107,9 +107,10 @@ export const mentionedPlaces = (parsed: SearchResponse["parsed"]): Place[] =>
     lng,
   }));
 
-export const suggestPlaces = (query: string, signal?: AbortSignal) =>
+/** `external` also searches the map: only for a search the user submitted, never while typing. */
+export const suggestPlaces = (query: string, signal?: AbortSignal, external = false) =>
   apiRequest<Array<Omit<Destination, "priority">>>(
-    `/places/suggest?q=${encodeURIComponent(query)}`,
+    `/places/suggest?q=${encodeURIComponent(query)}${external ? "&external=true" : ""}`,
     "GET",
     undefined,
     signal,
