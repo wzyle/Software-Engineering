@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Mongoose } from "mongoose";
+import { describe, expect, it, vi } from "vitest";
 import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import type { Search } from "../../domain/search.js";
 import type { CachedCommute } from "../repositories/commute-cache.repository.js";
@@ -10,7 +11,14 @@ import {
   roomToDoc,
   searchToDoc,
 } from "../repositories/mongo/mappers.js";
-import { createCommuteCacheSchema, createRoomSchema, type CommuteCacheDoc } from "./schemas.js";
+import {
+  createCommuteCacheSchema,
+  createRoomSchema,
+  createSearchSchema,
+  type CommuteCacheDoc,
+  type Models,
+} from "./schemas.js";
+import { seedExpandedDemo } from "./seed.js";
 import { rid } from "../../test-utils/ids.js";
 
 // These tests cover the pure parts of the Mongo layer. Queries against a real server are not
@@ -25,7 +33,7 @@ describe("Mongo mappers", () => {
     expect(docToRoom(doc)).toEqual(room);
   });
 
-  it("round-trips a search with its snapshot", () => {
+  it("round-trips a search with its snapshot", async () => {
     const commutes = [
       {
         destinationName: "ĐH Bách Khoa",
@@ -57,7 +65,33 @@ describe("Mongo mappers", () => {
     const doc = searchToDoc(search);
     expect(doc.destinations[0]?.location.coordinates).toEqual([106.6604, 10.7721]);
     expect(doc.results[0]?.roomId.toHexString()).toBe(rid(1));
-    expect(docToSearch(doc)).toEqual(search);
+    const legacyRange = { min: null, max: 4_000_000, minInclusive: true, maxInclusive: true };
+    expect(docToSearch(doc)).toEqual({
+      ...search,
+      priceRange: legacyRange,
+      parsed: { ...search.parsed, priceRange: legacyRange },
+    });
+
+    const parsedRange = {
+      min: 3_000_000,
+      max: 5_000_000,
+      minInclusive: false,
+      maxInclusive: false,
+    };
+    const appliedRange = { ...parsedRange, max: null };
+    const newSearch: Search = {
+      ...search,
+      budget: null,
+      priceRange: appliedRange,
+      parsed: { ...search.parsed, budget: parsedRange.max, priceRange: parsedRange },
+    };
+    const SearchModel = new Mongoose().model("TestSearch", createSearchSchema());
+    const stored = new SearchModel(searchToDoc(newSearch));
+    await expect(stored.validate()).resolves.toBeUndefined();
+    expect(docToSearch(stored.toObject())).toEqual(newSearch);
+
+    const cleared = { ...search, priceRange: null, parsed: { ...search.parsed, priceRange: null } };
+    expect(docToSearch(searchToDoc(cleared))).toEqual(cleared);
   });
 
   it("round-trips a search without text, budget or analysis", () => {
@@ -75,7 +109,11 @@ describe("Mongo mappers", () => {
       createdAt: new Date("2026-11-24T10:00:00Z"),
       updatedAt: new Date("2026-11-24T10:00:00Z"),
     };
-    expect(docToSearch(searchToDoc(search))).toEqual(search);
+    expect(docToSearch(searchToDoc(search))).toEqual({
+      ...search,
+      priceRange: null,
+      parsed: { ...search.parsed, priceRange: null },
+    });
   });
 
   it("round-trips a commute cache entry and treats missing metro fields as null", () => {
@@ -97,6 +135,50 @@ describe("Mongo mappers", () => {
     delete stored.metroMin;
     delete stored.metroStation;
     expect(docToCache(stored as CommuteCacheDoc)).toEqual(entry);
+  });
+});
+
+describe("expanded demo seeding", () => {
+  it("counts missing rooms in a dry run and writes only insert-on-miss operations", async () => {
+    const countDocuments = vi.fn().mockResolvedValue(14);
+    const createIndexes = vi.fn().mockResolvedValue(undefined);
+    const bulkWrite = vi.fn().mockResolvedValueOnce({ upsertedCount: 100 }).mockResolvedValueOnce({
+      upsertedCount: 0,
+    });
+    const model = { db: { name: "homie_demo_preview" }, countDocuments, createIndexes, bulkWrite };
+    const rooms = model as unknown as Models["rooms"];
+
+    await expect(seedExpandedDemo(rooms, true)).resolves.toEqual({
+      originalRooms: 14,
+      expandedRooms: 100,
+      roomsToInsert: 100,
+    });
+    expect(countDocuments).toHaveBeenCalledWith({ _id: { $in: expect.any(Array) } });
+    expect(createIndexes).not.toHaveBeenCalled();
+    expect(bulkWrite).not.toHaveBeenCalled();
+
+    await expect(seedExpandedDemo(rooms, false)).resolves.toMatchObject({ roomsToInsert: 100 });
+    await expect(seedExpandedDemo(rooms, false)).resolves.toMatchObject({ roomsToInsert: 0 });
+    const [firstRun, secondRun] = bulkWrite.mock.calls.map(([operations]) => operations);
+    expect(firstRun).toHaveLength(114);
+    expect(secondRun).toEqual(firstRun);
+    for (const operation of firstRun) {
+      expect(operation).toEqual({
+        updateOne: {
+          filter: { _id: expect.anything() },
+          update: { $setOnInsert: expect.objectContaining({ status: expect.any(String) }) },
+          upsert: true,
+        },
+      });
+    }
+
+    await expect(
+      seedExpandedDemo(
+        { ...model, db: { name: "homie_test" } } as unknown as Models["rooms"],
+        false,
+      ),
+    ).rejects.toThrow("Expanded demo requires --target=");
+    expect(bulkWrite).toHaveBeenCalledTimes(2);
   });
 });
 

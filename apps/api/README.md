@@ -172,6 +172,28 @@ Memory mode uses the prototype seed with 12 available rooms, one rented room, on
 
 In Atlas, open **Data Explorer → homie-pa4 → homie → rooms → Documents** to browse the demo rooms. Use `{ "images.0": { "$exists": true } }` to find rooms with images. Each of the 12 available demo rooms has its own illustrative photograph. The seed maps room IDs to URLs via `src/data/seed/demo-room-photos.json`. The web app serves the JPEGs from `apps/web/public/demo-rooms`.
 
+### Add the expanded demo catalog
+
+The expanded catalog adds 100 available listings across seven areas and four rental types. Each expanded listing has its own AI-generated illustrative photo served from `apps/web/public/demo-rooms/expanded`. The listings use synthetic addresses and contact details. A fresh database receives 114 seeded listings, including the original 12 available listings and the two unavailable examples. On an existing database, the expanded seed inserts only missing IDs and reports the number inserted. It does not write to `searches` or `commuteCache`. The `memory` mode and HM-29 fixtures continue to use their existing seeds.
+
+For preview, set `HOMIE_DEMO_PREVIEW_MONGODB_URI` or `MONGODB_URI` to an account with access to `homie_demo_preview`. The shared target uses `HOMIE_DEMO_MONGODB_URI`. Put the connection strings in the ignored `apps/api/.env`. Both targets must be given explicitly. From the repository root:
+
+```powershell
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview --dry-run
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie_demo_preview
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie --dry-run
+npm.cmd run seed --workspace @homie/api -- --demo-expanded --target=homie
+```
+
+The second preview write should insert zero listings. After updating the shared catalog, start `npm.cmd run dev:demo` and submit a new search. An existing `searchId` still opens its previously saved list. In Data Explorer, filter by `{ "source.name": "Dữ liệu demo Homie" }` to see the 100 added listings.
+
+The Quận 10 listings at exactly 3,000,000 and 5,000,000 VND have IDs `65f0d1000000000000000025` and `65f0d1000000000000000026`, respectively.
+
+### Stored price ranges
+
+`searches.parsed.priceRange` holds the range extracted from text and `searches.priceRange` holds the applied range. Both use `{ min, max, minInclusive, maxInclusive }`, with integer VND per month and null for a missing bound. A legacy document without a range is read using its `budget` as an inclusive maximum. An explicitly null range is unbounded. The existing API contract still exposes the same fields until the search service adopts the stored range.
+
 ### Configure and reset `homie_test`
 
 Copy `apps/api/.env.example` to the Git-ignored `apps/api/.env` if needed. Set `DATA_SOURCE=mongo`, `MONGODB_DB_NAME=homie_test` and `ROUTING_URL=` for time assertions. Set `MONGODB_URI` in the local file using the Atlas connection string for `homie_hm29_test`, with a percent-encoded password. Keep the full URI in the local file.

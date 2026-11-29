@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import type { Room, RoomStatus, RoomType } from "../../../domain/room.js";
-import type { Importance, Search } from "../../../domain/search.js";
+import type { Importance, PriceRange, Search } from "../../../domain/search.js";
 import type { CachedCommute } from "../commute-cache.repository.js";
 import type { CommuteCacheDoc, GeoPointDoc, RoomDoc, SearchDoc } from "../../db/schemas.js";
 
@@ -87,10 +87,14 @@ export function searchToDoc(search: Search): SearchDoc {
     query: search.query,
     parsed: {
       ...search.parsed,
+      ...(search.parsed.priceRange ? { priceRange: { ...search.parsed.priceRange } } : {}),
       district: [...search.parsed.district],
       amenities: [...search.parsed.amenities],
     },
     budget: search.budget,
+    ...(search.priceRange !== undefined && {
+      priceRange: search.priceRange === null ? null : { ...search.priceRange },
+    }),
     importance: { ...search.importance },
     destinations: search.destinations.map((d) => ({
       name: d.name,
@@ -112,17 +116,38 @@ export function searchToDoc(search: Search): SearchDoc {
   };
 }
 
+/** Older snapshots used budget as an inclusive maximum. An explicit null range stays unbounded. */
+function readPriceRange(
+  range: PriceRange | null | undefined,
+  budget: number | null,
+): PriceRange | null {
+  if (range === null) return null;
+  if (range) {
+    return {
+      min: range.min ?? null,
+      max: range.max ?? null,
+      minInclusive: range.minInclusive,
+      maxInclusive: range.maxInclusive,
+    };
+  }
+  return budget === null
+    ? null
+    : { min: null, max: budget, minInclusive: true, maxInclusive: true };
+}
+
 export function docToSearch(doc: SearchDoc): Search {
   return {
     id: doc._id.toHexString(),
     query: doc.query ?? null,
     parsed: {
       budget: doc.parsed.budget ?? null,
+      priceRange: readPriceRange(doc.parsed.priceRange, doc.parsed.budget ?? null),
       district: [...doc.parsed.district],
       amenities: [...doc.parsed.amenities],
       roomType: doc.parsed.roomType ?? null,
     },
     budget: doc.budget ?? null,
+    priceRange: readPriceRange(doc.priceRange, doc.budget ?? null),
     importance: doc.importance as Importance,
     destinations: doc.destinations.map((d) => ({
       name: d.name,

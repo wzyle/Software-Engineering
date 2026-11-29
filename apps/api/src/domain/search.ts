@@ -22,9 +22,18 @@ export interface Destination {
   priority: number;
 }
 
+/** Rent bounds in VND per month. Inclusivity only matters for a bound that is present. */
+export interface PriceRange {
+  min: number | null;
+  max: number | null;
+  minInclusive: boolean;
+  maxInclusive: boolean;
+}
+
 /** What the query text said. Informational: explicit budget and filters win over it. */
 export interface ParsedQuery {
   budget: number | null;
+  priceRange?: PriceRange | null;
   district: string[];
   amenities: string[];
   roomType: string | null;
@@ -62,6 +71,7 @@ export interface Search {
   parsed: ParsedQuery;
   /** null means no price limit */
   budget: number | null;
+  priceRange?: PriceRange | null;
   importance: Importance;
   destinations: Destination[];
   analyzed: boolean;

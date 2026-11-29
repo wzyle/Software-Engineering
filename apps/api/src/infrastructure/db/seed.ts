@@ -4,7 +4,9 @@ import {
   createHm29SeedData,
   type Hm29Profile,
 } from "../../data/seed/hm29.seed.js";
+import { createExpandedDemoRooms } from "../../data/seed/expanded-demo.seed.js";
 import { createSeedData, type SeedData } from "../../data/seed/index.js";
+import { createSeedRooms } from "../../data/seed/rooms.seed.js";
 import { cacheToDoc, roomToDoc } from "../repositories/mongo/mappers.js";
 import type { Models } from "./schemas.js";
 
@@ -42,6 +44,41 @@ async function writeSeed(models: Models, seed: SeedData): Promise<SeedSummary> {
 }
 
 export class SeedTargetError extends Error {}
+
+export const EXPANDED_DEMO_TARGETS = ["homie_demo_preview", "homie"] as const;
+
+export function assertExpandedDemoTarget(dbName: string): void {
+  if (!EXPANDED_DEMO_TARGETS.some((target) => target === dbName)) {
+    throw new SeedTargetError(
+      `Expanded demo requires --target=${EXPANDED_DEMO_TARGETS.join(" or --target=")}.`,
+    );
+  }
+}
+
+/** Adds the demo catalog without replacing a room that has already been seeded or edited. */
+export async function seedExpandedDemo(
+  rooms: Models["rooms"],
+  dryRun: boolean,
+): Promise<{ originalRooms: number; expandedRooms: number; roomsToInsert: number }> {
+  assertExpandedDemoTarget(rooms.db.name);
+  const original = createSeedRooms();
+  const expanded = createExpandedDemoRooms();
+  const docs = [...original, ...expanded].map(roomToDoc);
+  const counts = { originalRooms: original.length, expandedRooms: expanded.length };
+
+  if (dryRun) {
+    const existing = await rooms.countDocuments({ _id: { $in: docs.map((doc) => doc._id) } });
+    return { ...counts, roomsToInsert: docs.length - existing };
+  }
+
+  await rooms.createIndexes();
+  const result = await rooms.bulkWrite(
+    docs.map(({ _id, ...fields }) => ({
+      updateOne: { filter: { _id }, update: { $setOnInsert: fields }, upsert: true },
+    })),
+  );
+  return { ...counts, roomsToInsert: result.upsertedCount };
+}
 
 export function assertSeedTarget(dbName: string, profile?: Hm29Profile): void {
   if (profile !== undefined && dbName !== HM29_DB_NAME) {

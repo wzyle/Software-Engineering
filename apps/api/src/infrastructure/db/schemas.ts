@@ -51,17 +51,26 @@ interface NearSnapshotItemDoc extends SnapshotItemDoc {
   closerByMinutes: number;
 }
 
+interface PriceRangeDoc {
+  min: number | null;
+  max: number | null;
+  minInclusive: boolean;
+  maxInclusive: boolean;
+}
+
 export interface SearchDoc {
   _id: Types.ObjectId;
   userId?: string;
   query: string | null;
   parsed: {
     budget: number | null;
+    priceRange?: PriceRangeDoc | null;
     district: string[];
     amenities: string[];
     roomType: string | null;
   };
   budget: number | null;
+  priceRange?: PriceRangeDoc | null;
   importance: { budget: string; commute: string; quiet: string; traffic: string };
   destinations: Array<{ name: string; address: string; location: GeoPointDoc; priority: number }>;
   analyzed: boolean;
@@ -145,6 +154,18 @@ const snapshotItem = {
   evaluation: { type: Schema.Types.Mixed, default: null },
 };
 
+const isRentBound = (value: number | null) => value === null || Number.isSafeInteger(value);
+
+const priceRangeSchema = new Schema<PriceRangeDoc>(
+  {
+    min: { type: Number, min: 1, validate: isRentBound, default: null },
+    max: { type: Number, min: 1, validate: isRentBound, default: null },
+    minInclusive: { type: Boolean, required: true },
+    maxInclusive: { type: Boolean, required: true },
+  },
+  { _id: false },
+);
+
 export function createSearchSchema(): Schema<SearchDoc> {
   return new Schema<SearchDoc>(
     {
@@ -153,11 +174,13 @@ export function createSearchSchema(): Schema<SearchDoc> {
       query: { type: String, default: null },
       parsed: {
         budget: { type: Number, default: null },
+        priceRange: priceRangeSchema,
         district: [String],
         amenities: [String],
         roomType: { type: String, default: null },
       },
       budget: { type: Number, default: null },
+      priceRange: priceRangeSchema,
       importance: {
         budget: String,
         commute: String,
