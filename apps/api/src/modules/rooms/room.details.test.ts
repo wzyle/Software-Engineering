@@ -105,14 +105,14 @@ describe("GET /api/v1/rooms/:roomId: with a searchId", () => {
   it("returns the saved commutes and evaluation of a room in the results, without calling routing", async () => {
     const routing = routingAnswering(4.8);
     const { app, created, searchId } = await withSearch(analyzedBody, { clients: { routing } });
-    const callsAfterSearch = routing.route.mock.calls.length;
+    const callsAfterSearch = routing.distances.mock.calls.length;
     const saved = created.body.results[1];
 
     const response = await details(app, saved.room.id, searchId);
     expect(response.status).toBe(200);
     expect(response.body.commutes).toEqual(saved.commutes);
     expect(response.body.evaluation).toEqual(saved.evaluation);
-    expect(routing.route).toHaveBeenCalledTimes(callsAfterSearch);
+    expect(routing.distances).toHaveBeenCalledTimes(callsAfterSearch);
   });
 
   it("returns the saved values of a near match", async () => {

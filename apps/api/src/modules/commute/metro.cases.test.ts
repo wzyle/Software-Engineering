@@ -11,6 +11,7 @@ import { routingAnswering, routingFailing } from "../../test-utils/test-app.js";
 import { DefaultCommuteService } from "./commute.service.js";
 import { estimateCommute } from "./estimator.js";
 import { destinationKey, METRO_STATIONS, nearestStation } from "./geo.js";
+import { METRO_ASSUMPTIONS, rideMinutes } from "./metro.js";
 
 const logger = createLogger("silent");
 const rooms = createSeedRooms();
@@ -57,22 +58,45 @@ describe("Metro uses all 14 stations of the catalogue", () => {
   });
 });
 
+describe("the Metro ride along line 1", () => {
+  const station = (name: string) => {
+    const found = METRO_STATIONS.find((s) => s.name === name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+  const ride = (board: string, alight: string) =>
+    rideMinutes({ board: station(board), alight: station(alight) });
+
+  it("adds up the hops in station order, in both directions", () => {
+    expect(ride("Bến Thành", "Phước Long")).toBeCloseTo(ride("Phước Long", "Bến Thành"));
+    // passing through a station costs one stop on top of the two hops
+    const hops = ride("Bến Thành", "Nhà hát Thành phố") + ride("Nhà hát Thành phố", "Ba Son");
+    expect(ride("Bến Thành", "Ba Son")).toBeCloseTo(hops + METRO_ASSUMPTIONS.stopMinutes);
+  });
+
+  it("takes between 30 and 40 minutes end to end with the stated assumptions", () => {
+    const total = ride("Bến Thành", "Bến xe Suối Tiên");
+    expect(total).toBeGreaterThan(30);
+    expect(total).toBeLessThan(40);
+  });
+});
+
 /** Quick cases of the handover note, with rooms of the seed data. */
 const CASES: ReadonlyArray<[string, Destination, number, object]> = [
-  ["UIT", UIT, 4, via("Công viên Văn Thánh", 52)],
-  ["UIT", UIT, 12, via("Công viên Văn Thánh", 53)],
-  ["UIT", UIT, 5, via("Thủ Đức", 33)],
-  ["UIT", UIT, 11, via("Bến Thành", 57)],
+  ["UIT", UIT, 4, via("Công viên Văn Thánh", 55)],
+  ["UIT", UIT, 12, via("Công viên Văn Thánh", 56)],
+  ["UIT", UIT, 5, via("Thủ Đức", 34)],
+  ["UIT", UIT, 11, via("Bến Thành", 60)],
   ["UIT", UIT, 1, unavailable],
-  ["Tao Đàn", TAO_DAN, 4, via("Công viên Văn Thánh", 37)],
-  ["Tao Đàn", TAO_DAN, 12, via("Công viên Văn Thánh", 37)],
-  ["Tao Đàn", TAO_DAN, 5, via("Thủ Đức", 50)],
+  ["Tao Đàn", TAO_DAN, 4, via("Công viên Văn Thánh", 39)],
+  ["Tao Đàn", TAO_DAN, 12, via("Công viên Văn Thánh", 40)],
+  ["Tao Đàn", TAO_DAN, 5, via("Thủ Đức", 53)],
   ["Tao Đàn", TAO_DAN, 11, unavailable], // same station at both ends
   ["Tao Đàn", TAO_DAN, 1, unavailable],
-  ["ga Phước Long", PHUOC_LONG, 4, via("Công viên Văn Thánh", 31)],
-  ["ga Phước Long", PHUOC_LONG, 12, via("Công viên Văn Thánh", 32)],
+  ["ga Phước Long", PHUOC_LONG, 4, via("Công viên Văn Thánh", 34)],
+  ["ga Phước Long", PHUOC_LONG, 12, via("Công viên Văn Thánh", 34)],
   ["ga Phước Long", PHUOC_LONG, 5, via("Thủ Đức", 24)],
-  ["ga Phước Long", PHUOC_LONG, 11, via("Bến Thành", 36)],
+  ["ga Phước Long", PHUOC_LONG, 11, via("Bến Thành", 38)],
   ["ga Phước Long", PHUOC_LONG, 1, unavailable],
 ];
 
@@ -87,7 +111,8 @@ describe("quick cases: UIT, Tao Đàn and ga Phước Long", () => {
 describe("Metro is recalculated even when road times come from commuteCache", () => {
   async function cachedPair(stale: { metroMin: number | null; metroStation: string | null }) {
     const cache = new MemoryCommuteCacheRepository();
-    const routing = routingAnswering(4.2);
+    // 4.2 km by road, 0.6 km on foot (also for each walk of a Metro leg)
+    const routing = routingAnswering(4.2, 0.6);
     const service = new DefaultCommuteService(routing, cache, logger);
     const [first] = await service.commutesFor(room(5), [PHUOC_LONG]);
     const saved = await cache.find(room(5).id, destinationKey(PHUOC_LONG));
@@ -106,9 +131,12 @@ describe("Metro is recalculated even when road times come from commuteCache", ()
     expect(saved).toMatchObject({ metroMin: null, metroStation: null, busMin: null });
     expect(second.motorbike).toMatchObject({ source: "routing", fromCache: true });
     expect(second.walking).toMatchObject({ source: "routing", fromCache: true });
-    expect(second.metro).toEqual(via("Thủ Đức", 24));
+    // 15 minutes on foot (2 x 0.6 km), 5 waiting, 5.2 riding
+    expect(second.metro).toEqual(via("Thủ Đức", 25));
     expect(second.metro).toEqual(first.metro);
-    expect(routing.route).toHaveBeenCalledTimes(1);
+    // the second lookup only asks for the walks of the Metro legs
+    const roadRequests = routing.distances.mock.calls.filter(([, , mode]) => mode === "motorbike");
+    expect(roadRequests).toHaveLength(1);
   });
 
   it("still gives Metro when routing fails", async () => {

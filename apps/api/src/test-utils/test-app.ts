@@ -7,7 +7,11 @@ import { createContainer } from "../container.js";
 import type { Room } from "../domain/room.js";
 import type { Clients } from "../infrastructure/clients/index.js";
 import { StaticGeocodingClient } from "../infrastructure/clients/geocoding.client.js";
-import { NoopRoutingClient, type RoutingClient } from "../infrastructure/clients/routing.client.js";
+import {
+  NoopRoutingClient,
+  type RoutingClient,
+  type TravelMode,
+} from "../infrastructure/clients/routing.client.js";
 import type { CachedCommute } from "../infrastructure/repositories/commute-cache.repository.js";
 import type { Repositories } from "../infrastructure/repositories/index.js";
 import { createMemoryRepositories } from "../infrastructure/repositories/memory/index.js";
@@ -52,16 +56,29 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   return { app, repositories };
 }
 
-/** A routing client that answers with a fixed road distance (km) and records its calls. */
-export function routingAnswering(distanceKm: number) {
-  const route = vi.fn<RoutingClient["route"]>().mockResolvedValue({ distanceKm });
-  return { route } satisfies RoutingClient;
+/** A routing client that answers every pair with one road distance (km) and records its calls. */
+export function routingAnswering(distanceKm: number, footKm: number = distanceKm) {
+  const km = (mode: TravelMode) => (mode === "walking" ? footKm : distanceKm);
+  const route = vi.fn<RoutingClient["route"]>(async (from, to, mode) => ({
+    distanceKm: km(mode),
+    durationMin: 10,
+    geometry: [
+      [from.lat, from.lng],
+      [to.lat, to.lng],
+    ],
+  }));
+  const distances = vi.fn<RoutingClient["distances"]>(async (origins, targets, mode) =>
+    origins.map(() => targets.map(() => km(mode))),
+  );
+  return { route, distances } satisfies RoutingClient;
 }
 
 /** A routing client that always fails. */
 export function routingFailing() {
-  const route = vi.fn<RoutingClient["route"]>().mockRejectedValue(new Error("routing is down"));
-  return { route } satisfies RoutingClient;
+  const down = new Error("routing is down");
+  const route = vi.fn<RoutingClient["route"]>().mockRejectedValue(down);
+  const distances = vi.fn<RoutingClient["distances"]>().mockRejectedValue(down);
+  return { route, distances } satisfies RoutingClient;
 }
 
 export const IMPORTANCE_MEDIUM = {

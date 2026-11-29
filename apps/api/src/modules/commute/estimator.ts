@@ -1,17 +1,13 @@
 import type { Commute } from "../../domain/commute.js";
 import type { LatLng } from "../../domain/room.js";
-import { haversineKm, nearestStation } from "./geo.js";
+import { haversineKm } from "./geo.js";
+import { METRO_ASSUMPTIONS, planMetro, rideMinutes, type MetroPlan } from "./metro.js";
 
 const ROAD_FACTOR = 1.35;
 const MOTORBIKE_KMH = 24;
 const WALKING_KMH = 4.8;
 const BUS_KMH = 15;
 const BUS_WAITING_MINUTES = 8;
-const METRO_MAX_ACCESS_KM = 1.3;
-const METRO_KMH = 35;
-const METRO_RIDE_FACTOR = 1.15;
-const METRO_ACCESS_FACTOR = 1.2;
-const METRO_TRANSFER_MINUTES = 5;
 const BUS_ROUTES = ["52", "104", "18", "93", "150", "08"] as const;
 
 export interface CommuteOrigin extends LatLng {
@@ -20,6 +16,12 @@ export interface CommuteOrigin extends LatLng {
 
 export interface CommuteTarget extends LatLng {
   name: string;
+}
+
+/** Routed walking distances of the two Metro legs; a missing one is estimated. */
+export interface MetroWalks {
+  boardKm?: number | null | undefined;
+  alightKm?: number | null | undefined;
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -44,29 +46,25 @@ export function walkingMinutes(roadKm: number): number {
   return Math.round((roadKm / WALKING_KMH) * 60);
 }
 
+/** Walk to the station, wait, ride, walk from the station. */
+function metroMinutes(origin: LatLng, target: LatLng, plan: MetroPlan, walks: MetroWalks): number {
+  const walkKm =
+    (walks.boardKm ?? estimateRoadKm(origin, plan.board)) +
+    (walks.alightKm ?? estimateRoadKm(plan.alight, target));
+  return Math.round(
+    (walkKm / WALKING_KMH) * 60 + METRO_ASSUMPTIONS.waitMinutes + rideMinutes(plan),
+  );
+}
+
 /** Pure estimate of travel times from a room to one destination. No I/O. */
-export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): Commute {
+export function estimateCommute(
+  origin: CommuteOrigin,
+  target: CommuteTarget,
+  metroWalks: MetroWalks = {},
+): Commute {
   const distance = haversineKm(origin, target);
   const road = distance * ROAD_FACTOR;
-
-  const fromRoom = nearestStation(origin);
-  const fromTarget = nearestStation(target);
-  const metroAvailable =
-    fromRoom.distanceKm <= METRO_MAX_ACCESS_KM &&
-    fromTarget.distanceKm <= METRO_MAX_ACCESS_KM &&
-    fromRoom.station.name !== fromTarget.station.name;
-
-  let metroMinutes: number | null = null;
-  if (metroAvailable) {
-    const ride =
-      ((haversineKm(fromRoom.station, fromTarget.station) * METRO_RIDE_FACTOR) / METRO_KMH) * 60;
-    metroMinutes = Math.round(
-      ((fromRoom.distanceKm * METRO_ACCESS_FACTOR) / WALKING_KMH) * 60 +
-        ((fromTarget.distanceKm * METRO_ACCESS_FACTOR) / WALKING_KMH) * 60 +
-        ride +
-        METRO_TRANSFER_MINUTES,
-    );
-  }
+  const plan = planMetro(origin, target);
 
   return {
     destinationName: target.name,
@@ -85,9 +83,9 @@ export function estimateCommute(origin: CommuteOrigin, target: CommuteTarget): C
       source: "estimate",
     },
     metro: {
-      available: metroAvailable,
-      minutes: metroMinutes,
-      station: metroAvailable ? fromRoom.station.name : null,
+      available: plan !== null,
+      minutes: plan ? metroMinutes(origin, target, plan, metroWalks) : null,
+      station: plan?.board.name ?? null,
       source: "estimate",
     },
   };

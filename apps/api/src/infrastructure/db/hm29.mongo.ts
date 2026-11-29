@@ -136,7 +136,7 @@ describe("HM-29 on homie_test", () => {
     const offline = routingFailing();
     const reloaded = await api(offline).get(path).expect(200);
     expect(reloaded.body).toEqual(body);
-    expect(offline.route).not.toHaveBeenCalled();
+    expect(offline.distances).not.toHaveBeenCalled();
     const updated = await api()
       .put(`${path}/destinations`)
       .send({ destinations: [DEST_B] })
@@ -230,19 +230,20 @@ describe("HM-29 on homie_test", () => {
         { source: "routing", fromCache: true },
         { source: "estimate", fromCache: false, minutes: 14 },
       ]);
-      expect(failing.route).toHaveBeenCalledTimes(1);
+      // one road table and one walking table for the missing pair
+      expect(failing.distances).toHaveBeenCalledTimes(2);
       expect(await mongo.models.commuteCache.exists(cacheKey)).toBeNull();
 
       const answering = routingAnswering(8);
       const routed = await api(answering).get(uncachedUrl).expect(200);
       expect(routed.body.commutes[1].motorbike).toMatchObject({ minutes: 20, fromCache: false });
-      expect(answering.route).toHaveBeenCalledTimes(1);
+      expect(answering.distances).toHaveBeenCalledTimes(2);
       expect((await mongo.models.commuteCache.findOne(cacheKey).lean())?.motorbikeMin).toBe(20);
 
-      failing.route.mockClear();
+      failing.distances.mockClear();
       const cached = await api(failing).get(uncachedUrl).expect(200);
       expect(cached.body.commutes[1].motorbike).toMatchObject({ minutes: 20, fromCache: true });
-      expect(failing.route).not.toHaveBeenCalled();
+      expect(failing.distances).not.toHaveBeenCalled();
       expect((await api().get(url).expect(200)).body.commutes[1].motorbike.minutes).toBe(14);
     } finally {
       await reset();

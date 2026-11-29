@@ -89,9 +89,9 @@ describe("POST /api/v1/rooms/compare: available rooms", () => {
   it("does not call routing: it uses the saved snapshot", async () => {
     const routing = routingAnswering(4.8);
     const { app, searchId } = await setup(searchBody, { clients: { routing } });
-    const callsAfterSearch = routing.route.mock.calls.length;
+    const callsAfterSearch = routing.distances.mock.calls.length;
     await compare(app, { roomIds: [fx(1), fx(2)], searchId });
-    expect(routing.route).toHaveBeenCalledTimes(callsAfterSearch);
+    expect(routing.distances).toHaveBeenCalledTimes(callsAfterSearch);
   });
 
   it("never returns trustScore", async () => {

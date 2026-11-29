@@ -48,18 +48,18 @@ describe("commutes in a search: cache, routing and estimate", () => {
     expect(toB?.motorbike).toMatchObject({ minutes: 12, source: "routing", fromCache: false });
     expect(toB?.walking).toMatchObject({ source: "routing", fromCache: false });
     expect(toA?.bus.source).toBe("estimate");
-    // 4 rooms x 2 destinations = 8 pairs, one of them is cached
-    expect(routing.route).toHaveBeenCalledTimes(7);
+    // one table per travel mode, whatever the number of rooms (no room is near a station)
+    expect(routing.distances).toHaveBeenCalledTimes(2);
   });
 
   it("serves the routed pairs from the cache on the next search", async () => {
     const routing = routingAnswering(4.8);
     const { app } = await createTestApp({ rooms: createFixtureRooms(), clients: { routing } });
     await request(app).post("/api/v1/searches").send(body);
-    expect(routing.route).toHaveBeenCalledTimes(8);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
 
     const second = await request(app).post("/api/v1/searches").send(body);
-    expect(routing.route).toHaveBeenCalledTimes(8);
+    expect(routing.distances).toHaveBeenCalledTimes(2);
     const [toA] = commutesOf(second.body.results, FIXTURE.AC_FASTEST);
     expect(toA?.motorbike).toMatchObject({ source: "routing", fromCache: true });
   });

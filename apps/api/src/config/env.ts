@@ -13,6 +13,8 @@ export interface AppConfig {
   geminiTimeoutMs: number;
   mapboxToken: string | undefined;
   routingUrl: string | undefined;
+  routingFootUrl: string | undefined;
+  routingMinIntervalMs: number;
   externalTimeoutMs: number;
 }
 
@@ -32,6 +34,8 @@ const schema = z
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
     MAPBOX_TOKEN: z.string().min(1).optional(),
     ROUTING_URL: z.url().optional(),
+    ROUTING_FOOT_URL: z.url().optional(),
+    ROUTING_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60000).default(1000),
     EXTERNAL_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(4000),
   })
   .refine((env) => env.DATA_SOURCE !== "mongo" || env.MONGODB_URI, {
@@ -79,6 +83,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geminiTimeoutMs: e.GEMINI_TIMEOUT_MS,
     mapboxToken: e.MAPBOX_TOKEN,
     routingUrl: e.ROUTING_URL,
+    routingFootUrl: e.ROUTING_FOOT_URL,
+    routingMinIntervalMs: e.ROUTING_MIN_INTERVAL_MS,
     externalTimeoutMs: e.EXTERNAL_TIMEOUT_MS,
   };
 }
