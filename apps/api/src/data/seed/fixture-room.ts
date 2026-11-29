@@ -4,8 +4,8 @@ import { createSeedRooms } from "./rooms.seed.js";
 
 /** Kilometres per degree of latitude on the sphere used by the haversine formula. */
 const KM_PER_DEGREE = (6371 * Math.PI) / 180;
-/** Estimator: road = 1.35 x straight line, motorbike 24 km/h, so 1 minute = 0.4 km of road. */
-const STRAIGHT_KM_PER_MINUTE = 0.4 / 1.35;
+/** Estimator: motorbike 24 km/h over the straight line, so 1 minute = 0.4 km. */
+const STRAIGHT_KM_PER_MINUTE = 0.4;
 
 export const DEST_A: Destination = {
   name: "ĐH Bách Khoa",

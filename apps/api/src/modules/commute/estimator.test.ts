@@ -18,23 +18,24 @@ function commuteOf(roomId: string, placeName: string) {
   );
 }
 
-describe("estimateCommute (golden values from geo-data.js)", () => {
-  it("computes motorbike, walking and bus times from the road distance", () => {
+describe("estimateCommute", () => {
+  it("computes motorbike and walking from the straight line, bus from the road estimate", () => {
     const c = commuteOf(rid(5), "Làng Đại học Thủ Đức");
     expect(c).toMatchObject({
       destinationName: "Làng Đại học Thủ Đức",
       distanceKm: 4.7,
-      motorbike: { minutes: 16, km: 6.4, source: "estimate" },
-      walking: { minutes: 79, source: "estimate" },
+      motorbike: { minutes: 12, km: 4.7, source: "estimate" },
+      walking: { minutes: 59, source: "estimate" },
       bus: { minutes: 33, route: "104", source: "estimate" },
     });
   });
 
-  it("applies the 1.35 road factor and a 3 minute floor for the motorbike", () => {
+  it("uses 24 km/h and 4.8 km/h over the straight line, rounded to whole minutes", () => {
     const c = commuteOf(rid(1), "ĐH Bách Khoa");
     const straight = haversineKm({ lat: 10.7742, lng: 106.6665 }, { lat: 10.7721, lng: 106.6604 });
-    expect(c.motorbike.km).toBe(Math.round(straight * 1.35 * 10) / 10);
-    expect(c.motorbike.minutes).toBe(3);
+    expect(c.motorbike.km).toBe(Math.round(straight * 10) / 10);
+    expect(c.motorbike.minutes).toBe(Math.round((straight / 24) * 60));
+    expect(c.walking.minutes).toBe(Math.round((straight / 4.8) * 60));
   });
 
   it("offers metro when stations are within 1.3 km of both ends", () => {
@@ -77,11 +78,11 @@ describe("weightedMotorbikeMinutes", () => {
 
   it("weights minutes by destination priority", () => {
     const minutes = weightedMotorbikeMinutes(commutes, [{ priority: 3 }, { priority: 1 }]);
-    expect(minutes).toBeCloseTo((3 * 3 + 1 * 16) / 4);
+    expect(minutes).toBeCloseTo((3 * 2 + 1 * 12) / 4);
   });
 
   it("is a plain average when priorities are equal", () => {
-    expect(weightedMotorbikeMinutes(commutes, [{ priority: 2 }, { priority: 2 }])).toBeCloseTo(9.5);
+    expect(weightedMotorbikeMinutes(commutes, [{ priority: 2 }, { priority: 2 }])).toBeCloseTo(7);
   });
 
   it("returns null without destinations", () => {
