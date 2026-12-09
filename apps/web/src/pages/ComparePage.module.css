@@ -53,6 +53,8 @@
 }
 
 .scroll {
+  /* Keep absolutely positioned screen-reader labels inside the scrolling table. */
+  position: relative;
   overflow-x: auto;
 }
 

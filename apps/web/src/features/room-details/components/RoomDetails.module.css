@@ -406,15 +406,9 @@
 }
 
 /* Mobile action bar */
-.mobileBar,
-.mobileSpacer {
-  display: none;
-}
-
 .mobileBar {
-  position: fixed;
-  left: 0;
-  right: 0;
+  display: none;
+  position: sticky;
   bottom: 0;
   z-index: 60;
   border-top: 1px solid var(--color-border);
@@ -454,11 +448,6 @@
 @media (max-width: 900px) {
   .mobileBar {
     display: block;
-  }
-
-  .mobileSpacer {
-    display: block;
-    height: 88px;
   }
 
   .desktopOnly {
