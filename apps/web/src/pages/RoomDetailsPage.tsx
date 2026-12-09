@@ -57,7 +57,9 @@ export function RoomDetailsPage() {
             }
             actionLabel={resource.status === "error" ? "Tải lại" : "Quay lại tìm phòng"}
             onAction={
-              resource.status === "error" ? reload : () => navigate(ROUTES.searchSnapshot(searchId))
+              resource.status === "error"
+                ? reload
+                : () => navigate(ROUTES.searchSnapshot(searchId, query))
             }
           />
         </div>
@@ -67,7 +69,10 @@ export function RoomDetailsPage() {
           searchId={searchId}
           onSearchChange={(next) => {
             if (next === searchId) reload();
-            else setQuery({ searchId: next }, { replace: true });
+            else
+              setQuery((prev) => ({ ...Object.fromEntries(prev), searchId: next }), {
+                replace: true,
+              });
           }}
         />
       )}
@@ -95,6 +100,7 @@ function RoomDetailsContent({
   onSearchChange: (id: string) => void;
 }) {
   const { notify } = useToast();
+  const [query] = useSearchParams();
   const compare = useCompare();
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [phoneVisible, setPhoneVisible] = useState(false);
@@ -137,11 +143,11 @@ function RoomDetailsContent({
         <Breadcrumbs
           items={[
             { label: "Trang chủ", to: ROUTES.home },
-            { label: "Tìm phòng", to: ROUTES.searchSnapshot(searchId) },
+            { label: "Tìm phòng", to: ROUTES.searchSnapshot(searchId, query) },
             { label: room.name },
           ]}
         />
-        <Link to={ROUTES.searchSnapshot(searchId)} className={styles.backLink}>
+        <Link to={ROUTES.searchSnapshot(searchId, query)} className={styles.backLink}>
           <Icon name="arrow_back" />
           Quay lại kết quả
         </Link>

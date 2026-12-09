@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
@@ -33,6 +34,7 @@ export function ResultCard({
   onToggleCompare,
   onAskLogin,
 }: ResultCardProps) {
+  const [params] = useSearchParams();
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
@@ -79,10 +81,12 @@ export function ResultCard({
             {commute.metro ? ` · Metro ${commute.metro.min} phút` : ""}
           </div>
         ))}
-        <div className={`text-small muted ${styles.row}`}>
-          <Icon name="info" color="var(--color-text-muted)" />
-          <span className={styles.pros}>{room.pros}</span>
-        </div>
+        {room.pros && (
+          <div className={`text-small muted ${styles.row}`}>
+            <Icon name="info" color="var(--color-text-muted)" />
+            <span className={styles.pros}>{room.pros}</span>
+          </div>
+        )}
         <div className={styles.footer}>
           <label className={styles.compare}>
             <input type="checkbox" checked={compared} onChange={onToggleCompare} />
@@ -90,7 +94,7 @@ export function ResultCard({
             <span className="sr-only"> phòng {room.name}</span>
           </label>
           <LinkButton
-            to={ROUTES.room(room.id, searchId)}
+            to={ROUTES.room(room.id, searchId, params)}
             variant="tertiary"
             iconRight="arrow_forward"
             className={styles.detail}

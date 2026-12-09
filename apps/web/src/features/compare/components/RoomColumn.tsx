@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -52,6 +52,7 @@ export function RoomColumn({
   onRemove,
   onOpenMap,
 }: RoomColumnProps) {
+  const [params] = useSearchParams();
   const [phoneVisible, setPhoneVisible] = useState(false);
   const { fees } = room;
 
@@ -90,7 +91,7 @@ export function RoomColumn({
               {recommended && <Tag icon="thumb_up">Khuyên chọn</Tag>}
             </div>
           )}
-          <Link to={ROUTES.room(room.id, searchId)} className={styles.name}>
+          <Link to={ROUTES.room(room.id, searchId, params)} className={styles.name}>
             {room.name}
           </Link>
           <div>
@@ -164,7 +165,7 @@ export function RoomColumn({
       </section>
 
       <section className={styles.actions}>
-        <LinkButton to={ROUTES.room(room.id, searchId)} variant="secondary" fullWidth>
+        <LinkButton to={ROUTES.room(room.id, searchId, params)} variant="secondary" fullWidth>
           Chi tiết phòng
           <span className="sr-only"> {room.name}</span>
         </LinkButton>

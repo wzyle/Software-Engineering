@@ -31,7 +31,10 @@ const IMPORTANCE = { low: "Thấp", medium: "Vừa", high: "Cao" } satisfies Rec
 >;
 export const API_IMPORTANCE = { Thấp: "low", Vừa: "medium", Cao: "high" } as const;
 
-async function apiRequest<T>(
+/** A request that gets no answer in this time fails, so the page can show an error and a retry. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+export async function apiRequest<T>(
   path: string,
   method = "GET",
   body?: unknown,
@@ -40,7 +43,9 @@ async function apiRequest<T>(
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
-    signal,
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Accept: "application/json",
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),

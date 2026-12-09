@@ -116,11 +116,11 @@ export function ComparePage() {
 
   const trip = useTripDestinations(snapshot?.searchId ?? null, destinations, (id) => {
     if (id === routeSearchId) reload();
-    else setParams({ searchId: id }, { replace: true });
+    else setParams((prev) => ({ ...Object.fromEntries(prev), searchId: id }), { replace: true });
   });
   const busy = trip.busy || resource.status === "loading";
 
-  const searchLink = ROUTES.searchSnapshot(routeSearchId);
+  const searchLink = ROUTES.searchSnapshot(routeSearchId, params);
   return (
     <main className={`wrap ${styles.page}`}>
       <Breadcrumbs

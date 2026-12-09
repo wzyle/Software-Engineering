@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +24,7 @@ const SKELETON_COUNT = 4;
 export function SearchPage() {
   const page = useSearchPage();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const narrow = useMediaQuery("(max-width: 719px)");
 
   const { filtersApi, compare } = page;
@@ -96,7 +97,7 @@ export function SearchPage() {
             onEditCriteria={() => page.setSheetOpen(true)}
             onCompareTop={() => {
               if (page.compareTopRooms()) {
-                navigate(ROUTES.compareSearch(page.snapshot?.searchId));
+                navigate(ROUTES.compareSearch(page.snapshot?.searchId, params));
               }
             }}
           />
@@ -144,7 +145,7 @@ export function SearchPage() {
         rooms={selectedRooms}
         onRemove={compare.toggle}
         onClear={compare.clear}
-        onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId))}
+        onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId, params))}
       />
       <SearchDialogs open={page.dialog} onClose={() => page.setDialog(null)} />
       {page.sheetOpen && (

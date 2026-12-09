@@ -1,10 +1,25 @@
-const searchContext = (id?: string | null) => (id ? `?searchId=${encodeURIComponent(id)}` : "");
+/**
+ * The query string that identifies a search. `from` is the address of the page the link starts on:
+ * its sentence (`q`) and chips (`filters`) are carried along, so coming back restores them.
+ */
+export const searchContext = (id?: string | null, from?: URLSearchParams) => {
+  if (!id) return "";
+  const next = new URLSearchParams({ searchId: id });
+  for (const key of ["q", "filters"]) {
+    const value = from?.get(key);
+    if (value) next.set(key, value);
+  }
+  return `?${next}`;
+};
 
 export const ROUTES = {
   home: "/",
   search: "/tim-phong",
   compare: "/so-sanh",
-  room: (id: number | string, searchId?: string | null) => `/phong/${id}${searchContext(searchId)}`,
-  compareSearch: (searchId?: string | null) => `/so-sanh${searchContext(searchId)}`,
-  searchSnapshot: (searchId?: string | null) => `/tim-phong${searchContext(searchId)}`,
+  room: (id: number | string, searchId?: string | null, from?: URLSearchParams) =>
+    `/phong/${id}${searchContext(searchId, from)}`,
+  compareSearch: (searchId?: string | null, from?: URLSearchParams) =>
+    `/so-sanh${searchContext(searchId, from)}`,
+  searchSnapshot: (searchId?: string | null, from?: URLSearchParams) =>
+    `/tim-phong${searchContext(searchId, from)}`,
 } as const;
