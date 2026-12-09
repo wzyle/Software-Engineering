@@ -18,7 +18,9 @@
     "test": "vitest run",
     "test:mongo": "vitest run --config vitest.mongo.config.ts hm29",
     "test:mongo:demo": "vitest run --config vitest.mongo.config.ts demo",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "start:cov": "cross-env GEMINI_API_KEY=\"\" c8 --reporter=text --reporter=html --reporter=json-summary --reports-dir=coverage/system node dist/server.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -35,6 +37,8 @@
     "@types/express": "^5.0.3",
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "c8": "^12.0.0",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",

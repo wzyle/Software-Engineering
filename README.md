@@ -123,7 +123,7 @@ The tiles are a shared free service. Follow the [tile usage policy](https://oper
 
 When tiles or a route cannot be loaded, the map still shows the markers and says so.
 
-## Check and build
+## Check, test, and build
 
 Run from the repository root.
 
@@ -133,6 +133,16 @@ npm.cmd run lint
 npm.cmd test
 npm.cmd run build
 ```
+
+### Coverage & End-to-End (System) Tests
+
+Each test suite and coverage report runs with a single command from the repository root:
+
+| Command | Description | Coverage Output Directory |
+|---|---|---|
+| `npm.cmd run test:cov` | Unit tests with V8 coverage (`Vitest + @vitest/coverage-v8`) for API and Web | `apps/api/coverage/unit/`<br>`apps/web/coverage/unit/` |
+| `npm.cmd run test:e2e` | Cypress E2E system tests (auto-starts API in memory mode and Web) | Terminal summary |
+| `npm.cmd run test:e2e:cov` | Cypress E2E system tests with system coverage (`c8` for API, `Istanbul` for Web) | `apps/api/coverage/system/`<br>`apps/web/coverage/system/` |
 
 Format code with `npm.cmd run format`.
 

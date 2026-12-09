@@ -18,6 +18,13 @@
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces --if-present",
     "format": "npm run format --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:cov": "npm run test:cov --workspaces --if-present",
+    "test:e2e": "start-server-and-test \"npm run dev:api\" http://127.0.0.1:3000/health \"npm run dev:web\" http://127.0.0.1:5173 \"npm run cy:run --workspace @homie/web\"",
+    "test:e2e:cov": "node scripts/e2e-cov.mjs"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "start-server-and-test": "^3.0.13"
   }
 }
