@@ -46,7 +46,7 @@ export function buildQueryPrompt(query: string): string {
     "Deposits, utility fees, areas, distances and district numbers are not prices.",
     'districts: only districts the room should be in, written like "Quận 10" or "Bình Thạnh". A district that is part of a place name is not one.',
     `amenities: only from ${KNOWN_AMENITIES.join(", ")}. Leave out anything the user does not need ("không cần máy lạnh").`,
-    `roomType: one of ${ROOM_TYPES.join(", ")}, or null.`,
+    `roomType: one of ${ROOM_TYPES.join(", ")}, or null. Set it only when the query names the type ("phòng trọ", "căn hộ", "ký túc xá"). The plain word "phòng" is null.`,
     "minArea: smallest wanted area in square metres, or null.",
     'places: schools, parks, landmarks or Metro stations the room should be near or the user travels to ("gần ĐH Bách Khoa"). Copy each name as written in the query, keep the word "ga" for a station, at most 3. Never invent a place and do not list districts.',
     "Use null or [] when the query does not say. If the text is not about renting a room, answer with all null and [].",

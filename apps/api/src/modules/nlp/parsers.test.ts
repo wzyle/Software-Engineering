@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../common/logger.js";
 import { ExternalServiceError } from "../../common/http.js";
 import type { GeminiClient } from "../../infrastructure/clients/gemini.client.js";
-import { GeminiQueryParser } from "./gemini-parser.js";
+import { buildQueryPrompt, GeminiQueryParser } from "./gemini-parser.js";
 import {
   extractAmenities,
   extractBudget,
@@ -95,6 +95,12 @@ describe("parseQueryByRules", () => {
     expect(
       await new RuleBasedQueryParser().parse("Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh"),
     ).toEqual(expected);
+  });
+});
+
+describe("Gemini prompt", () => {
+  it("tells Gemini to leave roomType null for the plain word phòng (HM-43)", () => {
+    expect(buildQueryPrompt("phòng trên 3 triệu")).toContain('The plain word "phòng" is null');
   });
 });
 
