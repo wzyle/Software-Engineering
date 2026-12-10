@@ -146,15 +146,19 @@ if (!selected.length) {
   console.error(`No component in components.json matches --only "${only}".`);
   process.exit(1);
 }
+// Never delete or overwrite an existing test file (it may hold uncommitted work). Checking that it
+// does not exist yet also proves later that the agent really wrote a new one.
+const existing = selected.map(testPathOf).filter((t) => existsSync(join(root, t)));
+if (existing.length) {
+  console.error(
+    `Stopped: these test files already exist. Move or delete them first:\n${existing.join("\n")}`,
+  );
+  process.exit(1);
+}
 const results = [];
 
 for (const file of selected) {
   const testPath = testPathOf(file);
-  // Start from no test file, so an old file can never pass in place of a new one.
-  if (existsSync(join(root, testPath))) {
-    console.log(`${file}: removing old ${testPath}`);
-    rmSync(join(root, testPath));
-  }
   const before = snapshot();
   let prompt = basePrompt(file, testPath);
   let state = { tests: [], error: "", typeErrors: "", passed: false };
