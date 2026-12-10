@@ -2,7 +2,7 @@
 // unit tests, run Vitest, feed failures back (max rounds), and write a report.
 // Usage: npm run test:agents -- [--agent claude|codex] [--rounds 3] [--only text]
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,6 +69,7 @@ function vitest(file, testPath) {
   const rel = testPath.slice(ws.length + 1);
   mkdirSync(join(root, "test-reports"), { recursive: true });
   const out = join(root, "test-reports", "vitest-last.json"); // relative path below: no spaces, safe in a Windows shell
+  rmSync(out, { force: true }); // never read the previous round's results
   const r = run(
     "npx",
     ["vitest", "run", rel, "--reporter=json", `--outputFile=../../test-reports/vitest-last.json`],
@@ -76,7 +77,10 @@ function vitest(file, testPath) {
   );
   try {
     const json = JSON.parse(readFileSync(out, "utf8"));
-    const tests = json.testResults.flatMap((f) =>
+    // Keep only the results of the file this round asked for.
+    const own = json.testResults.filter((f) => f.name.replaceAll("\\", "/").endsWith(testPath));
+    if (!own.length) return { tests: [], error: `vitest report has no results for ${testPath}` };
+    const tests = own.flatMap((f) =>
       f.assertionResults.map((a) => ({
         name: a.fullName,
         status: a.status === "passed" ? "Passed" : "Failed",
@@ -85,7 +89,7 @@ function vitest(file, testPath) {
     );
     return {
       tests,
-      error: json.testResults
+      error: own
         .map((f) => f.message)
         .filter(Boolean)
         .join(" ")
@@ -114,11 +118,13 @@ for (const file of components.filter((f) => f.includes(only))) {
   while (rounds < maxRounds) {
     rounds++;
     const [cmd, cmdArgs] = AGENTS[agent];
+    console.log(`${file} round ${rounds}: ${agent} writes ${testPath}`);
     const a = run(cmd, cmdArgs, root, prompt);
     if (a.status !== 0) {
       agentError = (a.stderr || a.error?.message || `agent exited with ${a.status}`).slice(0, 300);
       break;
     }
+    console.log(`${file} round ${rounds}: vitest run ${testPath}`);
     state = vitest(file, testPath);
     const failed = state.tests.filter((t) => t.status === "Failed");
     if (state.tests.length && !failed.length) break;
