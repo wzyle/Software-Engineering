@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLogger } from "../../common/logger.js";
 import { ExternalServiceError } from "../../common/http.js";
 import type { GeminiClient } from "../../infrastructure/clients/gemini.client.js";
-import { GeminiQueryParser } from "./gemini-parser.js";
+import { buildQueryPrompt, GeminiQueryParser } from "./gemini-parser.js";
 import {
   extractAmenities,
   extractBudget,
@@ -98,6 +98,43 @@ describe("parseQueryByRules", () => {
   });
 });
 
+describe("Gemini roomType guard (HM-43)", () => {
+  const answerWith = (roomType: string) =>
+    JSON.stringify({
+      minPrice: 3_000_000,
+      maxPrice: null,
+      districts: [],
+      amenities: [],
+      roomType,
+      minArea: null,
+      places: [],
+    });
+  const parse = (query: string, roomType: string) =>
+    new GeminiQueryParser(
+      { generateText: vi.fn().mockResolvedValue(answerWith(roomType)) },
+      new RuleBasedQueryParser(),
+      createLogger("silent"),
+    ).parse(query);
+
+  it("drops a room type Gemini added to the plain word phòng", async () => {
+    expect((await parse("phòng trên 3 triệu", "PHONG_TRO")).roomType).toBeNull();
+  });
+
+  it("uses the rules' room type when Gemini leaves it out", async () => {
+    expect((await parse("phòng trọ có máy lạnh", "")).roomType).toBe("PHONG_TRO");
+  });
+
+  it("keeps the room type when the sentence names it", async () => {
+    expect((await parse("ký túc xá trên 3 triệu", "KY_TUC_XA")).roomType).toBe("KY_TUC_XA");
+  });
+});
+
+describe("Gemini prompt", () => {
+  it("tells Gemini to leave roomType null for the plain word phòng (HM-43)", () => {
+    expect(buildQueryPrompt("phòng trên 3 triệu")).toContain('The plain word "phòng" is null');
+  });
+});
+
 describe("GeminiQueryParser", () => {
   const logger = createLogger("silent");
   const fallback = new RuleBasedQueryParser();
@@ -108,7 +145,9 @@ describe("GeminiQueryParser", () => {
   it("uses a valid Gemini answer, even inside a markdown fence", async () => {
     const text =
       '```json\n{"minPrice": 5000000, "maxPrice": 3500000, "districts": ["q3", "Sao Hỏa"], "amenities": ["Máy lạnh", "Hồ bơi"], "roomType": "PHONG_TRO", "minArea": 20, "places": ["trường Đại học Bách Khoa", "Công ty không có thật"]}\n```';
-    const parsed = await new GeminiQueryParser(answering(text), fallback, logger).parse("x");
+    const parsed = await new GeminiQueryParser(answering(text), fallback, logger).parse(
+      "phòng trọ",
+    );
     expect(parsed).toEqual({
       budget: 5_000_000, // the two bounds came back swapped
       priceRange: { min: 3_500_000, max: 5_000_000, minInclusive: true, maxInclusive: true },

@@ -33,7 +33,7 @@ const schema = z
       .default("info"),
     GEMINI_API_KEY: z.string().min(1).optional(),
     GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
-    GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
+    GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(12000),
     MAPBOX_TOKEN: z.string().min(1).optional(),
     NOMINATIM_URL: z
       .union([z.literal("off"), z.url()])
