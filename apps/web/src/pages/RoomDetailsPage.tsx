@@ -39,11 +39,27 @@ export function RoomDetailsPage() {
   const id = roomId(params.id ?? "");
   const { resource, reload } = useRoomWithDetails(id, searchId);
 
+  if (resource.status === "ready" && resource.data.kind === "available") {
+    return (
+      <RoomDetailsContent
+        {...resource.data}
+        searchId={searchId}
+        onSearchChange={(next) => {
+          if (next === searchId) reload();
+          else
+            setQuery((prev) => ({ ...Object.fromEntries(prev), searchId: next }), {
+              replace: true,
+            });
+        }}
+      />
+    );
+  }
+
   return (
     <div className={`wrap ${styles.page}`}>
       {resource.status === "loading" ? (
         <DetailsSkeleton />
-      ) : resource.status === "error" || resource.data.kind !== "available" ? (
+      ) : (
         <div className={styles.notFound}>
           <h1 className="sr-only">Không tìm thấy phòng</h1>
           <EmptyState
@@ -63,18 +79,6 @@ export function RoomDetailsPage() {
             }
           />
         </div>
-      ) : (
-        <RoomDetailsContent
-          {...resource.data}
-          searchId={searchId}
-          onSearchChange={(next) => {
-            if (next === searchId) reload();
-            else
-              setQuery((prev) => ({ ...Object.fromEntries(prev), searchId: next }), {
-                replace: true,
-              });
-          }}
-        />
       )}
     </div>
   );
@@ -137,8 +141,8 @@ function RoomDetailsContent({
     onOpenMap: () => setDialog("map"),
   };
 
-  return (
-    <>
+  const content = (
+    <div className={`wrap ${styles.page}`}>
       <div className={styles.back}>
         <Breadcrumbs
           items={[
@@ -202,6 +206,12 @@ function RoomDetailsContent({
           {...actions}
         />
       </div>
+    </div>
+  );
+
+  return (
+    <>
+      {content}
       <MobileActionBar room={room} score={score} compared={compared} {...actions} />
 
       {dialog === "map" && (

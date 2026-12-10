@@ -13,7 +13,7 @@ interface MobileActionBarProps {
   onOpenMap: () => void;
 }
 
-/** Fixed bottom bar with price and actions, visible on narrow screens only. */
+/** Sticky bottom bar with price and actions, visible on narrow screens only. */
 export function MobileActionBar({
   room,
   score,
@@ -23,26 +23,23 @@ export function MobileActionBar({
   onOpenMap,
 }: MobileActionBarProps) {
   return (
-    <>
-      <div className={styles.mobileBar}>
-        <div className={`wrap ${styles.mobileInner}`}>
-          <div className={styles.mobilePrice}>
-            <div className={styles.priceRow}>
-              <span className={styles.price}>{formatVnd(room.price)}</span>
-              <span className="text-small muted">/tháng</span>
-            </div>
-            {score !== undefined && <ScoreBadge score={score} />}
+    <div className={styles.mobileBar}>
+      <div className={`wrap ${styles.mobileInner}`}>
+        <div className={styles.mobilePrice}>
+          <div className={styles.priceRow}>
+            <span className={styles.price}>{formatVnd(room.price)}</span>
+            <span className="text-small muted">/tháng</span>
           </div>
-          <ActionButtons
-            row
-            compared={compared}
-            onSave={onSave}
-            onToggleCompare={onToggleCompare}
-            onOpenMap={onOpenMap}
-          />
+          {score !== undefined && <ScoreBadge score={score} />}
         </div>
+        <ActionButtons
+          row
+          compared={compared}
+          onSave={onSave}
+          onToggleCompare={onToggleCompare}
+          onOpenMap={onOpenMap}
+        />
       </div>
-      <div className={styles.mobileSpacer} aria-hidden="true" />
-    </>
+    </div>
   );
 }
