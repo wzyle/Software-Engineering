@@ -5,7 +5,7 @@ import type { GeminiClient } from "../../infrastructure/clients/gemini.client.js
 import { MAX_PARSED_DESTINATIONS, resolvePlaceName } from "./place-mentions.js";
 import { MAX_PLAUSIBLE_RENT, MIN_PLAUSIBLE_RENT } from "./price-phrases.js";
 import { KNOWN_AMENITIES, ROOM_TYPES, toParsedQuery, type QueryParser } from "./query-parser.js";
-import { extractDistricts } from "./rule-based-parser.js";
+import { extractDistricts, extractRoomType } from "./rule-based-parser.js";
 
 /** The fixed shape Gemini must answer with. Every key is present; "unknown" is null or []. */
 const answerSchema = z.object({
@@ -46,7 +46,7 @@ export function buildQueryPrompt(query: string): string {
     "Deposits, utility fees, areas, distances and district numbers are not prices.",
     'districts: only districts the room should be in, written like "Quận 10" or "Bình Thạnh". A district that is part of a place name is not one.',
     `amenities: only from ${KNOWN_AMENITIES.join(", ")}. Leave out anything the user does not need ("không cần máy lạnh").`,
-    `roomType: one of ${ROOM_TYPES.join(", ")}, or null.`,
+    `roomType: one of ${ROOM_TYPES.join(", ")}, or null. Set it only when the query names the type ("phòng trọ", "căn hộ", "ký túc xá"). The plain word "phòng" is null.`,
     "minArea: smallest wanted area in square metres, or null.",
     'places: schools, parks, landmarks or Metro stations the room should be near or the user travels to ("gần ĐH Bách Khoa"). Copy each name as written in the query, keep the word "ga" for a station, at most 3. Never invent a place and do not list districts.',
     "Use null or [] when the query does not say. If the text is not about renting a room, answer with all null and [].",
@@ -66,7 +66,12 @@ const price = (value: number | null) =>
     ? Math.round(value)
     : null;
 
-function toQuery(answer: z.infer<typeof answerSchema>): ParsedQuery {
+function roomTypeOf(query: string, answered: string | null): string | null {
+  const byRules = extractRoomType(query);
+  return byRules && (ROOM_TYPES.find((type) => type === answered) ?? byRules);
+}
+
+function toQuery(answer: z.infer<typeof answerSchema>, query: string): ParsedQuery {
   let min = price(answer.minPrice);
   let max = price(answer.maxPrice);
   if (min !== null && max !== null && min > max) [min, max] = [max, min];
@@ -76,7 +81,10 @@ function toQuery(answer: z.infer<typeof answerSchema>): ParsedQuery {
     // Only names the data uses are kept, in their usual spelling.
     district: [...new Set(answer.districts.flatMap(extractDistricts))],
     amenities: KNOWN_AMENITIES.filter((amenity) => answer.amenities.includes(amenity)),
-    roomType: ROOM_TYPES.find((type) => type === answer.roomType) ?? null,
+    // Gemini is not steady here: it sometimes adds PHONG_TRO for the plain word "phòng" (which drops
+    // other types) and sometimes leaves it out for "phòng trọ". A type is used only when the rules
+    // find one in the sentence; Gemini's own answer wins if it is a known type, else the rules'.
+    roomType: roomTypeOf(query, answer.roomType),
     minArea:
       answer.minArea !== null && answer.minArea > 0 && answer.minArea <= 1000
         ? answer.minArea
@@ -103,7 +111,7 @@ export class GeminiQueryParser implements QueryParser {
       const text = await this.gemini.generateText(buildQueryPrompt(query), {
         jsonSchema: QUERY_JSON_SCHEMA,
       });
-      const parsed = toQuery(answerSchema.parse(extractJson(text)));
+      const parsed = toQuery(answerSchema.parse(extractJson(text)), query);
       this.logger.debug({ parser: "gemini", ms: elapsed() }, "query parsed");
       return parsed;
     } catch (error) {

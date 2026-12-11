@@ -54,7 +54,7 @@ try {
   });
   cyStatus = cy.status ?? 1;
 } finally {
-  // Đóng stdin để API thoát êm (process.exit(0)) và c8 xuất báo cáo HTML
+  // Close stdin so the API exits gracefully (process.exit(0)) and c8 writes the HTML report
   if (apiProc.stdin && !apiProc.stdin.destroyed) {
     apiProc.stdin.end();
   }

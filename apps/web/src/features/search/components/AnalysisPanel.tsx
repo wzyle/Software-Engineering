@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ROUTES } from "@/app/routes";
@@ -43,6 +44,7 @@ export function AnalysisPanel({
   onEditCriteria,
   onCompareTop,
 }: AnalysisPanelProps) {
+  const [params] = useSearchParams();
   if (status === "loading") {
     return (
       <div className={styles.box} role="status" aria-live="polite">
@@ -112,7 +114,7 @@ export function AnalysisPanel({
                   <ScoreBadge score={evaluation.total} />
                   <span className={`text-small ${styles.label}`}>{evaluation.label}</span>
                 </div>
-                <LinkButton to={ROUTES.room(room.id, searchId)} variant="tertiary">
+                <LinkButton to={ROUTES.room(room.id, searchId, params)} variant="tertiary">
                   Xem chi tiết
                   <span className="sr-only"> {room.name}</span>
                 </LinkButton>

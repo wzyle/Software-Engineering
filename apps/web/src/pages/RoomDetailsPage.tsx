@@ -39,11 +39,27 @@ export function RoomDetailsPage() {
   const id = roomId(params.id ?? "");
   const { resource, reload } = useRoomWithDetails(id, searchId);
 
+  if (resource.status === "ready" && resource.data.kind === "available") {
+    return (
+      <RoomDetailsContent
+        {...resource.data}
+        searchId={searchId}
+        onSearchChange={(next) => {
+          if (next === searchId) reload();
+          else
+            setQuery((prev) => ({ ...Object.fromEntries(prev), searchId: next }), {
+              replace: true,
+            });
+        }}
+      />
+    );
+  }
+
   return (
     <div className={`wrap ${styles.page}`}>
       {resource.status === "loading" ? (
         <DetailsSkeleton />
-      ) : resource.status === "error" || resource.data.kind !== "available" ? (
+      ) : (
         <div className={styles.notFound}>
           <h1 className="sr-only">Không tìm thấy phòng</h1>
           <EmptyState
@@ -57,19 +73,12 @@ export function RoomDetailsPage() {
             }
             actionLabel={resource.status === "error" ? "Tải lại" : "Quay lại tìm phòng"}
             onAction={
-              resource.status === "error" ? reload : () => navigate(ROUTES.searchSnapshot(searchId))
+              resource.status === "error"
+                ? reload
+                : () => navigate(ROUTES.searchSnapshot(searchId, query))
             }
           />
         </div>
-      ) : (
-        <RoomDetailsContent
-          {...resource.data}
-          searchId={searchId}
-          onSearchChange={(next) => {
-            if (next === searchId) reload();
-            else setQuery({ searchId: next }, { replace: true });
-          }}
-        />
       )}
     </div>
   );
@@ -95,6 +104,7 @@ function RoomDetailsContent({
   onSearchChange: (id: string) => void;
 }) {
   const { notify } = useToast();
+  const [query] = useSearchParams();
   const compare = useCompare();
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [phoneVisible, setPhoneVisible] = useState(false);
@@ -131,17 +141,17 @@ function RoomDetailsContent({
     onOpenMap: () => setDialog("map"),
   };
 
-  return (
-    <>
+  const content = (
+    <div className={`wrap ${styles.page}`}>
       <div className={styles.back}>
         <Breadcrumbs
           items={[
             { label: "Trang chủ", to: ROUTES.home },
-            { label: "Tìm phòng", to: ROUTES.searchSnapshot(searchId) },
+            { label: "Tìm phòng", to: ROUTES.searchSnapshot(searchId, query) },
             { label: room.name },
           ]}
         />
-        <Link to={ROUTES.searchSnapshot(searchId)} className={styles.backLink}>
+        <Link to={ROUTES.searchSnapshot(searchId, query)} className={styles.backLink}>
           <Icon name="arrow_back" />
           Quay lại kết quả
         </Link>
@@ -196,6 +206,12 @@ function RoomDetailsContent({
           {...actions}
         />
       </div>
+    </div>
+  );
+
+  return (
+    <>
+      {content}
       <MobileActionBar room={room} score={score} compared={compared} {...actions} />
 
       {dialog === "map" && (

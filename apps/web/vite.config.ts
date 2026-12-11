@@ -10,7 +10,7 @@ export default defineConfig({
       include: "src/*",
       exclude: ["node_modules", "cypress/", "**/*.test.{ts,tsx}"],
       extension: [".ts", ".tsx"],
-      requireEnv: true, // Chỉ instrument khi bật VITE_COVERAGE=true
+      requireEnv: true, // Instrument only when VITE_COVERAGE=true is set
     }),
   ],
   resolve: {

@@ -1,9 +1,8 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { DestinationBar } from "@/components/destination/DestinationBar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { SEARCH_PLACES } from "@/data/places";
 import { AnalysisPanel } from "@/features/search/components/AnalysisPanel";
 import { CompareBar } from "@/features/search/components/CompareBar";
@@ -24,7 +23,7 @@ const SKELETON_COUNT = 4;
 export function SearchPage() {
   const page = useSearchPage();
   const navigate = useNavigate();
-  const narrow = useMediaQuery("(max-width: 719px)");
+  const [params] = useSearchParams();
 
   const { filtersApi, compare } = page;
   const loading = page.status === "loading";
@@ -57,11 +56,8 @@ export function SearchPage() {
     />
   );
 
-  return (
-    <div
-      className={`wrap ${styles.page}`}
-      style={{ paddingBottom: compare.ids.length ? (narrow ? 200 : 140) : 64 }}
-    >
+  const results = (
+    <div className={`wrap ${styles.page}`}>
       <h1 className="sr-only">Kết quả tìm kiếm</h1>
       <div className={styles.top}>
         <SearchBox value={page.query} onChange={page.setQuery} onSubmit={page.submit} />
@@ -96,7 +92,7 @@ export function SearchPage() {
             onEditCriteria={() => page.setSheetOpen(true)}
             onCompareTop={() => {
               if (page.compareTopRooms()) {
-                navigate(ROUTES.compareSearch(page.snapshot?.searchId));
+                navigate(ROUTES.compareSearch(page.snapshot?.searchId, params));
               }
             }}
           />
@@ -140,12 +136,6 @@ export function SearchPage() {
         </section>
       </div>
 
-      <CompareBar
-        rooms={selectedRooms}
-        onRemove={compare.toggle}
-        onClear={compare.clear}
-        onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId))}
-      />
       <SearchDialogs open={page.dialog} onClose={() => page.setDialog(null)} />
       {page.sheetOpen && (
         <FilterSheet
@@ -157,5 +147,17 @@ export function SearchPage() {
         />
       )}
     </div>
+  );
+
+  return (
+    <>
+      {results}
+      <CompareBar
+        rooms={selectedRooms}
+        onRemove={compare.toggle}
+        onClear={compare.clear}
+        onView={() => navigate(ROUTES.compareSearch(page.snapshot?.searchId, params))}
+      />
+    </>
   );
 }

@@ -11,3 +11,7 @@ coverage/
 .nyc_output/
 cypress/screenshots/
 cypress/videos/
+
+# testing agents output (keep only the sample report)
+test-reports/*
+!test-reports/sample-report.md
