@@ -1,0 +1,23 @@
+[
+  {
+    "query": "phòng từ 3 đến 5 triệu gần ĐH Bách Khoa",
+    "min": 3000000,
+    "max": 5000000,
+    "budgetBox": "5.000.000",
+    "destination": "ĐH Bách Khoa"
+  },
+  {
+    "query": "phòng dưới 4 triệu gần ĐH Bách Khoa",
+    "min": 0,
+    "max": 4000000,
+    "budgetBox": "4.000.000",
+    "destination": "ĐH Bách Khoa"
+  },
+  {
+    "query": "phòng dưới 5 triệu gần Đại học Sài Gòn",
+    "min": 0,
+    "max": 5000000,
+    "budgetBox": "5.000.000",
+    "destination": "Đại học Sài Gòn"
+  }
+]

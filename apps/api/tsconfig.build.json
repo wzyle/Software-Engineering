@@ -1,4 +1,7 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "sourceMap": true
+  },
   "exclude": ["src/**/*.test.ts", "src/**/*.mongo.ts", "src/test-utils"]
 }

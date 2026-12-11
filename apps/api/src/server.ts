@@ -46,6 +46,10 @@ async function main(): Promise<void> {
   };
   process.once("SIGINT", () => shutdown("SIGINT"));
   process.once("SIGTERM", () => shutdown("SIGTERM"));
+  if (process.env.NODE_V8_COVERAGE) {
+    process.stdin.resume();
+    process.stdin.once("end", () => shutdown("STDIN"));
+  }
 }
 
 main().catch((error: unknown) => {

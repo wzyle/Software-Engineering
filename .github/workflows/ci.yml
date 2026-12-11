@@ -25,8 +25,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      # The web and api workspaces define their own lint and test scripts;
-      # --if-present skips a workspace that has none.
       - run: npm run lint --if-present
-      - run: npm test --workspaces --if-present
+      - run: npm run test:cov
       - run: npm run build
+      - name: Run Cypress E2E with system coverage
+        run: npm run test:e2e:cov
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            apps/api/coverage/
+            apps/web/coverage/

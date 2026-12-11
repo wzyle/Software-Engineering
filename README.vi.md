@@ -137,7 +137,7 @@ Tile là dịch vụ miễn phí dùng chung. Làm đúng [chính sách dùng ti
 
 Khi không tải được tile hoặc tuyến đường, bản đồ vẫn hiện các điểm và báo ngắn gọn.
 
-## Kiểm tra và build
+## Kiểm tra, test và build
 
 Chạy từ thư mục gốc.
 
@@ -147,6 +147,16 @@ npm.cmd run lint
 npm.cmd test
 npm.cmd run build
 ```
+
+### Đo độ phủ (Coverage) & System Test (E2E)
+
+Mỗi loại kiểm thử và báo cáo coverage đều chạy bằng 1 lệnh duy nhất từ thư mục gốc:
+
+| Lệnh chạy | Chức năng | Thư mục xuất báo cáo |
+|---|---|---|
+| `npm.cmd run test:cov` | Unit test kèm V8 coverage (`Vitest + @vitest/coverage-v8`) cho cả API và Web | `apps/api/coverage/unit/`<br>`apps/web/coverage/unit/` |
+| `npm.cmd run test:e2e` | Chạy Cypress E2E system test (tự bật API ở chế độ memory và Web) | In kết quả trên terminal |
+| `npm.cmd run test:e2e:cov` | Chạy Cypress E2E kèm system coverage (`c8` cho API, `Istanbul` cho Web) | `apps/api/coverage/system/`<br>`apps/web/coverage/system/` |
 
 Định dạng code bằng `npm.cmd run format`.
 
