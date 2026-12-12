@@ -1,3 +1,4 @@
+import { OverpassClient, type NearbyClient } from "./overpass.client.js";
 import type { AppConfig } from "../../config/env.js";
 import { HttpGeminiClient, type GeminiClient } from "./gemini.client.js";
 import {
@@ -15,6 +16,7 @@ const ROUTING_MAX_WAIT_MS = 10_000;
 const NOMINATIM_MIN_INTERVAL_MS = 1000;
 
 export interface Clients {
+  nearby?: NearbyClient;
   /** undefined when no GEMINI_API_KEY is set; callers then use their rule-based fallback. */
   gemini: GeminiClient | undefined;
   routing: RoutingClient;
@@ -28,6 +30,7 @@ export interface Clients {
 export function createClients(config: AppConfig): Clients {
   const timeout = config.externalTimeoutMs;
   return {
+    nearby: config.overpassUrl ? new OverpassClient(config.overpassUrl) : undefined,
     gemini: config.geminiApiKey
       ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, config.geminiTimeoutMs)
       : undefined,

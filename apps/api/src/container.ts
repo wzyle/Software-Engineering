@@ -1,3 +1,8 @@
+import { AuthService } from "./modules/auth/auth.service.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createListingsRouter } from "./modules/rooms/listings.routes.js";
+import { createSavedRouter } from "./modules/rooms/saved.routes.js";
+import { NearbyService } from "./modules/rooms/nearby.service.js";
 import { Router } from "express";
 import { newId as defaultNewId } from "./common/ids.js";
 import type { Logger } from "./common/logger.js";
@@ -31,7 +36,7 @@ export interface ContainerOptions {
 }
 
 /** The composition root: the only place that knows which implementation backs each interface. */
-export function createContainer(options: ContainerOptions): { apiRouter: Router } {
+export function createContainer(options: ContainerOptions) {
   const { config, logger, repositories } = options;
   const clients = options.clients ?? createClients(config);
   const newId = options.newId ?? defaultNewId;
@@ -78,9 +83,18 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
   );
 
   const apiRouter = Router();
+  const auth = new AuthService(repositories.accounts, newId, now);
+  const { resolveSession } = auth;
+  apiRouter.use("/auth", createAuthRouter(auth));
+  apiRouter.use(
+    "/me/saved-rooms",
+    createSavedRouter(resolveSession, repositories, roomService, now),
+  );
+  apiRouter.use("/me/listings", createListingsRouter(resolveSession, repositories.rooms));
+  const nearby = new NearbyService(roomService, clients.nearby, now);
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
-  apiRouter.use(createRoomRouter(new RoomController(roomService, roomRoutes)));
+  apiRouter.use(createRoomRouter(new RoomController(roomService, nearby, roomRoutes)));
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
-  return { apiRouter };
+  return { apiRouter, resolveSession };
 }

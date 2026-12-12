@@ -1,3 +1,4 @@
+import { AccountPage } from "@/features/auth/AccountPages";
 import { createBrowserRouter } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ComparePage } from "@/pages/ComparePage";
@@ -15,6 +16,9 @@ export const router = createBrowserRouter([
       { path: ROUTES.search, element: <SearchPage /> },
       { path: "/phong/:id", element: <RoomDetailsPage /> },
       { path: ROUTES.compare, element: <ComparePage /> },
+      { path: ROUTES.password, element: <AccountPage page="password" /> },
+      { path: ROUTES.saved, element: <AccountPage page="saved" /> },
+      { path: ROUTES.listings, element: <AccountPage page="listings" /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

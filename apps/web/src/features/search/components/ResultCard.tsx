@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { useAccount } from "@/features/auth/useAccount";
 import { ROUTES } from "@/app/routes";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
@@ -20,7 +21,6 @@ interface ResultCardProps {
   near?: NearMatch;
   compared: boolean;
   onToggleCompare: () => void;
-  onAskLogin: () => void;
 }
 
 /** Horizontal result card. The "Xem chi tiết" link is stretched over the whole card. */
@@ -32,8 +32,9 @@ export function ResultCard({
   near,
   compared,
   onToggleCompare,
-  onAskLogin,
 }: ResultCardProps) {
+  const { toggleSave, isSaved } = useAccount();
+  const saved = isSaved(room.id);
   const [params] = useSearchParams();
   return (
     <article className={styles.card}>
@@ -41,11 +42,11 @@ export function ResultCard({
         <PhotoPlaceholder src={room.images[0]} label="Ảnh minh họa" className={styles.photoFill} />
         <IconButton
           icon="favorite"
-          label="Lưu phòng"
+          label={saved ? "Bỏ lưu phòng" : "Lưu phòng"}
           variant="surface"
-          active={false}
+          active={saved}
           className={styles.save}
-          onClick={onAskLogin}
+          onClick={() => toggleSave(room.id)}
         />
       </div>
       <div className={styles.body}>

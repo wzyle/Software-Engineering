@@ -21,6 +21,14 @@ npm.cmd run seed --workspace @homie/api    # restore the seed data for the confi
 
 The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOURCE=memory` (the default) starts from the seed data in memory. Copy `.env.example` to `.env` to change settings; the dev, start and seed scripts load it if it exists.
 
+## PA5 accounts and nearby places (HM-47)
+
+[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in memory for up to 24 hours. Reloading requires login. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
+
+The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
+
+`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym` or `food`) and straight-line distance in meters. The API returns up to three named places per category within 1 km, caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room.
+
 ## Run the Atlas demo
 
 Set `HOMIE_DEMO_MONGODB_URI` (Atlas user `homie_demo`, `mongodb+srv://`) in the Git-ignored `apps/api/.env`. From the repository root, run the API and web in separate terminals.

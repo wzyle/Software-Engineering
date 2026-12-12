@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { LoginRequiredDialog } from "@/components/rooms/LoginRequiredDialog";
+import { useAccount } from "@/features/auth/useAccount";
+import { NearbySection } from "@/features/room-details/components/NearbySection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { AmenitiesList } from "@/features/room-details/components/AmenitiesList";
@@ -84,7 +85,7 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "login" | "map" | null;
+type DialogKind = "map" | null;
 
 function RoomDetailsContent({
   room,
@@ -135,8 +136,10 @@ function RoomDetailsContent({
   const trip = useTripDestinations(searchId, destinations, onSearchChange);
   const destination = destinations[0] ?? null;
 
+  const { isSaved, toggleSave } = useAccount();
   const actions = {
-    onSave: () => setDialog("login"),
+    saved: isSaved(room.id),
+    onSave: () => toggleSave(room.id),
     onToggleCompare: toggleCompare,
     onOpenMap: () => setDialog("map"),
   };
@@ -185,6 +188,9 @@ function RoomDetailsContent({
           <DetailSection title="Chi phí hằng tháng">
             <FeesTable details={details} />
           </DetailSection>
+          <DetailSection title="Tiện ích quanh phòng">
+            <NearbySection roomId={room.id} />
+          </DetailSection>
           <DetailSection title="Vị trí">
             <LocationSection
               room={room}
@@ -226,7 +232,6 @@ function RoomDetailsContent({
           }}
         />
       )}
-      <LoginRequiredDialog open={dialog === "login"} onClose={close} />
     </>
   );
 }

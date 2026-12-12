@@ -1,3 +1,4 @@
+import { MongoAccounts } from "./accounts.js";
 import type { Room, RoomStatus } from "../../../domain/room.js";
 import type { Search } from "../../../domain/search.js";
 import type { CommuteCacheDoc, Models, RoomDoc, SearchDoc } from "../../db/schemas.js";
@@ -18,9 +19,12 @@ import {
 class MongoRoomRepository implements RoomRepository {
   constructor(private readonly model: Models["rooms"]) {}
 
-  async findAll(filter?: { status?: RoomStatus }): Promise<Room[]> {
+  async findAll(filter?: { status?: RoomStatus; providerId?: string }): Promise<Room[]> {
     const docs = await this.model
-      .find(filter?.status ? { status: filter.status } : {})
+      .find({
+        ...(filter?.status && { status: filter.status }),
+        ...(filter?.providerId !== undefined && { providerId: filter.providerId }),
+      })
       .lean<RoomDoc[]>()
       .exec();
     return docs.map(docToRoom);
@@ -85,6 +89,7 @@ class MongoCommuteCacheRepository implements CommuteCacheRepository {
 
 export function createMongoRepositories(models: Models): Repositories {
   return {
+    accounts: new MongoAccounts(models),
     rooms: new MongoRoomRepository(models.rooms),
     searches: new MongoSearchRepository(models.searches),
     commuteCache: new MongoCommuteCacheRepository(models.commuteCache),

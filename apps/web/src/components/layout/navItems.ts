@@ -1,7 +1,7 @@
 import { ROUTES } from "@/app/routes";
 
 export interface NavItem {
-  key: "search" | "compare";
+  key: "search" | "saved" | "compare";
   label: string;
   icon: string;
   to: string;
@@ -16,6 +16,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: "search",
     to: ROUTES.search,
     matches: [ROUTES.search, "/phong"],
+  },
+  {
+    key: "saved",
+    label: "Phòng đã lưu",
+    icon: "favorite",
+    to: ROUTES.saved,
+    matches: [ROUTES.saved],
   },
   {
     key: "compare",

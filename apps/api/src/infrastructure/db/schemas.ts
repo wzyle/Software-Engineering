@@ -1,3 +1,4 @@
+import type { Account, SavedRoom, StoredSession } from "../repositories/account.repository.js";
 import { Schema, type Connection, type Model, type Types } from "mongoose";
 import type { Commute } from "../../domain/commute.js";
 import type { Evaluation } from "../../domain/evaluation.js";
@@ -244,7 +245,51 @@ export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
   return schema;
 }
 
+export type AccountDoc = Omit<Account, "_id"> & { _id: Types.ObjectId };
+export type SessionDoc = Omit<StoredSession, "userId"> & { userId: Types.ObjectId };
+export type SavedRoomDoc = Omit<SavedRoom, "userId" | "roomId"> & {
+  userId: Types.ObjectId;
+  roomId: Types.ObjectId;
+};
+
+const userSchema = new Schema<AccountDoc>(
+  {
+    _id: { type: Schema.Types.ObjectId, required: true },
+    email: { type: String, required: true, unique: true },
+    fullName: { type: String, required: true },
+    role: { type: String, enum: ["ROOM_SEEKER", "LISTING_PROVIDER"], required: true },
+    passwordHash: { type: String, required: true },
+    version: { type: Number, required: true },
+    createdAt: { type: Date, required: true },
+  },
+  { collection: "users", versionKey: false },
+);
+
+const sessionSchema = new Schema<SessionDoc>(
+  {
+    tokenHash: { type: String, required: true, unique: true },
+    userId: { type: Schema.Types.ObjectId, required: true, index: true },
+    version: { type: Number, required: true },
+    expiresAt: { type: Date, required: true, expires: 0 },
+    revokedAt: { type: Date, default: null },
+  },
+  { collection: "sessions", versionKey: false },
+);
+
+const savedRoomSchema = new Schema<SavedRoomDoc>(
+  {
+    userId: { type: Schema.Types.ObjectId, required: true },
+    roomId: { type: Schema.Types.ObjectId, required: true },
+    savedAt: { type: Date, required: true },
+  },
+  { collection: "savedRooms", versionKey: false },
+);
+savedRoomSchema.index({ userId: 1, roomId: 1 }, { unique: true });
+
 export interface Models {
+  users: Model<AccountDoc>;
+  sessions: Model<SessionDoc>;
+  savedRooms: Model<SavedRoomDoc>;
   rooms: Model<RoomDoc>;
   searches: Model<SearchDoc>;
   commuteCache: Model<CommuteCacheDoc>;
@@ -253,6 +298,9 @@ export interface Models {
 /** Models are bound to one connection, so nothing is registered globally. */
 export function createModels(connection: Connection): Models {
   return {
+    users: connection.model("User", userSchema),
+    sessions: connection.model("Session", sessionSchema),
+    savedRooms: connection.model("SavedRoom", savedRoomSchema),
     rooms: connection.model<RoomDoc>("Room", createRoomSchema()),
     searches: connection.model<SearchDoc>("Search", createSearchSchema()),
     commuteCache: connection.model<CommuteCacheDoc>("CommuteCache", createCommuteCacheSchema()),

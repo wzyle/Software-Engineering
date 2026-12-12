@@ -14,6 +14,7 @@ interface SummaryAsideProps {
   score: number | undefined;
   compared: boolean;
   phoneVisible: boolean;
+  saved: boolean;
   onSave: () => void;
   onToggleCompare: () => void;
   onOpenMap: () => void;
@@ -28,6 +29,7 @@ export function SummaryAside({
   score,
   compared,
   phoneVisible,
+  saved,
   onSave,
   onToggleCompare,
   onOpenMap,
@@ -57,6 +59,7 @@ export function SummaryAside({
       <div className={styles.desktopOnly}>
         <ActionButtons
           compared={compared}
+          saved={saved}
           onSave={onSave}
           onToggleCompare={onToggleCompare}
           onOpenMap={onOpenMap}

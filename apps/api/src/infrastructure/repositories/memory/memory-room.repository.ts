@@ -8,9 +8,13 @@ export class MemoryRoomRepository implements RoomRepository {
     this.rooms = new Map(rooms.map((room) => [room.id, room]));
   }
 
-  async findAll(filter?: { status?: Room["status"] }): Promise<Room[]> {
+  async findAll(filter?: { status?: Room["status"]; providerId?: string }): Promise<Room[]> {
     const all = [...this.rooms.values()];
-    return filter?.status ? all.filter((room) => room.status === filter.status) : all;
+    return all.filter(
+      (room) =>
+        (!filter?.status || room.status === filter.status) &&
+        (filter?.providerId === undefined || room.providerId === filter.providerId),
+    );
   }
 
   async findById(id: string): Promise<Room | null> {

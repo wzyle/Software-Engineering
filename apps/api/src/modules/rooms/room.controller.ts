@@ -1,3 +1,4 @@
+import type { NearbyService } from "./nearby.service.js";
 import type { Request, Response } from "express";
 import { parseOrThrow } from "../../common/validate.js";
 import type { RoomRouteService } from "./room-route.service.js";
@@ -12,8 +13,14 @@ import type { RoomService } from "./room.service.js";
 export class RoomController {
   constructor(
     private readonly service: RoomService,
+    private readonly nearbyService: NearbyService,
     private readonly routes: RoomRouteService,
   ) {}
+
+  nearby = async (request: Request, response: Response) => {
+    const { roomId } = parseOrThrow(roomIdParamsSchema, request.params);
+    response.json(await this.nearbyService.forRoom(roomId));
+  };
 
   route = async (request: Request, response: Response): Promise<void> => {
     const { roomId } = parseOrThrow(roomIdParamsSchema, request.params);

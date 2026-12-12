@@ -1,3 +1,4 @@
+import { MemoryAccounts } from "./accounts.js";
 import { createSeedData } from "../../../data/seed/index.js";
 import type { Room } from "../../../domain/room.js";
 import type { Repositories } from "../index.js";
@@ -9,6 +10,7 @@ import { MemorySearchRepository } from "./memory-search.repository.js";
 export function createMemoryRepositories(rooms?: readonly Room[]): Repositories {
   const seed = createSeedData();
   return {
+    accounts: new MemoryAccounts(),
     rooms: new MemoryRoomRepository(rooms ?? seed.rooms),
     searches: new MemorySearchRepository(),
     commuteCache: new MemoryCommuteCacheRepository(rooms ? [] : seed.commuteCache),

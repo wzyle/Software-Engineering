@@ -14,6 +14,7 @@ export interface AppConfig {
   mapboxToken: string | undefined;
   /** undefined when NOMINATIM_URL is "off" */
   nominatimUrl: string | undefined;
+  overpassUrl: string | undefined;
   routingUrl: string | undefined;
   routingFootUrl: string | undefined;
   routingMinIntervalMs: number;
@@ -38,6 +39,9 @@ const schema = z
     NOMINATIM_URL: z
       .union([z.literal("off"), z.url()])
       .default("https://nominatim.openstreetmap.org"),
+    OVERPASS_URL: z
+      .union([z.literal("off"), z.url()])
+      .default("https://overpass-api.de/api/interpreter"),
     ROUTING_URL: z.url().optional(),
     ROUTING_FOOT_URL: z.url().optional(),
     ROUTING_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60000).default(1000),
@@ -88,6 +92,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geminiTimeoutMs: e.GEMINI_TIMEOUT_MS,
     mapboxToken: e.MAPBOX_TOKEN,
     nominatimUrl: e.NOMINATIM_URL === "off" ? undefined : e.NOMINATIM_URL,
+    overpassUrl: e.OVERPASS_URL === "off" ? undefined : e.OVERPASS_URL,
     routingUrl: e.ROUTING_URL,
     routingFootUrl: e.ROUTING_FOOT_URL,
     routingMinIntervalMs: e.ROUTING_MIN_INTERVAL_MS,

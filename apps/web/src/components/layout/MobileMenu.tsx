@@ -1,5 +1,7 @@
+import { AccountItems } from "@/features/auth/AccountMenu";
+import { useAccount } from "@/features/auth/useAccount";
 import { Link, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
+import { AccountButtons } from "@/features/auth/AccountButtons";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -9,17 +11,12 @@ import styles from "./MobileMenu.module.css";
 interface MobileMenuProps {
   count: number;
   onClose: () => void;
-  onAuth: () => void;
 }
 
-export function MobileMenu({ count, onClose, onAuth }: MobileMenuProps) {
+export function MobileMenu({ count, onClose }: MobileMenuProps) {
+  const { user } = useAccount();
   const { pathname } = useLocation();
   useEscapeKey(true, onClose);
-
-  const handleAuth = () => {
-    onClose();
-    onAuth();
-  };
 
   return (
     <div
@@ -58,15 +55,13 @@ export function MobileMenu({ count, onClose, onAuth }: MobileMenuProps) {
               </Link>
             );
           })}
+          {user && <AccountItems mobile onClose={onClose} />}
         </nav>
-        <div className={styles.auth}>
-          <Button variant="secondary" fullWidth onClick={handleAuth}>
-            Đăng nhập
-          </Button>
-          <Button variant="primary" fullWidth onClick={handleAuth}>
-            Đăng ký
-          </Button>
-        </div>
+        {!user && (
+          <div className={styles.auth}>
+            <AccountButtons onClose={onClose} />
+          </div>
+        )}
       </div>
     </div>
   );

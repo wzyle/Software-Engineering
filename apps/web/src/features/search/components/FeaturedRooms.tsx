@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useAccount } from "@/features/auth/useAccount";
 import { ROUTES } from "@/app/routes";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import { RoomCardSkeleton } from "@/components/rooms/RoomCardSkeleton";
@@ -11,16 +11,8 @@ const FEATURED_COUNT = 6;
 
 export function FeaturedRooms() {
   const { resource, reload } = useRooms();
-  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
+  const { isSaved, toggleSave } = useAccount();
   const rooms = resource.status === "ready" ? resource.data : [];
-
-  const toggleSave = (id: string) =>
-    setSaved((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   return (
     <section className={`wrap ${styles.section}`}>
@@ -52,7 +44,7 @@ export function FeaturedRooms() {
                     key={room.id}
                     room={room}
                     commuteText="Đặt điểm đến để xem thời gian đi"
-                    saved={saved.has(room.id)}
+                    saved={isSaved(room.id)}
                     onToggleSave={() => toggleSave(room.id)}
                   />
                 ))}

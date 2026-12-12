@@ -39,15 +39,18 @@ export async function apiRequest<T>(
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
+  accessToken?: string,
 ): Promise<T> {
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
+    ...(accessToken || path.startsWith("/auth/") ? { redirect: "error" as const } : {}),
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
       : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Accept: "application/json",
+      ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -58,6 +61,7 @@ export async function apiRequest<T>(
     } | null;
     throw new ApiError(response.status, payload?.error?.code);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
