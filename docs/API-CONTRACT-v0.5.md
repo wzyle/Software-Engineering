@@ -1,43 +1,169 @@
 # Homie · API Contract v0.5
-HM-41 · Sprint 5 · Việt · 09/12/2026 · Bản bàn giao để review
+
+HM-41 · Sprint 5 · 10/12/2026
+
+## Lịch sử phiên bản
+
+| Ngày | Phiên bản | Nội dung | Người soạn |
+| --- | --- | --- | --- |
+| 29/11/2026 | 0.4 | Đặc tả API tìm kiếm, so sánh và chỉ đường của PA4. | Trương Thị Mỹ Duyên |
+| 09/12/2026 | 0.5 | Bổ sung 11 use case, mô hình dữ liệu và quy ước xác thực cho Sprint 5. | Nguyễn Trọng Văn Viết |
+| 10/12/2026 | 0.5 (lần 2) | Bổ sung upload ảnh, mã lỗi, kiểu dữ liệu, quota và chữ ký middleware. | Nguyễn Trọng Văn Viết |
 
 ## 1. Phạm vi và quy ước
-Base URL /api/v1. Mười một UC dưới đây bổ sung cho UC2.5–2.8 của PA4. Dùng JSON, ID dạng chuỗi, thời gian ISO 8601 UTC. Mọi lỗi có dạng {"error":{"code":"VALIDATION_ERROR","message":"..."}}. Trường sai hoặc thiếu trả 400, thiếu phiên hoặc phiên hết hạn trả 401, sai vai trò trả 403, tài nguyên không tồn tại hoặc ngoài phạm vi chủ sở hữu trả 404. PublicUser gồm id, fullName, email và role. Session gồm accessToken, expiresAt và user: PublicUser.
 
-## 2. Model dùng chung
+Bản v0.5 thống nhất dữ liệu gửi và nhận cho tài khoản, phòng đã lưu, quản lý tin và báo cáo tin. Các UC2.5–2.8 tiếp tục tham chiếu API Contract v0.4 của PA4.
+
+Đường dẫn gốc là `/api/v1`. Dữ liệu dùng JSON, mã định danh là chuỗi và thời gian theo ISO 8601 UTC. Mọi lỗi có dạng `{"error":{"code":"…","message":"…"}}`.
+
+`PublicUser` gồm `id`, `fullName`, `email` và `role`. `Session` gồm `accessToken`, `expiresAt` và `user` kiểu `PublicUser`.
+
+### 1.1. Mã lỗi dùng cho 11 use case và API upload
+
+| HTTP | `error.code` | Khi nào trả về |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Thiếu hoặc sai trường, ảnh tham chiếu không hợp lệ hoặc `reason` rỗng sau khi trim. |
+| 401 | `UNAUTHENTICATED` | Thiếu token, token sai, hết hạn hoặc đã thu hồi. |
+| 401 | `INVALID_CREDENTIALS` | Sai email hoặc mật khẩu khi đăng nhập. |
+| 403 | `FORBIDDEN` | Phiên hợp lệ nhưng sai vai trò. |
+| 404 | `NOT_FOUND` | Tài nguyên không tồn tại, tin đã gỡ hoặc tin nằm ngoài quyền sở hữu. |
+| 409 | `EMAIL_IN_USE` | Email đã đăng ký. |
+| 409 | `DUPLICATE_REPORT` | Người dùng đã báo cáo cùng phòng. |
+| 410 | `ROOM_RENTED` | Phòng đã thuê khi lưu hoặc báo cáo. |
+| 413 | `UPLOAD_TOO_LARGE` | Ảnh vượt giới hạn byte. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Nội dung ảnh không thuộc định dạng được phép. |
+| 422 | `LOCATION_UNRESOLVED` | Không xác định được tọa độ và thiếu ghim hợp lệ. |
+| 429 | `REPORT_LIMIT` | Đạt giới hạn báo cáo trong cửa sổ thời gian. |
+| 500 | `INTERNAL_ERROR` | Lỗi xử lý ngoài dự kiến, kể cả lỗi lưu ảnh. |
+
+## 2. Mô hình dữ liệu
+
 | Collection | Khóa và dữ liệu | Ràng buộc |
-|---|---|---|
-| users | _id, email chuẩn hóa bằng trim + lowercase, fullName, passwordHash, role, createdAt | unique(email); role = ROOM_SEEKER hoặc LISTING_PROVIDER; hash bằng Argon2id hoặc scrypt với salt riêng |
-| sessions | tokenHash, userId, expiresAt, revokedAt | unique(tokenHash), TTL expiresAt; xác thực kiểm tra hạn và thu hồi trên từng request |
-| rooms | RoomDoc hiện có, providerId dạng string, status, trustScore | server gán providerId từ phiên; tin nhập ngoài có thể thiếu providerId; chỉ chủ tin được sửa hoặc gỡ |
-| savedRooms | userId, roomId, savedAt | unique(userId,roomId); giữ liên kết khi phòng RENTED hoặc REMOVED |
-| listingReports | userId, roomId, reason, createdAt | unique(userId,roomId); index(userId,createdAt); trustScore chỉ đọc nội bộ |
+| --- | --- | --- |
+| `users` | `_id`, `email`, `fullName`, `passwordHash`, `role`, `createdAt` | Chuẩn hóa email bằng trim và lowercase, sau đó áp dụng `unique(email)`. Vai trò là `ROOM_SEEKER` hoặc `LISTING_PROVIDER`. Hash mật khẩu bằng Argon2id hoặc scrypt với salt riêng. |
+| `sessions` | `tokenHash`, `userId`, `expiresAt`, `revokedAt` | `unique(tokenHash)`, TTL theo `expiresAt`. Kiểm tra hạn và thu hồi trên từng request. |
+| `rooms` | `RoomDoc` hiện có, `providerId` dạng chuỗi, `status`, `trustScore` | Máy chủ gán `providerId` từ phiên. Tin nhập ngoài có thể thiếu `providerId`. Chỉ chủ tin được sửa hoặc gỡ. |
+| `savedRooms` | `userId`, `roomId`, `savedAt` | `unique(userId, roomId)`. Giữ liên kết khi phòng là `RENTED` hoặc `REMOVED`. |
+| `listingReports` | `userId`, `roomId`, `reason`, `createdAt` | `unique(userId, roomId)` và `index(userId, createdAt)`. `trustScore` chỉ dùng nội bộ. |
+| `uploads` | `_id`, `userId`, `publicId`, `url`, `createdAt` | `unique(publicId)`. TTL tự dọn sau 24 giờ nếu ảnh chưa gắn vào tin. Dùng collection này để xác minh quyền sở hữu cặp `{url, publicId}` khi gọi `POST /listings` hoặc `PATCH /listings/:roomId`. |
 
-Tin mới là AVAILABLE. Chủ tin có thể chuyển AVAILABLE sang RENTED và mở lại RENTED thành AVAILABLE. Gỡ tin chuyển sang REMOVED và loại khỏi tìm kiếm mới. Link trực tiếp xử lý RENTED = 410 và REMOVED = 404 theo contract PA4. Giữ bản ghi để hiển thị trạng thái trong danh sách đã lưu.
+Tin mới có trạng thái `AVAILABLE`. Chủ tin có thể chuyển giữa `AVAILABLE` và `RENTED`. Gỡ tin chuyển trạng thái sang `REMOVED` và loại tin khỏi các lượt tìm kiếm mới. Theo contract PA4, truy cập đường dẫn trực tiếp trả 410 với `RENTED` và 404 với `REMOVED`. Giữ bản ghi để hiển thị trạng thái trong danh sách đã lưu.
 
-## 3. Endpoints cho FE, BE và QA
-| UC | Method và path (sau /api/v1) | Input và quyền | Thành công | Nhánh cần kiểm thử |
-|---|---|---|---|---|
-| 2.1 Register | POST /auth/register | Guest: fullName,email,password,passwordConfirmation,role | 201 Session, tự đăng nhập | 409 EMAIL_IN_USE, 400 nếu thiếu trường, password dưới 8 ký tự hoặc confirmation sai |
-| 2.2 Login | POST /auth/login | Guest: email,password | 200 Session | 401 INVALID_CREDENTIALS cho cả email lạ và sai mật khẩu |
-| 2.3 Logout | POST /auth/logout | Bearer, không có body | 204, thu hồi phiên hiện tại | Token cũ gọi route bảo vệ trả 401 |
-| 2.4 Change password | PATCH /auth/password | Bearer: currentPassword,newPassword,confirmation | 204, thu hồi các phiên, FE yêu cầu đăng nhập lại | 400 nếu mật khẩu cũ sai, mới dưới 8 ký tự hoặc confirmation sai; lỗi giữ mật khẩu cũ |
-| 2.9 Save/unsave | PUT hoặc DELETE /me/saved-rooms/:roomId | Seeker, không có body | 204, lặp lại cùng thao tác vẫn cho cùng trạng thái | PUT kiểm tra phòng còn AVAILABLE; guest đăng nhập rồi FE lặp lại đúng thao tác lưu |
-| 2.10 View saved | GET /me/saved-rooms | Seeker | 200 {items:[{roomId,title,status,savedAt}]} mới lưu trước, rỗng trả [] trong items | Chỉ dữ liệu của phiên; đánh dấu phòng đã thuê/gỡ và cho bỏ lưu |
-| 2.11 Manage | GET /me/listings | Provider | 200 {items:[{id,title,address,price,status}]} | Lọc providerId từ phiên, loại REMOVED; danh sách rỗng hợp lệ |
-| 2.12 Edit | PATCH /listings/:roomId | Provider chủ tin: các trường thay đổi của ListingInput hoặc status AVAILABLE/RENTED | 200 {room:RoomDetail} | 404 nếu sai chủ hoặc REMOVED; đổi địa chỉ phải geocode lại hoặc xác nhận ghim; lưu lỗi giữ bản cũ |
-| 2.13 Remove | DELETE /listings/:roomId | Provider chủ tin | 204; gửi lại cho tin của mình đã gỡ vẫn 204 | Hủy trên UI không gửi request; tìm mới không có phòng; shortlist hiển thị REMOVED |
-| 2.14 Submit | POST /listings | Provider: ListingInput | 201 {room:RoomDetail} | 400 dữ liệu sai; 422 LOCATION_UNRESOLVED cho phép chỉnh ghim; upload lỗi không tạo tin công khai |
-| 2.15 Report | POST /rooms/:roomId/reports | Seeker: {reason:string} khác rỗng | 201 {reportId}, giảm trustScore một lần | 409 DUPLICATE_REPORT, 429 REPORT_LIMIT, hủy không gửi request; lỗi giữ nguyên điểm |
+## 3. API tài khoản
 
-ListingInput gồm title, address, district, price (VND/tháng > 0), area (m² > 0), roomType, amenities[], rules[], images[] và host {name,phone,zalo} với ít nhất một kênh liên lạc. Ghim tùy chọn location {lat,lng}; Mongo lưu [lng,lat]. Ảnh tham chiếu upload đã được xác nhận của tài khoản. RoomDetail dùng projection §4.3 PA4. API từ chối trường do server quản lý như providerId, trustScore. Chỉ cập nhật đồng thời sau khi validate xong. Với report, transaction ghi report, kiểm tra quota theo user và giảm điểm phải chống ghi đồng thời. Ngưỡng quota, cửa sổ và mức trừ do nhóm cấu hình; QA lấy giá trị từ cấu hình build.
+Các đường dẫn dưới đây dùng tiền tố `/api/v1`.
 
-## 4. Đăng nhập khác domain
-Web đặt VITE_API_ORIGIN bằng HTTPS origin của API. API đặt CORS_ORIGIN bằng danh sách origin web chính xác cho môi trường. Login trả opaque token ngẫu nhiên tối thiểu 32 byte, DB chỉ giữ hash. Web giữ token trong bộ nhớ và gửi Authorization: Bearer <accessToken> cho API đã cấu hình. Reload yêu cầu đăng nhập lại trong phương án v0.5 này. Không phụ thuộc cookie bên thứ ba. Preflight OPTIONS cho phép đúng origin, method và Authorization, Content-Type. Origin ngoài danh sách không nhận quyền đọc từ trình duyệt. CORS không thay thế xác thực.
-Sau đăng nhập FE quay về đường dẫn nội bộ đã lưu, mở lại form report hoặc hoàn tất thao tác save. Khi 401, xóa phiên cục bộ. Sau logout, Back hoặc tab khác không thể dùng token đã thu hồi.
+| UC | Method và path | Input và quyền | Thành công | Nhánh cần kiểm thử |
+| --- | --- | --- | --- | --- |
+| UC2.1 Đăng ký | `POST /auth/register` | Guest gửi `fullName`, `email`, `password`, `passwordConfirmation`, `role`. | 201 `Session`, tự đăng nhập. | 409 `EMAIL_IN_USE`. Trả 400 nếu thiếu trường, mật khẩu dưới 8 ký tự hoặc xác nhận sai. |
+| UC2.2 Đăng nhập | `POST /auth/login` | Guest gửi `email`, `password`. | 200 `Session`. | 401 `INVALID_CREDENTIALS` cho cả email lạ và sai mật khẩu. |
+| UC2.3 Đăng xuất | `POST /auth/logout` | Bearer, không có body. | 204, thu hồi phiên hiện tại. | Token cũ gọi route bảo vệ trả 401. |
+| UC2.4 Đổi mật khẩu | `PATCH /auth/password` | Bearer, body gồm `currentPassword`, `newPassword`, `passwordConfirmation`. `passwordConfirmation` phải bằng `newPassword`. | 204, thu hồi các phiên. FE yêu cầu đăng nhập lại. | 400 `VALIDATION_ERROR` khi mật khẩu cũ sai, mật khẩu mới dưới 8 ký tự hoặc xác nhận không khớp. Khi lỗi, giữ nguyên mật khẩu và các phiên. |
 
-## 5. Bàn giao middleware
-HM-44/45/48 import requireAuth(resolveSession, role) và đọc res.locals.auth. Trong test, inject resolver fixture ánh xạ token test sang user. Khi chạy thật HM-47 cung cấp resolver kiểm tra hash, expiresAt, revokedAt và user; mặc định từ chối nếu thiếu resolver. Không nhận userId/role từ header tự khai. Provider route phải lọc thêm owner theo auth.userId. HM-41 bàn giao interface và middleware để các nhóm lập trình song song. HM-47 triển khai đăng ký, phát token và thu hồi thực tế.
+## 4. Phòng đã lưu và danh sách tin
 
-Ví dụ: router.get("/me/saved-rooms", requireAuth(resolveSession, "ROOM_SEEKER"), listSavedRooms).
-Mẫu nghiệm thu staging: đăng nhập từ web origin được phép, ghi status của OPTIONS và login, dùng token gọi route bảo vệ, logout rồi gọi lại phải 401. Che token trong mọi ảnh/log. Test middleware và preflight trong PR dùng resolver kiểm thử; lượt chạy staging cần hai URL deploy thật.
+| UC | Method và path | Input và quyền | Thành công | Nhánh cần kiểm thử |
+| --- | --- | --- | --- | --- |
+| UC2.9 Lưu hoặc bỏ lưu phòng | `PUT` hoặc `DELETE /me/saved-rooms/:roomId` | `ROOM_SEEKER`, không có body. | 204, lặp lại thao tác cho cùng trạng thái. | PUT chỉ lưu phòng `AVAILABLE`. Phòng `RENTED` trả 410 `ROOM_RENTED`. Phòng đã gỡ hoặc không tồn tại trả 404 `NOT_FOUND`. DELETE chỉ xóa liên kết của người gọi và trả 204 kể cả khi liên kết đã mất hoặc phòng đã thuê hay đã gỡ. |
+| UC2.10 Xem phòng đã lưu | `GET /me/saved-rooms` | `ROOM_SEEKER`. | 200 `{items:[{roomId,title,status,savedAt,price,district,area,thumbnail}]}`, sắp xếp theo `savedAt` giảm dần. Danh sách trống trả `{"items":[]}`. | Chỉ trả dữ liệu của người gọi, kể cả phòng đã thuê hoặc đã gỡ để người dùng có thể bỏ lưu. |
+| UC2.11 Xem tin của tôi | `GET /me/listings` | `LISTING_PROVIDER`. | 200 `{items:[{id,title,address,price,status}]}`. | Lọc theo `providerId` từ phiên và loại tin `REMOVED`. Danh sách rỗng hợp lệ. |
+
+Trong UC2.10, `roomId` là mã phòng, tương ứng với `id` trong `GET /me/listings`. `price` tính theo VND/tháng, `area` theo m², `district` là chuỗi. `thumbnail` là URL của ảnh có `order` nhỏ nhất hoặc `null` nếu không có ảnh.
+
+## 5. Cập nhật và báo cáo tin
+
+| UC | Method và path | Input và quyền | Thành công | Nhánh cần kiểm thử |
+| --- | --- | --- | --- | --- |
+| UC2.12 Sửa tin | `PATCH /listings/:roomId` | Chủ tin có vai trò `LISTING_PROVIDER` gửi các trường thay đổi của `ListingInput` hoặc `status` là `AVAILABLE` hay `RENTED`. | 200 `{room:RoomDetail}`. | Trả 404 `NOT_FOUND` nếu sai chủ, tin không tồn tại hoặc đã gỡ. Khi đổi `address`, geocode lại hoặc dùng ghim hợp lệ. Nếu cả hai cách đều không xác định được vị trí, trả 422 `LOCATION_UNRESOLVED`. PATCH với `status: REMOVED` trả 400 `VALIDATION_ERROR`. Dùng DELETE để gỡ tin. Khi lỗi, giữ nguyên bản cũ. |
+| UC2.13 Gỡ tin | `DELETE /listings/:roomId` | Chủ tin có vai trò `LISTING_PROVIDER`. | 204, kể cả khi gửi lại cho tin của mình đã gỡ. | Hủy trên UI không gửi request. Các lượt tìm kiếm mới không trả về phòng. Danh sách đã lưu hiển thị `REMOVED`. |
+| UC2.14 Đăng tin | `POST /listings` | `LISTING_PROVIDER` gửi `ListingInput`. | 201 `{room:RoomDetail}`. | Trả 400 khi dữ liệu sai và 422 `LOCATION_UNRESOLVED` để FE cho chỉnh ghim. Upload lỗi không tạo tin công khai. |
+| UC2.15 Báo cáo tin | `POST /rooms/:roomId/reports` | `ROOM_SEEKER` gửi `{reason:string}`. | 201 `{reportId}`, giảm `trustScore` một lần. | `reason` rỗng sau khi trim trả 400 `VALIDATION_ERROR`. Phòng không tồn tại hoặc `REMOVED` trả 404 `NOT_FOUND`. Phòng `RENTED` trả 410 `ROOM_RENTED`. Trùng báo cáo trả 409 `DUPLICATE_REPORT`. Vượt quota trả 429 `REPORT_LIMIT`. Khi lỗi, giữ nguyên điểm và số lượt báo cáo. |
+
+### Upload ảnh cho UC2.14 và UC2.12
+
+`POST /api/v1/uploads` yêu cầu Bearer của `LISTING_PROVIDER`. Gửi `multipart/form-data` chứa đúng một phần tệp có tên `file`. Mỗi ảnh tối đa 5 MiB (5.242.880 byte, chấp nhận đúng giới hạn). API chấp nhận JPEG, PNG và WebP, đồng thời đối chiếu kiểu nội dung với dữ liệu ảnh.
+
+`201 Created` trả `{"url":"https://cdn.example/rooms/a.webp","publicId":"rooms/a"}`. API xác nhận ảnh thuộc tài khoản hiện tại trước khi trả kết quả. Upload thành công chưa tạo tin. FE chỉ gửi `POST /listings` sau khi tất cả ảnh đã tải thành công.
+
+| HTTP | `error.code` | Trường hợp |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Thiếu tệp hoặc sai số lượng. |
+| 413 | `UPLOAD_TOO_LARGE` | Tệp vượt giới hạn byte. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Dữ liệu ảnh không thuộc định dạng được phép. |
+| 500 | `INTERNAL_ERROR` | Lỗi lưu ảnh. |
+
+## 6. Dữ liệu tin đăng
+
+`RoomDetail` kế thừa cấu trúc phản hồi ở §4.3 của API Contract v0.4, gồm cả `depositMonths` và `fees`. v0.5 bổ sung `rules` kiểu `string[]`, mặc định `[]`, và chuẩn hóa `host` thành `{name, phone, zalo}`. `host.phone` và `host.zalo` trả `null` cho từng kênh người đăng không cung cấp.
+
+### 6.1. ListingInput
+
+POST yêu cầu các trường ghi “Có”. PATCH nhận riêng các trường thay đổi và áp dụng cùng kiểu dữ liệu, ràng buộc. Máy chủ từ chối `providerId` và `trustScore` do client gửi. Chỉ ghi sau khi toàn bộ dữ liệu hợp lệ.
+
+| Trường | Bắt buộc khi tạo | Kiểu và quy ước |
+| --- | --- | --- |
+| `title`, `address`, `district` | Có | Chuỗi khác rỗng sau khi trim. |
+| `price`, `area` | Có | Số dương. Giá theo VND/tháng và diện tích theo m². |
+| `roomType` | Có | `PHONG_TRO`, `CAN_HO`, `NHA_NGUYEN_CAN` hoặc `KY_TUC_XA`. |
+| `host` | Có | Object có `name` và ít nhất một trong hai trường `phone`, `zalo` là chuỗi khác rỗng. |
+| `images` | Có | Mảng có ít nhất một cặp `{url, publicId}` từ `POST /api/v1/uploads`. BE kiểm tra collection `uploads` để xác minh từng cặp thuộc tài khoản hiện tại và gán `order` theo vị trí trong mảng. |
+| `amenities`, `rules` | Không | Mảng chuỗi, mặc định `[]`. |
+| `location` | Không | `{lat,lng}`. Vĩ độ từ −90 đến 90, kinh độ từ −180 đến 180. Mongo lưu `[lng,lat]`. |
+| `dimensions`, `pros`, `cons` | Không | Chuỗi mô tả kích thước, ưu điểm và hạn chế. |
+| `depositMonths` | Không | Số tháng đặt cọc ≥ 0. |
+| `fees` | Không | Object gồm `electricity` (đ/kWh), `water` (đ/người/tháng), `internet` (đ/phòng/tháng) và `parking` (đ/tháng). Mỗi giá trị là số ≥ 0 hoặc `null`. `0` là miễn phí, `null` là chưa biết. Phí chưa cung cấp được biểu diễn bằng `null`. |
+
+### 6.2. Quota báo cáo
+
+Mặc định `REPORT_MAX_PER_WINDOW = 5` lượt/người, `REPORT_WINDOW_MS = 86400000` (24 giờ) và `REPORT_TRUST_PENALTY = 1` điểm/báo cáo được chấp nhận. QA dùng cấu hình thực tế của build khi có ghi đè.
+
+Đếm báo cáo đã ghi của cùng `userId` trong cửa sổ trượt (hiện tại − `REPORT_WINDOW_MS`, hiện tại]. Kiểm tra trùng trước quota. Với cấu hình mặc định, lượt thứ 5 hợp lệ và lượt thứ 6 cho phòng khác trả 429. Kiểm tra quota, ghi báo cáo và trừ điểm một lần trong cùng giao dịch, kể cả khi có request đồng thời. Lỗi hoặc hủy thao tác không tiêu lượt.
+
+## 7. Đăng nhập khi web và API khác tên miền
+
+Web đặt `VITE_API_ORIGIN` bằng HTTPS origin của API. API đặt `CORS_ORIGIN` bằng danh sách origin web chính xác cho môi trường. Login trả opaque token ngẫu nhiên tối thiểu 32 byte và DB chỉ giữ hash. Web giữ token trong bộ nhớ và gửi `Authorization: Bearer <accessToken>` cho API đã cấu hình. Reload yêu cầu đăng nhập lại trong v0.5. Luồng đăng nhập hoạt động khi trình duyệt chặn cookie bên thứ ba.
+
+Preflight `OPTIONS` cho phép đúng origin, method và các header `Authorization`, `Content-Type`. Trình duyệt chỉ cấp quyền đọc cho origin trong danh sách. Route bảo vệ vẫn xác thực phiên.
+
+Sau đăng nhập, FE quay về đường dẫn nội bộ đã lưu, mở lại form report hoặc hoàn tất thao tác save. Khi nhận 401, FE xóa phiên cục bộ. Sau logout, dùng lại token đã thu hồi trong tab hiện tại hoặc tab khác sẽ nhận 401.
+
+## 8. Bàn giao middleware requireAuth
+
+Chữ ký trong [`apps/api/src/common/require-auth.ts`](../apps/api/src/common/require-auth.ts).
+
+```ts
+import type { RequestHandler } from "express";
+
+export interface AuthUser {
+  userId: string;
+  role: "ROOM_SEEKER" | "LISTING_PROVIDER";
+}
+
+export type UserRole = AuthUser["role"];
+export type ResolveSession = (token: string) => Promise<AuthUser | null>;
+
+export declare function requireAuth(
+  resolveSession?: ResolveSession,
+  role?: UserRole,
+): RequestHandler;
+```
+
+Sau khi xác thực thành công, `res.locals.auth` có kiểu `AuthUser`. `POST /auth/logout` và `PATCH /auth/password` dùng `requireAuth(resolveSession)` cho cả hai vai trò. Thiếu resolver hoặc không tìm thấy phiên hợp lệ trả 401 `UNAUTHENTICATED`. Sai vai trò trả 403 `FORBIDDEN`.
+
+HM-44/45/48 gọi `requireAuth(resolveSession, role)` và đọc `res.locals.auth`. Test dùng resolver fixture để ánh xạ token sang user. HM-47 triển khai đăng ký, phát và thu hồi token, đồng thời cung cấp resolver kiểm tra hash, `expiresAt`, `revokedAt` và user. Middleware lấy danh tính và vai trò từ phiên. Route của chủ tin lọc thêm chủ sở hữu theo `auth.userId`.
+
+```ts
+router.get("/me/saved-rooms", requireAuth(resolveSession, "ROOM_SEEKER"), listSavedRooms);
+```
+
+## 9. Minh chứng kiểm thử
+
+Ngày 09/12/2026, Vitest v5.1.1 và Supertest chạy [`require-auth.test.ts`](../apps/api/src/common/require-auth.test.ts) trên ứng dụng cục bộ với resolver giả lập và đạt 3/3 kiểm thử.
+
+- Thiếu token, token không hợp lệ hoặc thiếu resolver đều trả 401.
+- Phiên người tìm phòng nhận đúng danh tính và mã 200 ở route cho phép. Cùng phiên đó nhận 403 ở route dành cho chủ tin.
+- Preflight từ origin được phép nhận 204 cùng các header cho phép origin và `Authorization`. Origin ngoài danh sách không nhận header cho phép origin.
+
+### Nghiệm thu trên môi trường triển khai
+
+Khi có URL web và API thật, đăng nhập từ web, ghi mã phản hồi của `OPTIONS` và login, dùng phiên gọi route được bảo vệ rồi đăng xuất. Gọi lại bằng phiên cũ phải nhận 401. Che token trong ảnh và log. Kiểm thử cục bộ ở trên bao phủ middleware và preflight.

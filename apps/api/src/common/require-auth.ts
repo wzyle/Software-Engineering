@@ -6,12 +6,10 @@ export interface AuthUser {
   role: "ROOM_SEEKER" | "LISTING_PROVIDER";
 }
 
+export type UserRole = AuthUser["role"];
 export type ResolveSession = (token: string) => Promise<AuthUser | null>;
 
-export function requireAuth(
-  resolveSession?: ResolveSession,
-  role?: AuthUser["role"],
-): RequestHandler {
+export function requireAuth(resolveSession?: ResolveSession, role?: UserRole): RequestHandler {
   return async (request, response, next) => {
     const match = /^Bearer ([^\s,]+)$/i.exec(request.get("authorization") ?? "");
     const user = match?.[1] && resolveSession ? await resolveSession(match[1]) : null;
