@@ -1,4 +1,6 @@
 export type ErrorCode =
+  | "UNAUTHENTICATED"
+  | "FORBIDDEN"
   | "VALIDATION_ERROR"
   | "NOT_FOUND"
   | "ROOM_RENTED"
