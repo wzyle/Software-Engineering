@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { vi } from "vitest";
 import { createApp } from "../app.js";
 import { createLogger } from "../common/logger.js";
+import type { ResolveSession } from "../common/require-auth.js";
 import { loadConfig } from "../config/env.js";
 import { createContainer } from "../container.js";
 import type { Room } from "../domain/room.js";
@@ -21,6 +22,7 @@ export interface TestAppOptions {
   clients?: Partial<Clients>;
   /** Routed commutes that are already saved in the cache. */
   cache?: readonly CachedCommute[];
+  resolveSession?: ResolveSession;
 }
 
 export interface TestApp {
@@ -49,6 +51,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     logger,
     repositories,
     clients,
+    resolveSession: options.resolveSession,
     newId: () => (++counter).toString(16).padStart(24, "0"),
     now: () => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++)),
   });
