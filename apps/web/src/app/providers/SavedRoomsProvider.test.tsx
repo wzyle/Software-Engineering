@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SavedRoomsPage } from "@/pages/SavedRoomsPage";
@@ -69,6 +69,57 @@ describe("UC2.9 save room", () => {
     );
   });
 
+  it("keeps the pending room when the guest goes on to log in", async () => {
+    const fetch = api([]);
+    const view = render(tree(null));
+    fireEvent.click(screen.getByText("not saved"));
+    fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    view.rerender(tree("token"));
+    expect(await screen.findByText("Đã lưu phòng")).toBeDefined();
+    expect(methods(fetch)).toContain("PUT");
+  });
+
+  it("forgets the pending room when the guest closes the prompt", async () => {
+    const fetch = api([item("b")]);
+    const view = render(tree(null));
+    fireEvent.click(screen.getByText("not saved"));
+    fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
+
+    view.rerender(tree("token", <SavedRoomsPage />));
+    expect(await screen.findByRole("link", { name: "Phòng b" })).toBeDefined();
+    expect(methods(fetch)).not.toContain("PUT");
+  });
+
+  it("ignores a response that arrives after another user signed in", async () => {
+    let finishSave: (response: Response) => void = () => {};
+    const fetch = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return new Promise<Response>((resolve) => (finishSave = resolve));
+      const auth = (init?.headers as Record<string, string>).Authorization;
+      return Promise.resolve(json(200, { items: auth === "Bearer b" ? [item("z")] : [] }));
+    });
+    vi.stubGlobal("fetch", fetch);
+    const page = (
+      <>
+        <Heart />
+        <SavedRoomsPage />
+      </>
+    );
+    const view = render(tree("a", page));
+    await screen.findByText("Bạn chưa lưu phòng nào.");
+    fireEvent.click(screen.getByText("not saved"));
+
+    view.rerender(tree("b", page));
+    expect(await screen.findByRole("link", { name: "Phòng z" })).toBeDefined();
+    const before = fetch.mock.calls.length;
+    await act(async () => finishSave(json(204)));
+
+    expect(screen.getByRole("link", { name: "Phòng z" })).toBeDefined();
+    expect(screen.queryByText("Đã lưu phòng")).toBeNull();
+    expect(fetch.mock.calls.length).toBe(before);
+  });
+
   it("removes a room that is already saved", async () => {
     const fetch = api([item("a")]);
     render(tree("token"));
@@ -93,6 +144,17 @@ describe("UC2.10 view saved rooms", () => {
     expect(screen.getByText("Không còn trống: Đã được thuê")).toBeDefined();
     expect(screen.getByText("Không còn trống: Tin đăng đã gỡ")).toBeDefined();
     expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("reloads the list when the page is opened", async () => {
+    api([item("a")]);
+    const view = render(tree("token"));
+    await screen.findByText("saved");
+
+    api([item("a", "RENTED")]);
+    view.rerender(tree("token", <SavedRoomsPage />));
+    expect(await screen.findByText("Không còn trống: Đã được thuê")).toBeDefined();
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("compares 2 to 4 available rooms picked from the list", async () => {

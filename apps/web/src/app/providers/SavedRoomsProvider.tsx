@@ -24,6 +24,8 @@ export function SavedRoomsProvider({
   const pending = useRef<string | null>(null);
   const inFlight = useRef(new Set<string>());
   const latest = useRef(0);
+  // The session of the last render: responses of an earlier one are dropped.
+  const active = useRef<string | null>(null);
 
   // A list loaded with another session is never shown.
   const current = token && loaded?.token === token ? loaded : null;
@@ -33,35 +35,44 @@ export function SavedRoomsProvider({
     const request = ++latest.current;
     listSavedRooms(session).then(
       (result) => {
-        if (request === latest.current)
+        if (request === latest.current && active.current === session)
           setLoaded({ token: session, items: result.items, failed: false });
       },
       () => {
-        if (request === latest.current) setLoaded({ token: session, items: null, failed: true });
+        if (request === latest.current && active.current === session)
+          setLoaded({ token: session, items: null, failed: true });
       },
     );
   }, []);
 
   const change = useCallback(
     async (session: string, roomId: string, remove: boolean) => {
-      if (inFlight.current.has(roomId)) return;
-      inFlight.current.add(roomId);
+      const key = `${session}:${roomId}`;
+      if (inFlight.current.has(key)) return;
+      inFlight.current.add(key);
       try {
         await (remove ? removeSavedRoom : saveRoom)(session, roomId);
+        if (active.current !== session) return;
         notify(remove ? "Đã bỏ lưu phòng" : "Đã lưu phòng");
         load(session);
       } catch (error) {
+        if (active.current !== session) return;
         notify(
           error instanceof ApiError && (error.status === 404 || error.status === 410)
             ? "Phòng này không còn trống."
             : "Chưa cập nhật được phòng đã lưu. Thử lại nhé.",
         );
       } finally {
-        inFlight.current.delete(roomId);
+        inFlight.current.delete(key);
       }
     },
     [load, notify],
   );
+
+  // Must stay above the effect that loads for a new session.
+  useEffect(() => {
+    active.current = token;
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
@@ -71,6 +82,10 @@ export function SavedRoomsProvider({
     if (roomId) void change(token, roomId, false);
   }, [token, load, change]);
 
+  const reload = useCallback(() => {
+    if (token) load(token);
+  }, [token, load]);
+
   const isSaved = (roomId: string) => items?.some((item) => item.roomId === roomId) ?? false;
 
   return (
@@ -79,7 +94,7 @@ export function SavedRoomsProvider({
         signedIn: token !== null,
         items,
         failed: current?.failed ?? false,
-        reload: () => token && load(token),
+        reload,
         isSaved,
         toggle: (roomId) => {
           if (token) void change(token, roomId, isSaved(roomId));
@@ -94,6 +109,8 @@ export function SavedRoomsProvider({
       {children}
       <LoginRequiredDialog
         open={askingLogin && !token}
+        // The pending room stays until a session arrives or the guest closes the prompt.
+        onProceed={() => setAskingLogin(false)}
         onClose={() => {
           pending.current = null;
           setAskingLogin(false);

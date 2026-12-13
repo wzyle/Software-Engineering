@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { RoomCardSkeleton } from "@/components/rooms/RoomCardSkeleton";
@@ -16,6 +16,10 @@ const UNAVAILABLE = { RENTED: "Đã được thuê", REMOVED: "Tin đăng đã g
 export function SavedRoomsPage() {
   const { signedIn, items, failed, reload, toggle, askLogin } = useSavedRooms();
   const navigate = useNavigate();
+  // A room may have been rented or removed since the list was last loaded.
+  useEffect(() => {
+    reload();
+  }, [reload]);
   const [picked, setPicked] = useState<readonly string[]>([]);
   // A picked room that was removed or rented since no longer counts.
   const chosen = picked.filter((id) =>
