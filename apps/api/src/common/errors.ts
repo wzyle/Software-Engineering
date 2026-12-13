@@ -7,6 +7,13 @@ export type ErrorCode =
   | "UNPROCESSABLE_ENTITY"
   | "QUERY_NOT_UNDERSTOOD"
   | "METRO_NOT_AVAILABLE"
+  | "INVALID_CREDENTIALS"
+  | "EMAIL_IN_USE"
+  | "DUPLICATE_REPORT"
+  | "REPORT_LIMIT"
+  | "LOCATION_UNRESOLVED"
+  | "UPLOAD_TOO_LARGE"
+  | "UNSUPPORTED_MEDIA_TYPE"
   | "INTERNAL_ERROR";
 
 /** An error the API deliberately returns to the client with a contract error body. */
