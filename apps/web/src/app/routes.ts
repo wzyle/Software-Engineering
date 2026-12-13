@@ -16,6 +16,8 @@ export const ROUTES = {
   home: "/",
   search: "/tim-phong",
   compare: "/so-sanh",
+  myListings: "/tin-cua-toi",
+  editListing: (id: string) => `/tin-cua-toi/${encodeURIComponent(id)}/sua`,
   room: (id: number | string, searchId?: string | null, from?: URLSearchParams) =>
     `/phong/${id}${searchContext(searchId, from)}`,
   compareSearch: (searchId?: string | null, from?: URLSearchParams) =>

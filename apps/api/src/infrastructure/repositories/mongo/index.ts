@@ -1,16 +1,18 @@
+import { newId } from "../../../common/ids.js";
 import type { Room, RoomStatus } from "../../../domain/room.js";
 import type { Search } from "../../../domain/search.js";
 import type { CommuteCacheDoc, Models, RoomDoc, SearchDoc } from "../../db/schemas.js";
 import type { CachedCommute, CommuteCacheRepository } from "../commute-cache.repository.js";
 import type { Repositories } from "../index.js";
-import type { RoomRepository } from "../room.repository.js";
 import type { SearchRepository } from "../search.repository.js";
+import type { RemoveRoomResult, RoomRepository } from "../room.repository.js";
 import {
   cacheToDoc,
   docToCache,
   docToRoom,
   docToSearch,
   isObjectId,
+  roomToDoc,
   searchToDoc,
   toObjectId,
 } from "./mappers.js";
@@ -42,6 +44,50 @@ class MongoRoomRepository implements RoomRepository {
       const room = byId.get(id);
       return room ? [room] : [];
     });
+  }
+
+  async findByProviderId(providerId: string): Promise<Room[]> {
+    const docs = await this.model
+      .find({ providerId, status: { $ne: "REMOVED" } })
+      .sort({ createdAt: -1 })
+      .lean<RoomDoc[]>()
+      .exec();
+    return docs.map(docToRoom);
+  }
+
+  async removeByProvider(
+    id: string,
+    providerId: string,
+    now = new Date(),
+  ): Promise<RemoveRoomResult> {
+    if (!isObjectId(id)) return "not_found";
+    const doc = await this.model
+      .findOne({ _id: toObjectId(id), providerId })
+      .lean<RoomDoc>()
+      .exec();
+    if (!doc) return "not_found";
+    if (doc.status === "REMOVED") return "already_removed";
+    await this.model
+      .updateOne({ _id: doc._id, providerId }, { $set: { status: "REMOVED", updatedAt: now } })
+      .exec();
+    return "removed";
+  }
+
+  async upsertBySourceUrl(
+    input: Omit<Room, "id"> & { id?: string },
+  ): Promise<"inserted" | "updated"> {
+    const existing = await this.model
+      .findOne({ "source.url": input.source.url })
+      .lean<RoomDoc>()
+      .exec();
+    const id = existing ? existing._id.toHexString() : (input.id ?? newId());
+    const doc = roomToDoc({
+      ...input,
+      id,
+      createdAt: existing ? existing.createdAt : input.createdAt,
+    });
+    await this.model.replaceOne({ _id: doc._id }, doc, { upsert: true }).exec();
+    return existing ? "updated" : "inserted";
   }
 }
 

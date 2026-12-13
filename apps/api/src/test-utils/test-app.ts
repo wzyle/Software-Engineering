@@ -15,12 +15,13 @@ import {
 import type { CachedCommute } from "../infrastructure/repositories/commute-cache.repository.js";
 import type { Repositories } from "../infrastructure/repositories/index.js";
 import { createMemoryRepositories } from "../infrastructure/repositories/memory/index.js";
+import type { ResolveSession } from "../common/require-auth.js";
 
 export interface TestAppOptions {
   rooms?: readonly Room[];
   clients?: Partial<Clients>;
-  /** Routed commutes that are already saved in the cache. */
   cache?: readonly CachedCommute[];
+  resolveSession?: ResolveSession;
 }
 
 export interface TestApp {
@@ -49,6 +50,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     logger,
     repositories,
     clients,
+    resolveSession: options.resolveSession,
     newId: () => (++counter).toString(16).padStart(24, "0"),
     now: () => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++)),
   });

@@ -27,6 +27,7 @@ export interface RoomImage {
 
 export interface Room {
   id: string;
+  providerId?: string;
   title: string;
   address: string;
   district: string;

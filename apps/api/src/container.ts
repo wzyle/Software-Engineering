@@ -19,13 +19,14 @@ import { RoomScorer } from "./modules/scoring/room-scorer.js";
 import { SearchController } from "./modules/searches/search.controller.js";
 import { createSearchRouter } from "./modules/searches/search.routes.js";
 import { SearchService } from "./modules/searches/search.service.js";
+import type { ResolveSession } from "./common/require-auth.js";
 
 export interface ContainerOptions {
   config: AppConfig;
   logger: Logger;
   repositories: Repositories;
-  /** Defaults to the clients described by the config. Tests pass fakes. */
   clients?: Clients;
+  resolveSession?: ResolveSession;
   newId?: () => string;
   now?: () => Date;
 }
@@ -79,7 +80,9 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
 
   const apiRouter = Router();
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
-  apiRouter.use(createRoomRouter(new RoomController(roomService, roomRoutes)));
+  apiRouter.use(
+    createRoomRouter(new RoomController(roomService, roomRoutes), options.resolveSession),
+  );
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   return { apiRouter };

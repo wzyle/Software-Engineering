@@ -34,33 +34,6 @@ export const API_IMPORTANCE = { Thấp: "low", Vừa: "medium", Cao: "high" } as
 /** A request that gets no answer in this time fails, so the page can show an error and a retry. */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
-export async function apiRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
-  const response = await fetch(`${base}/api/v1${path}`, {
-    method,
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    headers: {
-      Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as {
-      error?: { code?: string };
-    } | null;
-    throw new ApiError(response.status, payload?.error?.code);
-  }
-  return response.json() as Promise<T>;
-}
-
 export const createSearch = (body: CreateSearchInput, signal?: AbortSignal) =>
   apiRequest<SearchResponse>("/searches", "POST", body, signal);
 export const readSearch = (id: string, signal?: AbortSignal) =>
@@ -199,3 +172,57 @@ export function toCommutes(
     return commute ? [{ destination, commute }] : [];
   });
 }
+
+export interface ProviderListingItem {
+  id: string;
+  title: string;
+  address: string;
+  price: number;
+  status: "AVAILABLE" | "RENTED";
+}
+
+export interface ProviderListingsResponse {
+  items: ProviderListingItem[];
+}
+
+export async function apiRequest<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+  accessToken?: string | null,
+): Promise<T> {
+  const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+  const response = await fetch(`${base}/api/v1${path}`, {
+    method,
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { code?: string };
+    } | null;
+    throw new ApiError(response.status, payload?.error?.code);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export const listMyListings = (accessToken: string, signal?: AbortSignal) =>
+  apiRequest<ProviderListingsResponse>("/me/listings", "GET", undefined, signal, accessToken);
+
+export const deleteListing = (roomId: string, accessToken: string) =>
+  apiRequest<void>(
+    `/listings/${encodeURIComponent(roomId)}`,
+    "DELETE",
+    undefined,
+    undefined,
+    accessToken,
+  );
