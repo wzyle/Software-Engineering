@@ -31,6 +31,9 @@ export class ReportService {
         penalty: REPORT_TRUST_PENALTY,
       },
     );
+    // The room can change between the check above and the write.
+    if (outcome === "NOT_FOUND") throw AppError.notFound(`Room not found: ${roomId}`);
+    if (outcome === "RENTED") throw AppError.roomRented(`Room is rented: ${roomId}`);
     if (outcome === "DUPLICATE")
       throw new AppError(409, "DUPLICATE_REPORT", "You have already reported this room");
     if (outcome === "LIMIT")

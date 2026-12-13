@@ -140,6 +140,21 @@ class MongoReportRepository implements ReportRepository {
     let outcome: ReportOutcome = "ACCEPTED";
     try {
       await session.withTransaction(async () => {
+        // The trustScore update below writes this room, so a concurrent status change
+        // makes the transaction retry and read the new status.
+        const room = await rooms
+          .findById(roomId, { status: 1 })
+          .session(session)
+          .lean<Pick<RoomDoc, "status">>()
+          .exec();
+        if (!room || room.status === "REMOVED") {
+          outcome = "NOT_FOUND";
+          return;
+        }
+        if (room.status === "RENTED") {
+          outcome = "RENTED";
+          return;
+        }
         await reportLocks.updateOne({ _id: userId }, { $inc: { seq: 1 } }, { session }).exec();
         if (await listingReports.exists({ userId, roomId }).session(session).exec()) {
           outcome = "DUPLICATE";

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoginRequiredDialog } from "@/components/rooms/LoginRequiredDialog";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -17,13 +17,17 @@ const MESSAGES: Record<number, string> = {
 };
 
 /** A guest sees the login prompt; the form takes its place once a session arrives. */
-export function ReportListing({ roomId, onClose }: { roomId: string; onClose: () => void }) {
+export function ReportListing({
+  roomId,
+  onClose,
+  onLogin,
+}: {
+  roomId: string;
+  onClose: () => void;
+  /** The guest goes on to log in. */
+  onLogin: () => void;
+}) {
   const { token } = useSavedRooms();
-  const { notify } = useToast();
-  const [category, setCategory] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
   if (!token)
     return (
@@ -32,18 +36,47 @@ export function ReportListing({ roomId, onClose }: { roomId: string; onClose: ()
         title="Đăng nhập để báo cáo"
         message="Bạn cần có tài khoản Homie để báo cáo tin đăng."
         onClose={onClose}
+        onProceed={onLogin}
       />
     );
 
-  async function submit(event: FormEvent, session: string) {
+  // Keyed by session, so one user never sees the draft of another.
+  return <ReportForm key={token} token={token} roomId={roomId} onClose={onClose} />;
+}
+
+function ReportForm({
+  token,
+  roomId,
+  onClose,
+}: {
+  token: string;
+  roomId: string;
+  onClose: () => void;
+}) {
+  const { notify } = useToast();
+  const [category, setCategory] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  // onClose closes whatever dialog is open now, so a form that is gone must not call it.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     if (!category) return setError("Chọn một lý do.");
     setBusy(true);
     try {
-      await reportRoom(session, roomId, note.trim() ? `${category}: ${note.trim()}` : category);
+      await reportRoom(token, roomId, note.trim() ? `${category}: ${note.trim()}` : category);
       notify("Đã gửi báo cáo. Cảm ơn bạn.");
-      onClose();
+      if (mounted.current) onClose();
     } catch (failure) {
+      if (!mounted.current) return;
       setError(
         (failure instanceof ApiError && MESSAGES[failure.status ?? 0]) ||
           "Chưa gửi được báo cáo. Thử lại nhé.",
@@ -54,7 +87,7 @@ export function ReportListing({ roomId, onClose }: { roomId: string; onClose: ()
 
   return (
     <Dialog open title="Báo cáo tin đăng" onClose={onClose}>
-      <form className={styles.form} onSubmit={(event) => void submit(event, token)}>
+      <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <fieldset className={styles.choices}>
           <legend>Lý do</legend>
           {CATEGORIES.map((name) => (

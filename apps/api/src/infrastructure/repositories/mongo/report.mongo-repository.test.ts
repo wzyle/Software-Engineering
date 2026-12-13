@@ -6,7 +6,13 @@ import { createMongoRepositories } from "./index.js";
 
 const exec = (value?: unknown) => ({ exec: vi.fn().mockResolvedValue(value) });
 
-function setup({ duplicate = false, recent = 0 } = {}) {
+interface State {
+  duplicate?: boolean;
+  recent?: number;
+  room?: { status: string } | null;
+}
+
+function setup({ duplicate = false, recent = 0, room = { status: "AVAILABLE" } }: State = {}) {
   const session = {
     withTransaction: vi.fn(async (work: () => Promise<void>) => work()),
     endSession: vi.fn(),
@@ -18,7 +24,10 @@ function setup({ duplicate = false, recent = 0 } = {}) {
     create: vi.fn(),
   };
   const reportLocks = { updateOne: vi.fn(() => exec()) };
-  const rooms = { updateOne: vi.fn(() => exec()) };
+  const rooms = {
+    findById: vi.fn(() => ({ session: () => ({ lean: () => exec(room) }) })),
+    updateOne: vi.fn(() => exec()),
+  };
   const { reports } = createMongoRepositories({
     listingReports,
     reportLocks,
@@ -58,6 +67,9 @@ describe("MongoDB listing reports (no server)", () => {
   it.each([
     ["DUPLICATE", { duplicate: true }],
     ["LIMIT", { recent: 5 }],
+    ["NOT_FOUND", { room: null }],
+    ["NOT_FOUND", { room: { status: "REMOVED" } }],
+    ["RENTED", { room: { status: "RENTED" } }],
   ])("writes nothing when the result is %s", async (outcome, state) => {
     const { submit, listingReports, rooms } = setup(state);
     expect(await submit()).toBe(outcome);

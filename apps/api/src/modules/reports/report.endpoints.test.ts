@@ -1,5 +1,5 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFixtureResolver } from "../../test-utils/fixture-session.js";
 import { fixtureId, makeRoom } from "../../test-utils/fixtures.js";
 import { createTestApp } from "../../test-utils/test-app.js";
@@ -63,6 +63,30 @@ describe("UC2.15 report listing", () => {
     expect(response.status).toBe(status);
     expect(response.body.error.code).toBe(code);
   });
+
+  it.each([
+    ["RENTED", 410, "ROOM_RENTED"],
+    ["REMOVED", 404, "NOT_FOUND"],
+  ] as const)(
+    "stores nothing when the room turns %s after the first check",
+    async (next, status, code) => {
+      const { report, trust, repositories } = await setup();
+      const find = repositories.rooms.findById.bind(repositories.rooms);
+      vi.spyOn(repositories.rooms, "findById").mockImplementationOnce(async (id) => {
+        const room = await find(id);
+        if (!room) return null;
+        const before = { ...room };
+        room.status = next;
+        return before;
+      });
+      const response = await report(1);
+      expect(response.status).toBe(status);
+      expect(response.body.error.code).toBe(code);
+      expect(await trust(1)).toBe(80);
+      // The rejected report used none of the quota of 5.
+      for (const n of [2, 3, 4, 5, 6]) expect((await report(n)).status).toBe(201);
+    },
+  );
 
   it("allows one report per user and room", async () => {
     const { report, trust } = await setup();

@@ -14,7 +14,7 @@ export interface ReportRules {
   penalty: number;
 }
 
-export type ReportOutcome = "ACCEPTED" | "DUPLICATE" | "LIMIT";
+export type ReportOutcome = "ACCEPTED" | "DUPLICATE" | "LIMIT" | "NOT_FOUND" | "RENTED";
 
 export interface ReportRepository {
   /** Checks, stores and penalises as one step, also under concurrent requests. */
