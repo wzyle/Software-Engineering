@@ -1,9 +1,16 @@
 import type { Room, RoomStatus } from "../../../domain/room.js";
 import type { Search } from "../../../domain/search.js";
-import type { CommuteCacheDoc, Models, RoomDoc, SearchDoc } from "../../db/schemas.js";
+import type {
+  CommuteCacheDoc,
+  Models,
+  RoomDoc,
+  SavedRoomDoc,
+  SearchDoc,
+} from "../../db/schemas.js";
 import type { CachedCommute, CommuteCacheRepository } from "../commute-cache.repository.js";
 import type { Repositories } from "../index.js";
 import type { RoomRepository } from "../room.repository.js";
+import type { SavedRoom, SavedRoomRepository } from "../saved-room.repository.js";
 import type { SearchRepository } from "../search.repository.js";
 import {
   cacheToDoc,
@@ -83,10 +90,39 @@ class MongoCommuteCacheRepository implements CommuteCacheRepository {
   }
 }
 
+class MongoSavedRoomRepository implements SavedRoomRepository {
+  constructor(private readonly model: Models["savedRooms"]) {}
+
+  async save({ userId, roomId, savedAt }: SavedRoom): Promise<void> {
+    await this.model
+      .updateOne(
+        { userId, roomId: toObjectId(roomId) },
+        { $setOnInsert: { savedAt } },
+        { upsert: true },
+      )
+      .exec();
+  }
+
+  async remove(userId: string, roomId: string): Promise<void> {
+    if (!isObjectId(roomId)) return;
+    await this.model.deleteOne({ userId, roomId: toObjectId(roomId) }).exec();
+  }
+
+  async listByUser(userId: string): Promise<SavedRoom[]> {
+    const docs = await this.model
+      .find({ userId })
+      .sort({ savedAt: -1 })
+      .lean<SavedRoomDoc[]>()
+      .exec();
+    return docs.map((doc) => ({ userId, roomId: doc.roomId.toHexString(), savedAt: doc.savedAt }));
+  }
+}
+
 export function createMongoRepositories(models: Models): Repositories {
   return {
     rooms: new MongoRoomRepository(models.rooms),
     searches: new MongoSearchRepository(models.searches),
     commuteCache: new MongoCommuteCacheRepository(models.commuteCache),
+    savedRooms: new MongoSavedRoomRepository(models.savedRooms),
   };
 }

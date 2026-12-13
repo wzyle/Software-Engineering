@@ -60,7 +60,7 @@ export async function connectMongo(uri: string, dbName: string): Promise<MongoHa
 
 export async function initializeMongo(models: Models): Promise<void> {
   await Promise.all(
-    [models.rooms, models.searches, models.commuteCache].map(async (model) => {
+    [models.rooms, models.searches, models.commuteCache, models.savedRooms].map(async (model) => {
       await model.createCollection();
       await model.createIndexes();
     }),
