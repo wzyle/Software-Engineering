@@ -12,6 +12,7 @@ import { FeesTable } from "@/features/room-details/components/FeesTable";
 import { RoomDetailsPhoto } from "@/features/room-details/components/RoomDetailsPhoto";
 import { LocationSection } from "@/features/room-details/components/LocationSection";
 import { MobileActionBar } from "@/features/room-details/components/MobileActionBar";
+import { ReportListing } from "@/features/room-details/components/ReportListing";
 import { ScoreSection } from "@/features/room-details/components/ScoreSection";
 import { SummaryAside } from "@/features/room-details/components/SummaryAside";
 import { TitleBlock } from "@/features/room-details/components/TitleBlock";
@@ -84,7 +85,7 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "map" | null;
+type DialogKind = "map" | "report" | null;
 
 function RoomDetailsContent({
   room,
@@ -168,6 +169,7 @@ function RoomDetailsContent({
               room={room}
               details={details}
               onShare={() => copy(window.location.href, "Đã sao chép liên kết")}
+              onReport={() => setDialog("report")}
             />
           </div>
           <DetailSection title="Chấm điểm phù hợp">
@@ -228,6 +230,7 @@ function RoomDetailsContent({
           }}
         />
       )}
+      {dialog === "report" && <ReportListing roomId={room.id} onClose={close} />}
     </>
   );
 }

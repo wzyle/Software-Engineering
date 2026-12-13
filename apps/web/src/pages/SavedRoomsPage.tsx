@@ -14,7 +14,7 @@ import styles from "./SavedRoomsPage.module.css";
 const UNAVAILABLE = { RENTED: "Đã được thuê", REMOVED: "Tin đăng đã gỡ" };
 
 export function SavedRoomsPage() {
-  const { signedIn, items, failed, reload, toggle, askLogin } = useSavedRooms();
+  const { token, items, failed, reload, toggle, askLogin } = useSavedRooms();
   const navigate = useNavigate();
   // A room may have been rented or removed since the list was last loaded.
   useEffect(() => {
@@ -33,7 +33,7 @@ export function SavedRoomsPage() {
     navigate(ROUTES.compare);
   };
 
-  const content = !signedIn ? (
+  const content = !token ? (
     <EmptyState
       icon="lock"
       message="Đăng nhập để xem phòng đã lưu."

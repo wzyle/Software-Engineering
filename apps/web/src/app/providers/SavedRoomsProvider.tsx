@@ -91,7 +91,7 @@ export function SavedRoomsProvider({
   return (
     <SavedRoomsContext.Provider
       value={{
-        signedIn: token !== null,
+        token,
         items,
         failed: current?.failed ?? false,
         reload,

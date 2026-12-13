@@ -9,6 +9,12 @@ import type {
 } from "../../db/schemas.js";
 import type { CachedCommute, CommuteCacheRepository } from "../commute-cache.repository.js";
 import type { Repositories } from "../index.js";
+import type {
+  ListingReport,
+  ReportOutcome,
+  ReportRepository,
+  ReportRules,
+} from "../report.repository.js";
 import type { RoomRepository } from "../room.repository.js";
 import type { SavedRoom, SavedRoomRepository } from "../saved-room.repository.js";
 import type { SearchRepository } from "../search.repository.js";
@@ -118,11 +124,57 @@ class MongoSavedRoomRepository implements SavedRoomRepository {
   }
 }
 
+/** Uses a transaction, so the server must be a replica set (Atlas is one). */
+class MongoReportRepository implements ReportRepository {
+  constructor(private readonly models: Models) {}
+
+  async submit(report: ListingReport, rules: ReportRules): Promise<ReportOutcome> {
+    const { listingReports, reportLocks, rooms } = this.models;
+    const { userId } = report;
+    const roomId = toObjectId(report.roomId);
+    // Created outside the transaction: a concurrent first insert inside it would fail, not retry.
+    await reportLocks
+      .updateOne({ _id: userId }, { $setOnInsert: { seq: 0 } }, { upsert: true })
+      .exec();
+    const session = await listingReports.db.startSession();
+    let outcome: ReportOutcome = "ACCEPTED";
+    try {
+      await session.withTransaction(async () => {
+        await reportLocks.updateOne({ _id: userId }, { $inc: { seq: 1 } }, { session }).exec();
+        if (await listingReports.exists({ userId, roomId }).session(session).exec()) {
+          outcome = "DUPLICATE";
+          return;
+        }
+        const recent = await listingReports
+          .countDocuments({ userId, createdAt: { $gt: rules.since } })
+          .session(session)
+          .exec();
+        if (recent >= rules.max) {
+          outcome = "LIMIT";
+          return;
+        }
+        outcome = "ACCEPTED";
+        const { id, reason, createdAt } = report;
+        await listingReports.create([{ _id: toObjectId(id), userId, roomId, reason, createdAt }], {
+          session,
+        });
+        await rooms
+          .updateOne({ _id: roomId }, { $inc: { trustScore: -rules.penalty } }, { session })
+          .exec();
+      });
+    } finally {
+      await session.endSession();
+    }
+    return outcome;
+  }
+}
+
 export function createMongoRepositories(models: Models): Repositories {
   return {
     rooms: new MongoRoomRepository(models.rooms),
     searches: new MongoSearchRepository(models.searches),
     commuteCache: new MongoCommuteCacheRepository(models.commuteCache),
     savedRooms: new MongoSavedRoomRepository(models.savedRooms),
+    reports: new MongoReportRepository(models),
   };
 }
