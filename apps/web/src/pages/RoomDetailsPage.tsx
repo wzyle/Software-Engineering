@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { LoginRequiredDialog } from "@/components/rooms/LoginRequiredDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { AmenitiesList } from "@/features/room-details/components/AmenitiesList";
@@ -18,6 +17,7 @@ import { SummaryAside } from "@/features/room-details/components/SummaryAside";
 import { TitleBlock } from "@/features/room-details/components/TitleBlock";
 import { RoomMapDialog } from "@/features/map/components/RoomMapDialog";
 import { useRoomWithDetails } from "@/hooks/useRooms";
+import { useSavedRooms } from "@/hooks/useSavedRooms";
 import { useCompare } from "@/hooks/useStores";
 import { roomId } from "@/lib/roomId";
 import { useTripDestinations } from "@/hooks/useTripDestinations";
@@ -84,7 +84,7 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "login" | "map" | null;
+type DialogKind = "map" | null;
 
 function RoomDetailsContent({
   room,
@@ -106,6 +106,7 @@ function RoomDetailsContent({
   const { notify } = useToast();
   const [query] = useSearchParams();
   const compare = useCompare();
+  const { isSaved, toggle } = useSavedRooms();
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [phoneVisible, setPhoneVisible] = useState(false);
 
@@ -136,7 +137,8 @@ function RoomDetailsContent({
   const destination = destinations[0] ?? null;
 
   const actions = {
-    onSave: () => setDialog("login"),
+    saved: isSaved(room.id),
+    onSave: () => toggle(room.id),
     onToggleCompare: toggleCompare,
     onOpenMap: () => setDialog("map"),
   };
@@ -226,7 +228,6 @@ function RoomDetailsContent({
           }}
         />
       )}
-      <LoginRequiredDialog open={dialog === "login"} onClose={close} />
     </>
   );
 }
