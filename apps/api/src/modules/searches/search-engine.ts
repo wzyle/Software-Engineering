@@ -11,6 +11,8 @@ import { canAnalyze, type RoomScorer, type ScoredRoom } from "../scoring/room-sc
 import { matchesFilters } from "./filters.js";
 
 export const MAX_NEAR_MATCHES = 3;
+/** Rooms whose trustScore (lowered by reports, UC2.15) is below this go after the others. */
+export const LOW_TRUST_THRESHOLD = 60;
 
 export interface EngineInput {
   /** Upper rent bound; null means no upper limit */
@@ -41,6 +43,12 @@ const byPriceThenId = (a: ScoredRoom, b: ScoredRoom) =>
 const byScoreThenPriceThenId = (a: ScoredRoom, b: ScoredRoom) =>
   (b.evaluation?.total ?? 0) - (a.evaluation?.total ?? 0) || byPriceThenId(a, b);
 
+/** Low-trust rooms last; inside each group the given order stays. */
+const lowTrustLast =
+  (compare: (a: ScoredRoom, b: ScoredRoom) => number) => (a: ScoredRoom, b: ScoredRoom) =>
+    Number(a.room.trustScore < LOW_TRUST_THRESHOLD) -
+      Number(b.room.trustScore < LOW_TRUST_THRESHOLD) || compare(a, b);
+
 /** Finds, orders and (when asked) scores the rooms of one search. */
 export class SearchEngine {
   constructor(
@@ -69,7 +77,9 @@ export class SearchEngine {
     const comparableScored = scored.slice(0, comparable.length);
     const candidatesScored = scored.slice(comparable.length);
 
-    const results = comparableScored.sort(analyzable ? byScoreThenPriceThenId : byPriceThenId);
+    const results = comparableScored.sort(
+      lowTrustLast(analyzable ? byScoreThenPriceThenId : byPriceThenId),
+    );
     const nearMatches =
       analyzable && budget !== null ? this.nearMatches(results, candidatesScored, budget) : [];
     return { results, nearMatches };
