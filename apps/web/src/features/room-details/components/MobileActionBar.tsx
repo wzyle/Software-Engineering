@@ -8,6 +8,7 @@ interface MobileActionBarProps {
   room: Room;
   score: number | undefined;
   compared: boolean;
+  saved: boolean;
   onSave: () => void;
   onToggleCompare: () => void;
   onOpenMap: () => void;
@@ -18,6 +19,7 @@ export function MobileActionBar({
   room,
   score,
   compared,
+  saved,
   onSave,
   onToggleCompare,
   onOpenMap,
@@ -35,6 +37,7 @@ export function MobileActionBar({
         <ActionButtons
           row
           compared={compared}
+          saved={saved}
           onSave={onSave}
           onToggleCompare={onToggleCompare}
           onOpenMap={onOpenMap}

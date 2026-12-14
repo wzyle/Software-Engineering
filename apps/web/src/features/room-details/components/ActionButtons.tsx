@@ -5,6 +5,7 @@ interface ActionButtonsProps {
   compared: boolean;
   /** Lay the buttons out in a row (mobile bar) instead of a full-width column. */
   row?: boolean;
+  saved: boolean;
   onSave: () => void;
   onToggleCompare: () => void;
   onOpenMap: () => void;
@@ -13,14 +14,21 @@ interface ActionButtonsProps {
 export function ActionButtons({
   compared,
   row = false,
+  saved,
   onSave,
   onToggleCompare,
   onOpenMap,
 }: ActionButtonsProps) {
   return (
     <div className={row ? styles.actionsRow : styles.actionsColumn}>
-      <Button variant="primary" iconLeft="favorite" fullWidth={!row} onClick={onSave}>
-        Lưu
+      <Button
+        variant="primary"
+        iconLeft="favorite"
+        fullWidth={!row}
+        aria-pressed={saved}
+        onClick={onSave}
+      >
+        {saved ? "Đã lưu" : "Lưu"}
       </Button>
       <Button
         variant="secondary"

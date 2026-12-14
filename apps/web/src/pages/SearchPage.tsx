@@ -52,7 +52,6 @@ export function SearchPage() {
       near={near}
       compared={compare.has(room.id)}
       onToggleCompare={() => page.toggleCompare(room.id)}
-      onAskLogin={() => page.setDialog("login")}
     />
   );
 
