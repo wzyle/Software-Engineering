@@ -4,7 +4,8 @@ import type { SavedRoomDto } from "../../../api/src/modules/saved-rooms/saved-ro
 export type { SavedRoomDto };
 
 export interface SavedRoomsApi {
-  signedIn: boolean;
+  /** The session's access token, null for a guest. */
+  token: string | null;
   /** null while loading, or when signed out */
   items: readonly SavedRoomDto[] | null;
   failed: boolean;

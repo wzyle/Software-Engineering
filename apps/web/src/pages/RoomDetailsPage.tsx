@@ -12,6 +12,7 @@ import { FeesTable } from "@/features/room-details/components/FeesTable";
 import { RoomDetailsPhoto } from "@/features/room-details/components/RoomDetailsPhoto";
 import { LocationSection } from "@/features/room-details/components/LocationSection";
 import { MobileActionBar } from "@/features/room-details/components/MobileActionBar";
+import { ReportListing } from "@/features/room-details/components/ReportListing";
 import { ScoreSection } from "@/features/room-details/components/ScoreSection";
 import { SummaryAside } from "@/features/room-details/components/SummaryAside";
 import { TitleBlock } from "@/features/room-details/components/TitleBlock";
@@ -84,7 +85,7 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "map" | null;
+type DialogKind = "map" | "report" | null;
 
 function RoomDetailsContent({
   room,
@@ -106,13 +107,20 @@ function RoomDetailsContent({
   const { notify } = useToast();
   const [query] = useSearchParams();
   const compare = useCompare();
-  const { isSaved, toggle } = useSavedRooms();
+  const { token, isSaved, toggle } = useSavedRooms();
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [reportAfterLogin, setReportAfterLogin] = useState(false);
   const [phoneVisible, setPhoneVisible] = useState(false);
 
   const compared = compare.has(room.id);
   const score = evaluation?.total;
   const close = () => setDialog(null);
+
+  // A guest who went to log in gets the report form back, once no other dialog is open.
+  if (token && reportAfterLogin && dialog === null) {
+    setReportAfterLogin(false);
+    setDialog("report");
+  }
 
   const toggleCompare = () => {
     const result = compare.toggle(room.id);
@@ -168,6 +176,10 @@ function RoomDetailsContent({
               room={room}
               details={details}
               onShare={() => copy(window.location.href, "Đã sao chép liên kết")}
+              onReport={() => {
+                setReportAfterLogin(false);
+                setDialog("report");
+              }}
             />
           </div>
           <DetailSection title="Chấm điểm phù hợp">
@@ -225,6 +237,16 @@ function RoomDetailsContent({
             const result = addDestination(destinations, place);
             if (result.ok) void trip.save(result.list, { kind: "add", place });
             else if (result.reason === "full") notify(DESTINATIONS_FULL_MESSAGE);
+          }}
+        />
+      )}
+      {dialog === "report" && (
+        <ReportListing
+          roomId={room.id}
+          onClose={close}
+          onLogin={() => {
+            setReportAfterLogin(true);
+            close();
           }}
         />
       )}

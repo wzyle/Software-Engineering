@@ -82,6 +82,15 @@ export const removeSavedRoom = (token: string, roomId: string) =>
 export const listSavedRooms = (token: string) =>
   apiRequest<{ items: SavedRoomDto[] }>("/me/saved-rooms", "GET", undefined, undefined, token);
 
+export const reportRoom = (token: string, roomId: string, reason: string) =>
+  apiRequest<{ reportId: string }>(
+    `/rooms/${encodeURIComponent(roomId)}/reports`,
+    "POST",
+    { reason },
+    undefined,
+    token,
+  );
+
 export const toApiDestinations = (destinations: readonly TripDestination[]) =>
   destinations.map(toApiDestination);
 

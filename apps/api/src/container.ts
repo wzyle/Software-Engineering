@@ -12,6 +12,9 @@ import { PlaceController } from "./modules/places/place.controller.js";
 import { createPlaceRouter } from "./modules/places/place.routes.js";
 import { PlaceService } from "./modules/places/place.service.js";
 import { GeminiCompareExplainer, NoopCompareExplainer } from "./modules/rooms/compare-explainer.js";
+import { ReportController } from "./modules/reports/report.controller.js";
+import { createReportRouter } from "./modules/reports/report.routes.js";
+import { ReportService } from "./modules/reports/report.service.js";
 import { RoomRouteService } from "./modules/rooms/room-route.service.js";
 import { RoomController } from "./modules/rooms/room.controller.js";
 import { createRoomRouter } from "./modules/rooms/room.routes.js";
@@ -89,11 +92,9 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   const savedRooms = new SavedRoomService(repositories.savedRooms, repositories.rooms, now);
-  apiRouter.use(
-    createSavedRoomRouter(
-      new SavedRoomController(savedRooms),
-      requireAuth(options.resolveSession, "ROOM_SEEKER"),
-    ),
-  );
+  const seekerOnly = requireAuth(options.resolveSession, "ROOM_SEEKER");
+  apiRouter.use(createSavedRoomRouter(new SavedRoomController(savedRooms), seekerOnly));
+  const reports = new ReportService(repositories.reports, repositories.rooms, newId, now);
+  apiRouter.use(createReportRouter(new ReportController(reports), seekerOnly));
   return { apiRouter };
 }
