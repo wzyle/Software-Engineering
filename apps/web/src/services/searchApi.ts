@@ -2,6 +2,7 @@ import type { Commute as ApiCommute } from "../../../api/src/domain/commute";
 import type { Evaluation as ApiEvaluation } from "../../../api/src/domain/evaluation";
 import type { Destination } from "../../../api/src/domain/search";
 import type { RoomDetailsDto, RoomSummaryDto } from "../../../api/src/modules/rooms/room.mapper";
+import type { SavedRoomDto } from "../../../api/src/modules/saved-rooms/saved-room.service";
 import type { RoomRouteResponse } from "../../../api/src/modules/rooms/room-route.service";
 import type {
   CompareResponse,
@@ -34,10 +35,62 @@ export const API_IMPORTANCE = { Thấp: "low", Vừa: "medium", Cao: "high" } as
 /** A request that gets no answer in this time fails, so the page can show an error and a retry. */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
+export async function apiRequest<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+  token?: string | null,
+): Promise<T> {
+  const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+  const response = await fetch(`${base}/api/v1${path}`, {
+    method,
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: { code?: string };
+    } | null;
+    throw new ApiError(response.status, payload?.error?.code);
+  }
+  return (response.status === 204 ? undefined : response.json()) as Promise<T>;
+}
+
 export const createSearch = (body: CreateSearchInput, signal?: AbortSignal) =>
   apiRequest<SearchResponse>("/searches", "POST", body, signal);
 export const readSearch = (id: string, signal?: AbortSignal) =>
   apiRequest<SearchResponse>(`/searches/${encodeURIComponent(id)}`, "GET", undefined, signal);
+const savedRoom = (token: string, roomId: string, method: "PUT" | "DELETE") =>
+  apiRequest<void>(
+    `/me/saved-rooms/${encodeURIComponent(roomId)}`,
+    method,
+    undefined,
+    undefined,
+    token,
+  );
+export const saveRoom = (token: string, roomId: string) => savedRoom(token, roomId, "PUT");
+export const removeSavedRoom = (token: string, roomId: string) =>
+  savedRoom(token, roomId, "DELETE");
+export const listSavedRooms = (token: string) =>
+  apiRequest<{ items: SavedRoomDto[] }>("/me/saved-rooms", "GET", undefined, undefined, token);
+
+export const reportRoom = (token: string, roomId: string, reason: string) =>
+  apiRequest<{ reportId: string }>(
+    `/rooms/${encodeURIComponent(roomId)}/reports`,
+    "POST",
+    { reason },
+    undefined,
+    token,
+  );
+
 export const toApiDestinations = (destinations: readonly TripDestination[]) =>
   destinations.map(toApiDestination);
 
@@ -183,36 +236,6 @@ export interface ProviderListingItem {
 
 export interface ProviderListingsResponse {
   items: ProviderListingItem[];
-}
-
-export async function apiRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  signal?: AbortSignal,
-  accessToken?: string | null,
-): Promise<T> {
-  const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
-  const response = await fetch(`${base}/api/v1${path}`, {
-    method,
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    headers: {
-      Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as {
-      error?: { code?: string };
-    } | null;
-    throw new ApiError(response.status, payload?.error?.code);
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
 }
 
 export const listMyListings = (accessToken: string, signal?: AbortSignal) =>

@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { vi } from "vitest";
 import { createApp } from "../app.js";
 import { createLogger } from "../common/logger.js";
+import type { ResolveSession } from "../common/require-auth.js";
 import { loadConfig } from "../config/env.js";
 import { createContainer } from "../container.js";
 import type { Room } from "../domain/room.js";
@@ -15,7 +16,6 @@ import {
 import type { CachedCommute } from "../infrastructure/repositories/commute-cache.repository.js";
 import type { Repositories } from "../infrastructure/repositories/index.js";
 import { createMemoryRepositories } from "../infrastructure/repositories/memory/index.js";
-import type { ResolveSession } from "../common/require-auth.js";
 
 export interface TestAppOptions {
   rooms?: readonly Room[];

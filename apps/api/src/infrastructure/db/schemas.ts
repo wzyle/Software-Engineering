@@ -248,10 +248,69 @@ export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
   return schema;
 }
 
+export interface SavedRoomDoc {
+  userId: string;
+  roomId: Types.ObjectId;
+  savedAt: Date;
+}
+
+export function createSavedRoomSchema(): Schema<SavedRoomDoc> {
+  const schema = new Schema<SavedRoomDoc>(
+    {
+      userId: { type: String, required: true },
+      roomId: { type: Schema.Types.ObjectId, required: true },
+      savedAt: { type: Date, required: true },
+    },
+    { collection: "savedRooms", versionKey: false },
+  );
+  schema.index({ userId: 1, roomId: 1 }, { unique: true });
+  return schema;
+}
+
+export interface ListingReportDoc {
+  _id: Types.ObjectId;
+  userId: string;
+  roomId: Types.ObjectId;
+  reason: string;
+  createdAt: Date;
+}
+
+/** One document per reporting user. Writing it makes concurrent report transactions conflict. */
+export interface ReportLockDoc {
+  _id: string;
+  seq: number;
+}
+
+export function createListingReportSchema(): Schema<ListingReportDoc> {
+  const schema = new Schema<ListingReportDoc>(
+    {
+      _id: { type: Schema.Types.ObjectId, required: true },
+      userId: { type: String, required: true },
+      roomId: { type: Schema.Types.ObjectId, required: true },
+      reason: { type: String, required: true },
+      createdAt: { type: Date, required: true },
+    },
+    { collection: "listingReports", versionKey: false },
+  );
+  schema.index({ userId: 1, roomId: 1 }, { unique: true });
+  schema.index({ userId: 1, createdAt: 1 });
+  return schema;
+}
+
+export function createReportLockSchema(): Schema<ReportLockDoc> {
+  return new Schema<ReportLockDoc>(
+    { _id: { type: String, required: true }, seq: { type: Number, required: true } },
+    { collection: "reportLocks", versionKey: false },
+  );
+}
+
 export interface Models {
   rooms: Model<RoomDoc>;
   searches: Model<SearchDoc>;
   commuteCache: Model<CommuteCacheDoc>;
+  savedRooms: Model<SavedRoomDoc>;
+  listingReports: Model<ListingReportDoc>;
+  reportLocks: Model<ReportLockDoc>;
 }
 
 /** Models are bound to one connection, so nothing is registered globally. */
@@ -260,5 +319,11 @@ export function createModels(connection: Connection): Models {
     rooms: connection.model<RoomDoc>("Room", createRoomSchema()),
     searches: connection.model<SearchDoc>("Search", createSearchSchema()),
     commuteCache: connection.model<CommuteCacheDoc>("CommuteCache", createCommuteCacheSchema()),
+    savedRooms: connection.model<SavedRoomDoc>("SavedRoom", createSavedRoomSchema()),
+    listingReports: connection.model<ListingReportDoc>(
+      "ListingReport",
+      createListingReportSchema(),
+    ),
+    reportLocks: connection.model<ReportLockDoc>("ReportLock", createReportLockSchema()),
   };
 }

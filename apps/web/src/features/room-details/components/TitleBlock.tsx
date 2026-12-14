@@ -8,9 +8,10 @@ interface TitleBlockProps {
   room: Room;
   details: RoomDetails;
   onShare: () => void;
+  onReport: () => void;
 }
 
-export function TitleBlock({ room, details, onShare }: TitleBlockProps) {
+export function TitleBlock({ room, details, onShare, onReport }: TitleBlockProps) {
   return (
     <div className={styles.title}>
       <div className={styles.metaRow}>
@@ -22,6 +23,7 @@ export function TitleBlock({ room, details, onShare }: TitleBlockProps) {
       <div className={styles.titleRow}>
         <h1 className={styles.h1}>{room.name}</h1>
         <IconButton icon="share" label="Chia sẻ phòng" onClick={onShare} />
+        <IconButton icon="flag" label="Báo cáo tin" onClick={onReport} />
       </div>
       <div className={`text-small muted ${styles.address}`}>
         <Icon name="location_on" color="var(--color-accent)" />
