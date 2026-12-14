@@ -2,6 +2,12 @@
   "components": [
     "apps/api/src/common/text.ts",
     "apps/api/src/common/concurrency.ts",
-    "apps/web/src/lib/roomId.ts"
+    "apps/web/src/lib/roomId.ts",
+    "apps/api/src/modules/saved-rooms/saved-room.service.ts",
+    "apps/api/src/modules/reports/report.service.ts",
+    "apps/web/src/app/providers/SavedRoomsProvider.tsx",
+    "apps/web/src/hooks/useSavedRooms.ts",
+    "apps/web/src/pages/SavedRoomsPage.tsx",
+    "apps/web/src/features/room-details/components/ReportListing.tsx"
   ]
 }
