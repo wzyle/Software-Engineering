@@ -10,7 +10,7 @@ import {
 
 const TARGET_BASE_URL = "https://phongtro123.com/tinh-thanh/ho-chi-minh";
 const REQUEST_DELAY_MS = 1_500;
-const USER_AGENT = "HomieStudentProjectBot/0.5 (+https://github.com/wzyle/Software-Engineering)";
+const USER_AGENT = "HomieStudentProjectBot/1.0 (+https://github.com/wzyle/Software-Engineering)";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

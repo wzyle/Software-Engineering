@@ -75,12 +75,12 @@ export function cleanText(value: string): string {
     .trim();
 }
 
-export function normalizeDistrict(raw: string): string {
+export function normalizeDistrict(raw: string): string | null {
   const cleaned = cleanText(raw);
   for (const [pattern, canonical] of DISTRICT_ALIASES) {
     if (pattern.test(cleaned)) return canonical;
   }
-  return "Thủ Đức";
+  return null;
 }
 
 export function parsePriceVnd(raw: string): number | null {
@@ -229,6 +229,8 @@ export async function normalizeAndGeocodeListing(
   if (!title || !raw.sourceUrl || price === null || area === null) return null;
 
   const district = normalizeDistrict(`${raw.districtText} ${raw.address}`);
+  if (!district) return null;
+
   const address = cleanText(raw.address) || `${district}, TP. Hồ Chí Minh`;
 
   let location = DISTRICT_CENTERS[district] ?? { lat: 10.7769, lng: 106.7009 };
@@ -264,15 +266,15 @@ export async function normalizeAndGeocodeListing(
     roomType: normalizeRoomType(`${raw.roomTypeText ?? ""} ${title}`),
     amenities,
     fees: { electricity: null, water: null, internet: null, parking: null },
-    depositMonths: 1,
+    depositMonths: null,
     pros: cleanText(raw.description ?? "").slice(0, 240),
     cons: "",
-    noiseScore: 5,
-    trafficScore: 5,
+    noiseScore: null,
+    trafficScore: null,
     host: {
       name: cleanText(raw.hostName ?? "") || "Chủ trọ Phongtro123",
-      phone: cleanText(raw.hostPhone ?? ""),
-      zalo: cleanText(raw.hostZalo ?? raw.hostPhone ?? ""),
+      phone: cleanText(raw.hostPhone ?? "") || null,
+      zalo: cleanText(raw.hostZalo ?? raw.hostPhone ?? "") || null,
     },
     source: {
       name: "Phongtro123",

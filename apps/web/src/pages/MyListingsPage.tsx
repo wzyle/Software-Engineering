@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -26,7 +24,6 @@ function readWindowToken(): string | null {
 }
 
 export function MyListingsPage({ accessToken }: MyListingsPageProps) {
-  const navigate = useNavigate();
   const { notify } = useToast();
   const [windowToken, setWindowToken] = useState<string | null>(readWindowToken);
   const token = accessToken !== undefined ? accessToken : windowToken;
@@ -143,7 +140,8 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
                 <Button
                   variant="secondary"
                   iconLeft="edit"
-                  onClick={() => navigate(ROUTES.editListing(item.id))}
+                  disabled
+                  title="Tính năng chỉnh sửa tin đang được phát triển (HM-48)"
                 >
                   Sửa
                 </Button>

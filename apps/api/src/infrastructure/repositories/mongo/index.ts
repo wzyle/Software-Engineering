@@ -76,18 +76,28 @@ class MongoRoomRepository implements RoomRepository {
   async upsertBySourceUrl(
     input: Omit<Room, "id"> & { id?: string },
   ): Promise<"inserted" | "updated"> {
-    const existing = await this.model
-      .findOne({ "source.url": input.source.url })
-      .lean<RoomDoc>()
+    const id = input.id ?? newId();
+    const doc = roomToDoc({ ...input, id });
+    const { _id, status, trustScore, createdAt, providerId, ...scrapedFields } = doc;
+
+    const result = await this.model
+      .updateOne(
+        { "source.url": input.source.url },
+        {
+          $set: scrapedFields,
+          $setOnInsert: {
+            _id,
+            ...(providerId && { providerId }),
+            status,
+            trustScore,
+            createdAt,
+          },
+        },
+        { upsert: true },
+      )
       .exec();
-    const id = existing ? existing._id.toHexString() : (input.id ?? newId());
-    const doc = roomToDoc({
-      ...input,
-      id,
-      createdAt: existing ? existing.createdAt : input.createdAt,
-    });
-    await this.model.replaceOne({ _id: doc._id }, doc, { upsert: true }).exec();
-    return existing ? "updated" : "inserted";
+
+    return result.upsertedCount > 0 ? "inserted" : "updated";
   }
 }
 
