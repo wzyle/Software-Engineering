@@ -10,6 +10,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts",
+    "scrape": "tsx --env-file-if-exists=.env src/scripts/scrape-phongtro123.ts",
     "gemini:models": "tsx --env-file-if-exists=.env src/scripts/gemini-models.ts",
     "check:queries": "tsx --env-file-if-exists=.env src/scripts/check-queries.ts",
     "lint": "eslint .",

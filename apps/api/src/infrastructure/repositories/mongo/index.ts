@@ -1,3 +1,4 @@
+import { newId } from "../../../common/ids.js";
 import type { Room, RoomStatus } from "../../../domain/room.js";
 import type { Search } from "../../../domain/search.js";
 import type {
@@ -15,7 +16,7 @@ import type {
   ReportRepository,
   ReportRules,
 } from "../report.repository.js";
-import type { RoomRepository } from "../room.repository.js";
+import type { RemoveRoomResult, RoomRepository } from "../room.repository.js";
 import type { SavedRoom, SavedRoomRepository } from "../saved-room.repository.js";
 import type { SearchRepository } from "../search.repository.js";
 import {
@@ -24,6 +25,7 @@ import {
   docToRoom,
   docToSearch,
   isObjectId,
+  roomToDoc,
   searchToDoc,
   toObjectId,
 } from "./mappers.js";
@@ -55,6 +57,60 @@ class MongoRoomRepository implements RoomRepository {
       const room = byId.get(id);
       return room ? [room] : [];
     });
+  }
+
+  async findByProviderId(providerId: string): Promise<Room[]> {
+    const docs = await this.model
+      .find({ providerId, status: { $ne: "REMOVED" } })
+      .sort({ createdAt: -1 })
+      .lean<RoomDoc[]>()
+      .exec();
+    return docs.map(docToRoom);
+  }
+
+  async removeByProvider(
+    id: string,
+    providerId: string,
+    now = new Date(),
+  ): Promise<RemoveRoomResult> {
+    if (!isObjectId(id)) return "not_found";
+    const doc = await this.model
+      .findOne({ _id: toObjectId(id), providerId })
+      .lean<RoomDoc>()
+      .exec();
+    if (!doc) return "not_found";
+    if (doc.status === "REMOVED") return "already_removed";
+    await this.model
+      .updateOne({ _id: doc._id, providerId }, { $set: { status: "REMOVED", updatedAt: now } })
+      .exec();
+    return "removed";
+  }
+
+  async upsertBySourceUrl(
+    input: Omit<Room, "id"> & { id?: string },
+  ): Promise<"inserted" | "updated"> {
+    const id = input.id ?? newId();
+    const doc = roomToDoc({ ...input, id });
+    const { _id, status, trustScore, createdAt, providerId, ...scrapedFields } = doc;
+
+    const result = await this.model
+      .updateOne(
+        { "source.url": input.source.url },
+        {
+          $set: scrapedFields,
+          $setOnInsert: {
+            _id,
+            ...(providerId && { providerId }),
+            status,
+            trustScore,
+            createdAt,
+          },
+        },
+        { upsert: true },
+      )
+      .exec();
+
+    return result.upsertedCount > 0 ? "inserted" : "updated";
   }
 }
 

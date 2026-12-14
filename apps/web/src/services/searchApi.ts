@@ -40,7 +40,7 @@ export async function apiRequest<T>(
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
-  token?: string,
+  token?: string | null,
 ): Promise<T> {
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   const response = await fetch(`${base}/api/v1${path}`, {
@@ -225,3 +225,27 @@ export function toCommutes(
     return commute ? [{ destination, commute }] : [];
   });
 }
+
+export interface ProviderListingItem {
+  id: string;
+  title: string;
+  address: string;
+  price: number;
+  status: "AVAILABLE" | "RENTED";
+}
+
+export interface ProviderListingsResponse {
+  items: ProviderListingItem[];
+}
+
+export const listMyListings = (accessToken: string, signal?: AbortSignal) =>
+  apiRequest<ProviderListingsResponse>("/me/listings", "GET", undefined, signal, accessToken);
+
+export const deleteListing = (roomId: string, accessToken: string) =>
+  apiRequest<void>(
+    `/listings/${encodeURIComponent(roomId)}`,
+    "DELETE",
+    undefined,
+    undefined,
+    accessToken,
+  );

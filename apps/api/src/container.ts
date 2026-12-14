@@ -31,7 +31,6 @@ export interface ContainerOptions {
   config: AppConfig;
   logger: Logger;
   repositories: Repositories;
-  /** Defaults to the clients described by the config. Tests pass fakes. */
   clients?: Clients;
   newId?: () => string;
   now?: () => Date;
@@ -88,7 +87,9 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
 
   const apiRouter = Router();
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
-  apiRouter.use(createRoomRouter(new RoomController(roomService, roomRoutes)));
+  apiRouter.use(
+    createRoomRouter(new RoomController(roomService, roomRoutes), options.resolveSession),
+  );
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
   const savedRooms = new SavedRoomService(repositories.savedRooms, repositories.rooms, now);

@@ -20,7 +20,6 @@ import { createMemoryRepositories } from "../infrastructure/repositories/memory/
 export interface TestAppOptions {
   rooms?: readonly Room[];
   clients?: Partial<Clients>;
-  /** Routed commutes that are already saved in the cache. */
   cache?: readonly CachedCommute[];
   resolveSession?: ResolveSession;
 }

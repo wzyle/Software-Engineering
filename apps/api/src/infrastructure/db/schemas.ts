@@ -26,12 +26,12 @@ export interface RoomDoc {
     internet: number | null;
     parking: number | null;
   };
-  depositMonths: number;
+  depositMonths: number | null;
   pros: string;
   cons: string;
-  noiseScore: number;
-  trafficScore: number;
-  host: { name: string; phone: string; zalo: string };
+  noiseScore: number | null;
+  trafficScore: number | null;
+  host: { name: string; phone: string | null; zalo: string | null };
   source: { name: string; url: string };
   images: Array<{ url: string; order: number; publicId?: string }>;
   status: string;
@@ -130,12 +130,16 @@ export function createRoomSchema(): Schema<RoomDoc> {
         internet: { type: Number, default: null },
         parking: { type: Number, default: null },
       },
-      depositMonths: Number,
+      depositMonths: { type: Number, default: null },
       pros: String,
       cons: String,
-      noiseScore: { type: Number, min: 0, max: 10 },
-      trafficScore: { type: Number, min: 0, max: 10 },
-      host: { name: String, phone: String, zalo: String },
+      noiseScore: { type: Number, min: 0, max: 10, default: null },
+      trafficScore: { type: Number, min: 0, max: 10, default: null },
+      host: {
+        name: String,
+        phone: { type: String, default: null },
+        zalo: { type: String, default: null },
+      },
       source: { name: String, url: String },
       images: [{ url: String, order: Number, publicId: String, _id: false }],
       status: { type: String, enum: ["AVAILABLE", "RENTED", "REMOVED"], required: true },
