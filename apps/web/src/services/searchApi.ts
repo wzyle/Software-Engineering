@@ -45,6 +45,7 @@ export async function apiRequest<T>(
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
+    ...(token || path.startsWith("/auth/") ? { redirect: "error" as const } : {}),
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
       : AbortSignal.timeout(REQUEST_TIMEOUT_MS),

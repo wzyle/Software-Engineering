@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { Button } from "@/components/ui/Button";
+import { AccountButtons } from "@/features/auth/AccountButtons";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { useCompare } from "@/hooks/useStores";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useToast } from "@/hooks/useToast";
 import { MobileMenu } from "./MobileMenu";
 import { NAV_ITEMS, isNavActive } from "./navItems";
 import styles from "./Header.module.css";
@@ -16,10 +15,7 @@ export function Header() {
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { ids } = useCompare();
-  const { notify } = useToast();
   const count = ids.length;
-
-  const comingSoon = () => notify("Đăng nhập và đăng ký sẽ có trong phiên bản sau");
 
   return (
     <header className={styles.header}>
@@ -61,20 +57,11 @@ export function Header() {
               <IconButton icon="menu" label="Mở menu" onClick={() => setMenuOpen(true)} />
             </>
           ) : (
-            <>
-              <Button variant="secondary" onClick={comingSoon}>
-                Đăng nhập
-              </Button>
-              <Button variant="primary" onClick={comingSoon}>
-                Đăng ký
-              </Button>
-            </>
+            <AccountButtons />
           )}
         </div>
       </div>
-      {menuOpen && narrow && (
-        <MobileMenu count={count} onClose={() => setMenuOpen(false)} onAuth={comingSoon} />
-      )}
+      {menuOpen && narrow && <MobileMenu count={count} onClose={() => setMenuOpen(false)} />}
     </header>
   );
 }

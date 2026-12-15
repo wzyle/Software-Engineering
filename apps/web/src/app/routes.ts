@@ -17,6 +17,8 @@ export const ROUTES = {
   search: "/tim-phong",
   compare: "/so-sanh",
   saved: "/phong-da-luu",
+  password: "/doi-mat-khau",
+  listings: "/tin-dang-cua-toi",
   myListings: "/tin-cua-toi",
   room: (id: number | string, searchId?: string | null, from?: URLSearchParams) =>
     `/phong/${id}${searchContext(searchId, from)}`,

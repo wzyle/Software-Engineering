@@ -1,0 +1,10 @@
+{
+  "components": [
+    "apps/web/src/lib/roomId.ts",
+    "apps/web/src/services/roomService.ts",
+    "apps/web/src/components/layout/navItems.ts",
+    "apps/web/src/app/routes.ts",
+    "apps/api/src/modules/auth/password.ts",
+    "apps/api/src/modules/rooms/nearby.service.ts"
+  ]
+}

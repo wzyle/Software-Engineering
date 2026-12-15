@@ -18,6 +18,7 @@ import type { Repositories } from "../infrastructure/repositories/index.js";
 import { createMemoryRepositories } from "../infrastructure/repositories/memory/index.js";
 
 export interface TestAppOptions {
+  now?: () => Date;
   rooms?: readonly Room[];
   clients?: Partial<Clients>;
   cache?: readonly CachedCommute[];
@@ -52,7 +53,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     clients,
     resolveSession: options.resolveSession,
     newId: () => (++counter).toString(16).padStart(24, "0"),
-    now: () => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++)),
+    now: options.now ?? (() => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++))),
   });
   const app = createApp({ logger, corsOrigins: config.corsOrigins, apiRouter });
   return { app, repositories };

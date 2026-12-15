@@ -1,3 +1,4 @@
+import { MongoAccounts } from "./accounts.js";
 import { newId } from "../../../common/ids.js";
 import type { Room, RoomStatus } from "../../../domain/room.js";
 import type { Search } from "../../../domain/search.js";
@@ -242,6 +243,7 @@ class MongoReportRepository implements ReportRepository {
 
 export function createMongoRepositories(models: Models): Repositories {
   return {
+    accounts: new MongoAccounts(models),
     rooms: new MongoRoomRepository(models.rooms),
     searches: new MongoSearchRepository(models.searches),
     commuteCache: new MongoCommuteCacheRepository(models.commuteCache),

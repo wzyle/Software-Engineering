@@ -1,3 +1,6 @@
+import { NearbySection } from "@/features/room-details/components/NearbySection";
+import { useContext } from "react";
+import { AccountContext } from "@/features/auth/useAccount";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
@@ -107,6 +110,7 @@ function RoomDetailsContent({
   const { notify } = useToast();
   const [query] = useSearchParams();
   const compare = useCompare();
+  const account = useContext(AccountContext);
   const { token, isSaved, toggle } = useSavedRooms();
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [reportAfterLogin, setReportAfterLogin] = useState(false);
@@ -199,6 +203,9 @@ function RoomDetailsContent({
           <DetailSection title="Chi phí hằng tháng">
             <FeesTable details={details} />
           </DetailSection>
+          <DetailSection title="Tiện ích quanh phòng">
+            <NearbySection roomId={room.id} />
+          </DetailSection>
           <DetailSection title="Vị trí">
             <LocationSection
               room={room}
@@ -245,6 +252,7 @@ function RoomDetailsContent({
           roomId={room.id}
           onClose={close}
           onLogin={() => {
+            account?.open("login");
             setReportAfterLogin(true);
             close();
           }}

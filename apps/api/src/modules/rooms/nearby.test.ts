@@ -1,0 +1,106 @@
+import request from "supertest";
+import { expect, it, vi } from "vitest";
+import { OverpassClient } from "../../infrastructure/clients/overpass.client.js";
+import { createTestApp } from "../../test-utils/test-app.js";
+import { createFixtureRooms, fixtureId } from "../../test-utils/fixtures.js";
+
+const url = (id: number) => "/api/v1/rooms/" + fixtureId(id) + "/nearby";
+
+it("caches by location until exactly one hour and refreshes expired results", async () => {
+  let time = 0;
+  const place = { category: "gym", name: "Gym", id: "node/1", distanceMeters: 42 };
+  const find = vi.fn().mockResolvedValueOnce([place]).mockResolvedValue([]);
+  const { app } = await createTestApp({
+    rooms: createFixtureRooms(),
+    clients: { nearby: { find } },
+    now: () => new Date(time),
+  });
+  const api = request(app);
+  await api.get(url(1)).expect(200, { radiusMeters: 1000, items: [place] });
+  await api.get(url(2)).expect(200, { radiusMeters: 1000, items: [] });
+  time = 3_599_999;
+  await api.get(url(1)).expect(200, { radiusMeters: 1000, items: [place] });
+  expect(find).toHaveBeenCalledTimes(2);
+  time++;
+  await api.get(url(1)).expect(200, { radiusMeters: 1000, items: [] });
+  expect(find).toHaveBeenCalledTimes(3);
+  expect(find.mock.calls[2]).toEqual(find.mock.calls[0]);
+});
+
+it("limits each category independently and keeps the closest three", async () => {
+  const items = [10, 20, 30, 40].flatMap((distanceMeters) =>
+    ["gym", "supermarket", "food"].map((category, index) => ({
+      category,
+      name: category + distanceMeters,
+      distanceMeters,
+      id: "node/" + (distanceMeters + index),
+    })),
+  );
+  const { app } = await createTestApp({
+    rooms: createFixtureRooms(),
+    clients: { nearby: { find: vi.fn().mockResolvedValue(items) } },
+  });
+  await request(app)
+    .get(url(1))
+    .expect(200, { radiusMeters: 1000, items: items.slice(0, 9) });
+});
+
+it("reports a disabled Overpass client as unavailable instead of returning zero places", async () => {
+  const { app } = await createTestApp({ rooms: createFixtureRooms() });
+  const response = await request(app).get(url(1)).expect(503);
+  expect(response.body.error.code).toBe("NEARBY_UNAVAILABLE");
+});
+
+it("reads OSM nodes and centers and sorts the three categories by distance", async () => {
+  const fetchFn = vi.fn(async () =>
+    Response.json({
+      elements: [
+        {
+          type: "way",
+          id: 1,
+          center: { lat: 10.002, lon: 106 },
+          tags: { shop: "supermarket", name: "Market" },
+        },
+        { type: "node", id: 2, lat: 10, lon: 106, tags: { amenity: "cafe", name: "Coffee" } },
+        {
+          type: "relation",
+          id: 3,
+          center: { lat: 10.001, lon: 106 },
+          tags: { leisure: "fitness_centre", name: "Gym" },
+        },
+        { type: "node", id: 4, lat: 11, lon: 106, tags: { amenity: "cafe", name: "Far" } },
+      ],
+    }),
+  );
+  const items = await new OverpassClient("https://example.test", fetchFn).find({
+    lat: 10,
+    lng: 106,
+  });
+  expect(items.map((p) => p.category)).toEqual(["food", "gym", "supermarket"]);
+  expect(items[1].distanceMeters).toBe(111);
+});
+
+it("keeps room details available, retries errors and caches even empty results", async () => {
+  const find = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([]);
+  const { app } = await createTestApp({
+    rooms: createFixtureRooms(),
+    clients: { nearby: { find } },
+  });
+  await request(app).get(url(7)).expect(410);
+  await request(app).get(url(8)).expect(404);
+  const error = await request(app).get(url(1)).expect(503);
+  expect(error.body.error.code).toBe("NEARBY_UNAVAILABLE");
+  await request(app)
+    .get("/api/v1/rooms/" + fixtureId(1))
+    .expect(200);
+  for (let i = 0; i < 2; i++)
+    await request(app).get(url(1)).expect(200, { radiusMeters: 1000, items: [] });
+  expect(find).toHaveBeenCalledTimes(2);
+});
+
+it("does not present a partial Overpass timeout as an empty neighborhood", async () => {
+  const client = new OverpassClient("https://example.test", async () =>
+    Response.json({ remark: "timeout", elements: [] }),
+  );
+  await expect(client.find({ lat: 10, lng: 106 })).rejects.toThrow();
+});

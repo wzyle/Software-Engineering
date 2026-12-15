@@ -1,0 +1,85 @@
+.dialog {
+  width: min(448px, calc(100% - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  color: var(--color-text);
+  border: none;
+  border-radius: var(--radius-dialog);
+  padding: clamp(16px, 4vw, 28px);
+  box-shadow: var(--shadow-dialog);
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: var(--color-overlay);
+}
+:global(body):has(.dialog[open]) {
+  overflow: hidden;
+}
+.top,
+.switch,
+.roles label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top {
+  justify-content: space-between;
+}
+.top {
+  margin-bottom: 18px;
+}
+.top h2 {
+  font: var(--type-h1);
+}
+.form {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.roles {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.roles legend {
+  font: var(--type-small);
+  margin-bottom: 8px;
+  padding: 0;
+}
+.roles label {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+  gap: 6px;
+  cursor: pointer;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+  font: var(--type-small);
+  font-weight: 500;
+}
+.roles input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+.roles label:has(:checked) {
+  background: var(--color-surface-tint);
+  border-color: var(--color-accent);
+}
+.switch {
+  justify-content: center;
+  gap: 0;
+  margin: -8px 0;
+  color: var(--color-text-muted);
+}
+.error {
+  color: var(--color-danger);
+  font: var(--type-small);
+}
+@media (max-width: 480px) {
+  .form input {
+    font-size: 16px;
+  }
+}
