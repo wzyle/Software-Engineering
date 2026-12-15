@@ -46,3 +46,10 @@ it("removes the previous room's places when the room changes and distinguishes e
   expect(screen.queryByText("Thử lại")).toBeNull();
   expect(fetchFn.mock.calls[1][0]).toBe("/api/v1/rooms/r2/nearby");
 });
+
+it("offers a retry when the upstream response has the wrong shape", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ room: {} })));
+  render(<NearbySection roomId="r1" />);
+  expect(await screen.findByRole("button", { name: "Thử lại" })).toBeTruthy();
+  expect(screen.queryByText("Chưa có dữ liệu")).toBeNull();
+});

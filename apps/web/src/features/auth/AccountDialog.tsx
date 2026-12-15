@@ -46,6 +46,10 @@ export function AccountDialog({ view, notice, pending, busy, submit, switchTo, c
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    if (registering && fields.password.length < 8) {
+      setError("Mật khẩu cần ít nhất 8 ký tự.");
+      return;
+    }
     if (registering && fields.passwordConfirmation !== fields.password) {
       setError("Mật khẩu xác nhận không khớp.");
       return;
