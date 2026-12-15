@@ -14,6 +14,13 @@ export class MemoryRoomRepository implements RoomRepository {
     this.rooms.set(room.id, room);
   }
 
+  /** Overwrites a stored room. Returns false when the id is unknown. */
+  replace(room: Room): boolean {
+    if (!this.rooms.has(room.id)) return false;
+    this.rooms.set(room.id, room);
+    return true;
+  }
+
   async findAll(filter?: { status?: Room["status"] }): Promise<Room[]> {
     const all = [...this.rooms.values()];
     return filter?.status ? all.filter((room) => room.status === filter.status) : all;

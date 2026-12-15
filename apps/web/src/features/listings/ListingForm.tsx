@@ -69,13 +69,15 @@ const ListingPinMap = lazy(async () => ({
 interface Props {
   initial?: ListingDraft;
   initialPhotos?: ListingPhoto[];
+  /** "edit" hides the quick-fill and enables saving only after a change (UI Design 4.10). */
+  mode?: "create" | "edit";
   submitLabel: string;
   onSubmit: (input: ListingFields, photos: ListingPhoto[]) => Promise<void>;
   onCancel: () => void;
   submitError?: string;
   needsPin?: boolean;
   /**
-   * Keeps what is typed as a draft in this browser under this account id
+   * Create mode only: keeps what is typed as a draft in this browser under this account id
    * ("guest" before sign-in) and reopens it on the next visit. Photos are not kept.
    */
   draftOwner?: string;
@@ -118,6 +120,7 @@ function SectionTitle({ id, number, children }: { id: string; number: number; ch
 export function ListingForm({
   initial = EMPTY_LISTING,
   initialPhotos = [],
+  mode = "create",
   submitLabel,
   onSubmit,
   onCancel,
@@ -125,7 +128,8 @@ export function ListingForm({
   needsPin,
   draftOwner,
 }: Props) {
-  const keepsDraft = Boolean(draftOwner);
+  const edit = mode === "edit";
+  const keepsDraft = !edit && Boolean(draftOwner);
   const id = useId();
   const busy = useRef(false);
   const [stored] = useState(() => (keepsDraft ? readListingDraft(draftOwner!) : null));
@@ -145,7 +149,7 @@ export function ListingForm({
   const [fromGuest, setFromGuest] = useState(false);
   const [filled, setFilled] = useState("");
   const [auto, setAuto] = useState<ReadonlySet<FillableKey>>(new Set());
-  const changed = dirty || description.trim() !== "";
+  const changed = dirty || (!edit && description.trim() !== "");
   if (keepsDraft && draftOwner !== owner) {
     // Signed in while on the page: move the guest's typing to the account, or open the
     // account's saved draft if nothing was typed yet.
@@ -312,43 +316,45 @@ export function ListingForm({
               </Button>
             </div>
           )}
-          <section className={styles.quick} aria-labelledby={`${id}-quick`}>
-            <div className={styles.quickHead}>
-              <h2 id={`${id}-quick`}>
-                <Icon name="auto_awesome" color="var(--color-accent)" /> Điền nhanh{" "}
-                <span className="text-small muted">(không bắt buộc)</span>
-              </h2>
-              <Button variant="tertiary" onClick={() => setDescription(SAMPLE_DESCRIPTION)}>
-                Dùng đoạn mẫu
-              </Button>
-            </div>
-            <label htmlFor={`${id}-description`} className="text-small muted">
-              Mô tả phòng bằng một đoạn văn để điền nhanh. Homie sẽ điền các mục bên dưới, bạn vẫn
-              sửa được.
-            </label>
-            <textarea
-              id={`${id}-description`}
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ví dụ: Phòng 22m2 có gác, máy lạnh ở Quận 10, giá 3,8 triệu. Điện 3.800đ/kWh, nước 100k/người…"
-            />
-            <div className={styles.quickActions}>
-              <Button
-                variant="secondary"
-                iconLeft="auto_awesome"
-                disabled={!description.trim()}
-                onClick={fillFromDescription}
-              >
-                Điền tự động
-              </Button>
-              {filled && (
-                <span role="status" className={styles.ok}>
-                  {filled}
-                </span>
-              )}
-            </div>
-          </section>
+          {!edit && (
+            <section className={styles.quick} aria-labelledby={`${id}-quick`}>
+              <div className={styles.quickHead}>
+                <h2 id={`${id}-quick`}>
+                  <Icon name="auto_awesome" color="var(--color-accent)" /> Điền nhanh{" "}
+                  <span className="text-small muted">(không bắt buộc)</span>
+                </h2>
+                <Button variant="tertiary" onClick={() => setDescription(SAMPLE_DESCRIPTION)}>
+                  Dùng đoạn mẫu
+                </Button>
+              </div>
+              <label htmlFor={`${id}-description`} className="text-small muted">
+                Mô tả phòng bằng một đoạn văn để điền nhanh. Homie sẽ điền các mục bên dưới, bạn vẫn
+                sửa được.
+              </label>
+              <textarea
+                id={`${id}-description`}
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Ví dụ: Phòng 22m2 có gác, máy lạnh ở Quận 10, giá 3,8 triệu. Điện 3.800đ/kWh, nước 100k/người…"
+              />
+              <div className={styles.quickActions}>
+                <Button
+                  variant="secondary"
+                  iconLeft="auto_awesome"
+                  disabled={!description.trim()}
+                  onClick={fillFromDescription}
+                >
+                  Điền tự động
+                </Button>
+                {filled && (
+                  <span role="status" className={styles.ok}>
+                    {filled}
+                  </span>
+                )}
+              </div>
+            </section>
+          )}
 
           <section id={`${id}-s1`} className={styles.section} aria-labelledby={`${id}-h1`}>
             <SectionTitle id={`${id}-h1`} number={1}>
@@ -656,9 +662,13 @@ export function ListingForm({
               </span>
             ) : (
               <span className="text-small muted">
-                {keepsDraft && changed
-                  ? "Bản nháp được tự lưu trên trình duyệt này (trừ ảnh)."
-                  : "Tin sẽ hiển thị ngay sau khi đăng."}
+                {edit
+                  ? dirty
+                    ? "Có thay đổi chưa lưu."
+                    : "Chưa có thay đổi."
+                  : keepsDraft && changed
+                    ? "Bản nháp được tự lưu trên trình duyệt này (trừ ảnh)."
+                    : "Tin sẽ hiển thị ngay sau khi đăng."}
               </span>
             )}
             <div className={styles.actions}>
@@ -668,7 +678,9 @@ export function ListingForm({
               >
                 Hủy
               </Button>
-              <Button type="submit">{saving ? "Đang lưu tin…" : submitLabel}</Button>
+              <Button type="submit" disabled={edit && !dirty}>
+                {saving ? "Đang lưu tin…" : submitLabel}
+              </Button>
             </div>
           </div>
         </fieldset>
@@ -705,7 +717,9 @@ export function ListingForm({
       >
         {keepsDraft
           ? "Bản nháp đã được lưu trên trình duyệt này, lần sau vào lại bạn có thể đăng tiếp. Ảnh đã chọn sẽ cần chọn lại."
-          : "Thông tin bạn đã nhập sẽ không được lưu."}
+          : edit
+            ? "Các thay đổi chưa lưu sẽ bị mất."
+            : "Thông tin bạn đã nhập sẽ không được lưu."}
       </Dialog>
     </>
   );
