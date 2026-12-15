@@ -12,6 +12,7 @@ import { matchesFilters } from "./filters.js";
 
 export const MAX_NEAR_MATCHES = 3;
 /** Rooms whose trustScore (lowered by reports, UC2.15) is below this go after the others. */
+/** 60 is about 10 reports below the starting score of 70 (each report takes 1 point). */
 export const LOW_TRUST_THRESHOLD = 60;
 
 export interface EngineInput {
