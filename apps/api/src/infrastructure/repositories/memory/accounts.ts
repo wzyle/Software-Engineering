@@ -1,14 +1,8 @@
-import type {
-  Account,
-  AccountRepository,
-  SavedRoom,
-  StoredSession,
-} from "../account.repository.js";
+import type { Account, AccountRepository, StoredSession } from "../account.repository.js";
 
 export class MemoryAccounts implements AccountRepository {
   private users = new Map<string, Account>();
   private sessions = new Map<string, StoredSession>();
-  private favorites = new Map<string, SavedRoom>();
 
   async create(user: Account) {
     if (this.findEmail(user.email)) return false;
@@ -44,18 +38,5 @@ export class MemoryAccounts implements AccountRepository {
       if (session.userId === user._id && !session.revokedAt) session.revokedAt = now;
     }
     return true;
-  }
-
-  async save(entry: SavedRoom) {
-    const key = entry.userId + ":" + entry.roomId;
-    if (!this.favorites.has(key)) this.favorites.set(key, entry);
-  }
-  async unsave(userId: string, roomId: string) {
-    this.favorites.delete(userId + ":" + roomId);
-  }
-  async saved(userId: string) {
-    return [...this.favorites.values()]
-      .filter((entry) => entry.userId === userId)
-      .sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime());
   }
 }

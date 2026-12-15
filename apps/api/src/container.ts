@@ -1,11 +1,10 @@
 import { AuthService } from "./modules/auth/auth.service.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
-import { createListingsRouter } from "./modules/rooms/listings.routes.js";
-import { createSavedRouter } from "./modules/rooms/saved.routes.js";
 import { NearbyService } from "./modules/rooms/nearby.service.js";
 import { Router } from "express";
 import { newId as defaultNewId } from "./common/ids.js";
 import type { Logger } from "./common/logger.js";
+import { requireAuth, type ResolveSession } from "./common/require-auth.js";
 import { createClients, type Clients } from "./infrastructure/clients/index.js";
 import type { Repositories } from "./infrastructure/repositories/index.js";
 import type { AppConfig } from "./config/env.js";
@@ -16,10 +15,16 @@ import { PlaceController } from "./modules/places/place.controller.js";
 import { createPlaceRouter } from "./modules/places/place.routes.js";
 import { PlaceService } from "./modules/places/place.service.js";
 import { GeminiCompareExplainer, NoopCompareExplainer } from "./modules/rooms/compare-explainer.js";
+import { ReportController } from "./modules/reports/report.controller.js";
+import { createReportRouter } from "./modules/reports/report.routes.js";
+import { ReportService } from "./modules/reports/report.service.js";
 import { RoomRouteService } from "./modules/rooms/room-route.service.js";
 import { RoomController } from "./modules/rooms/room.controller.js";
 import { createRoomRouter } from "./modules/rooms/room.routes.js";
 import { RoomService } from "./modules/rooms/room.service.js";
+import { SavedRoomController } from "./modules/saved-rooms/saved-room.controller.js";
+import { createSavedRoomRouter } from "./modules/saved-rooms/saved-room.routes.js";
+import { SavedRoomService } from "./modules/saved-rooms/saved-room.service.js";
 import { RoomScorer } from "./modules/scoring/room-scorer.js";
 import { SearchController } from "./modules/searches/search.controller.js";
 import { createSearchRouter } from "./modules/searches/search.routes.js";
@@ -29,10 +34,11 @@ export interface ContainerOptions {
   config: AppConfig;
   logger: Logger;
   repositories: Repositories;
-  /** Defaults to the clients described by the config. Tests pass fakes. */
   clients?: Clients;
   newId?: () => string;
   now?: () => Date;
+  /** Turns a bearer token into a user. Defaults to the account service. */
+  resolveSession?: ResolveSession;
 }
 
 /** The composition root: the only place that knows which implementation backs each interface. */
@@ -84,17 +90,19 @@ export function createContainer(options: ContainerOptions) {
 
   const apiRouter = Router();
   const auth = new AuthService(repositories.accounts, newId, now);
-  const { resolveSession } = auth;
+  const resolveSession = options.resolveSession ?? auth.resolveSession;
   apiRouter.use("/auth", createAuthRouter(auth));
-  apiRouter.use(
-    "/me/saved-rooms",
-    createSavedRouter(resolveSession, repositories, roomService, now),
-  );
-  apiRouter.use("/me/listings", createListingsRouter(resolveSession, repositories.rooms));
   const nearby = new NearbyService(roomService, clients.nearby, now);
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
-  apiRouter.use(createRoomRouter(new RoomController(roomService, nearby, roomRoutes)));
+  apiRouter.use(
+    createRoomRouter(new RoomController(roomService, nearby, roomRoutes), resolveSession),
+  );
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
+  const savedRooms = new SavedRoomService(repositories.savedRooms, repositories.rooms, now);
+  const seekerOnly = requireAuth(resolveSession, "ROOM_SEEKER");
+  apiRouter.use(createSavedRoomRouter(new SavedRoomController(savedRooms), seekerOnly));
+  const reports = new ReportService(repositories.reports, repositories.rooms, newId, now);
+  apiRouter.use(createReportRouter(new ReportController(reports), seekerOnly));
   return { apiRouter, resolveSession };
 }

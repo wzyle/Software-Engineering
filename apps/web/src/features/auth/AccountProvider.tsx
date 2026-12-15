@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { SavedRoomsContext } from "@/hooks/useSavedRooms";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "../../../../api/src/modules/auth/auth.service";
@@ -8,7 +9,6 @@ import { AccountDialog } from "./AccountDialog";
 import {
   AccountContext,
   type AccountView,
-  type Listing,
   type PasswordChange,
   type SavedItem,
 } from "./useAccount";
@@ -17,6 +17,7 @@ const savedPath = "/me/saved-rooms";
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { notify } = useToast();
   const [view, setView] = useState<AccountView | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -74,16 +75,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requestNumber = useRef(0);
-  async function loadSaved(active: Session) {
-    const number = ++requestNumber.current;
-    setLoadFailed(false);
-    try {
-      const result = await authorized<{ items: SavedItem[] }>(active, savedPath);
-      if (current.current === active && number === requestNumber.current) setItems(result.items);
-    } catch {
-      if (current.current === active && number === requestNumber.current) setLoadFailed(true);
-    }
-  }
+  const loadSaved = useCallback(
+    async (active: Session) => {
+      const number = ++requestNumber.current;
+      setLoadFailed(false);
+      try {
+        const result = await authorized<{ items: SavedItem[] }>(active, savedPath);
+        if (current.current === active && number === requestNumber.current) setItems(result.items);
+      } catch {
+        if (current.current === active && number === requestNumber.current) setLoadFailed(true);
+      }
+    },
+    [authorized],
+  );
+  const reload = useCallback(() => {
+    if (session?.user.role === "ROOM_SEEKER") void loadSaved(session);
+  }, [session, loadSaved]);
 
   async function save(active: Session, id: string, remove: boolean) {
     if (active.user.role !== "ROOM_SEEKER") {
@@ -123,16 +130,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } else void save(session, id, isSaved(id));
   }
 
-  const listings = useCallback(
-    async (signal: AbortSignal) => {
-      if (session?.user.role !== "LISTING_PROVIDER") throw new ApiError(403);
-      return (
-        await authorized<{ items: Listing[] }>(session, "/me/listings", "GET", undefined, signal)
-      ).items;
-    },
-    [session, authorized],
-  );
-
   async function submit(fields: Record<string, string>) {
     if (busy || !view) return;
     setBusy(true);
@@ -142,7 +139,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (pendingId) void save(next, pendingId, false);
       else {
         notify(view === "register" ? "Đã tạo tài khoản" : "Đã đăng nhập");
-        if (next.user.role === "ROOM_SEEKER") void loadSaved(next);
+        if (next.user.role === "ROOM_SEEKER" && pathname !== ROUTES.saved) void loadSaved(next);
       }
     } finally {
       setBusy(false);
@@ -190,13 +187,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         busy,
         logout,
         changePassword,
-        listings,
-        items,
-        loadFailed,
-        retry: () => session && void loadSaved(session),
+        token: session?.accessToken ?? null,
       }}
     >
-      {children}
+      <SavedRoomsContext.Provider
+        value={{
+          token: session?.user.role === "ROOM_SEEKER" ? session.accessToken : null,
+          items,
+          failed: loadFailed,
+          reload,
+          isSaved,
+          toggle: toggleSave,
+          askLogin: () => setView("login"),
+        }}
+      >
+        {children}
+      </SavedRoomsContext.Provider>
       {view && (
         <AccountDialog
           key={view}

@@ -8,7 +8,7 @@ import { AuthService } from "./auth.service.js";
 
 const auth = "/api/v1/auth";
 const saved = "/api/v1/me/saved-rooms";
-const credentials = { email: "user@example.com", password: "demo password" };
+const credentials = { email: "user@example.com", password: "demo password1" };
 const registration = {
   ...credentials,
   fullName: "  Viết  ",
@@ -18,8 +18,8 @@ const registration = {
 };
 const change = {
   currentPassword: credentials.password,
-  newPassword: "new password",
-  passwordConfirmation: "new password",
+  newPassword: "new password1",
+  passwordConfirmation: "new password1",
 };
 
 describe("HM-47 accounts", () => {
@@ -156,6 +156,9 @@ describe("HM-47 accounts", () => {
     for (const fields of [
       { currentPassword: "wrong" },
       { newPassword: "short", passwordConfirmation: "short" },
+      { newPassword: "OnlyLetters", passwordConfirmation: "OnlyLetters" },
+      { newPassword: "12345678", passwordConfirmation: "12345678" },
+      { newPassword: credentials.password, passwordConfirmation: credentials.password },
       { passwordConfirmation: "wrong" },
     ]) {
       await patch(fields).expect(400);

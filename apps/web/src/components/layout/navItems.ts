@@ -19,7 +19,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     key: "saved",
-    label: "Phòng đã lưu",
+    label: "Đã lưu",
     icon: "favorite",
     to: ROUTES.saved,
     matches: [ROUTES.saved],

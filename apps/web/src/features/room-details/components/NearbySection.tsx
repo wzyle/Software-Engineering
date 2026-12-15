@@ -31,7 +31,11 @@ export function NearbySection({ roomId }: { roomId: string }) {
         Đang tìm địa điểm gần phòng…
       </p>
     );
-  if (resource.status === "error")
+  if (
+    resource.status === "error" ||
+    !Array.isArray(resource.data?.items) ||
+    !Number.isFinite(resource.data.radiusMeters)
+  )
     return (
       <div className={styles.warning}>
         <p role="status">Chưa tải được tiện ích từ OpenStreetMap.</p>

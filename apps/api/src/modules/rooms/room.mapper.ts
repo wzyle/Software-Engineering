@@ -17,12 +17,12 @@ export interface RoomSummaryDto {
 
 export interface RoomDetailsDto extends RoomSummaryDto {
   fees: RoomFees;
-  depositMonths: number;
+  depositMonths: number | null;
   dimensions: string;
   roomType: RoomType;
   pros: string;
   cons: string;
-  host: { name: string; phone: string; zalo: string };
+  host: { name: string; phone: string | null; zalo: string | null };
   source: { name: string; url: string };
   updatedAt: string;
 }

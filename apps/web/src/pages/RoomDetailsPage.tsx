@@ -1,9 +1,10 @@
+import { NearbySection } from "@/features/room-details/components/NearbySection";
+import { useContext } from "react";
+import { AccountContext } from "@/features/auth/useAccount";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { useAccount } from "@/features/auth/useAccount";
-import { NearbySection } from "@/features/room-details/components/NearbySection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { AmenitiesList } from "@/features/room-details/components/AmenitiesList";
@@ -14,11 +15,13 @@ import { FeesTable } from "@/features/room-details/components/FeesTable";
 import { RoomDetailsPhoto } from "@/features/room-details/components/RoomDetailsPhoto";
 import { LocationSection } from "@/features/room-details/components/LocationSection";
 import { MobileActionBar } from "@/features/room-details/components/MobileActionBar";
+import { ReportListing } from "@/features/room-details/components/ReportListing";
 import { ScoreSection } from "@/features/room-details/components/ScoreSection";
 import { SummaryAside } from "@/features/room-details/components/SummaryAside";
 import { TitleBlock } from "@/features/room-details/components/TitleBlock";
 import { RoomMapDialog } from "@/features/map/components/RoomMapDialog";
 import { useRoomWithDetails } from "@/hooks/useRooms";
+import { useSavedRooms } from "@/hooks/useSavedRooms";
 import { useCompare } from "@/hooks/useStores";
 import { roomId } from "@/lib/roomId";
 import { useTripDestinations } from "@/hooks/useTripDestinations";
@@ -85,7 +88,7 @@ export function RoomDetailsPage() {
   );
 }
 
-type DialogKind = "map" | null;
+type DialogKind = "map" | "report" | null;
 
 function RoomDetailsContent({
   room,
@@ -107,12 +110,21 @@ function RoomDetailsContent({
   const { notify } = useToast();
   const [query] = useSearchParams();
   const compare = useCompare();
+  const account = useContext(AccountContext);
+  const { token, isSaved, toggle } = useSavedRooms();
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const [reportAfterLogin, setReportAfterLogin] = useState(false);
   const [phoneVisible, setPhoneVisible] = useState(false);
 
   const compared = compare.has(room.id);
   const score = evaluation?.total;
   const close = () => setDialog(null);
+
+  // A guest who went to log in gets the report form back, once no other dialog is open.
+  if (token && reportAfterLogin && dialog === null) {
+    setReportAfterLogin(false);
+    setDialog("report");
+  }
 
   const toggleCompare = () => {
     const result = compare.toggle(room.id);
@@ -136,10 +148,9 @@ function RoomDetailsContent({
   const trip = useTripDestinations(searchId, destinations, onSearchChange);
   const destination = destinations[0] ?? null;
 
-  const { isSaved, toggleSave } = useAccount();
   const actions = {
     saved: isSaved(room.id),
-    onSave: () => toggleSave(room.id),
+    onSave: () => toggle(room.id),
     onToggleCompare: toggleCompare,
     onOpenMap: () => setDialog("map"),
   };
@@ -169,6 +180,10 @@ function RoomDetailsContent({
               room={room}
               details={details}
               onShare={() => copy(window.location.href, "Đã sao chép liên kết")}
+              onReport={() => {
+                setReportAfterLogin(false);
+                setDialog("report");
+              }}
             />
           </div>
           <DetailSection title="Chấm điểm phù hợp">
@@ -229,6 +244,17 @@ function RoomDetailsContent({
             const result = addDestination(destinations, place);
             if (result.ok) void trip.save(result.list, { kind: "add", place });
             else if (result.reason === "full") notify(DESTINATIONS_FULL_MESSAGE);
+          }}
+        />
+      )}
+      {dialog === "report" && (
+        <ReportListing
+          roomId={room.id}
+          onClose={close}
+          onLogin={() => {
+            account?.open("login");
+            setReportAfterLogin(true);
+            close();
           }}
         />
       )}

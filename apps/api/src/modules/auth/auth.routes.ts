@@ -19,9 +19,10 @@ const registration = z
 const change = z
   .object({
     currentPassword: z.string().min(1),
-    newPassword: password,
+    newPassword: password.regex(/[a-zA-Z]/).regex(/[0-9]/),
     passwordConfirmation: z.string(),
   })
+  .refine((data) => data.currentPassword !== data.newPassword, "Choose a different password")
   .refine((data) => data.newPassword === data.passwordConfirmation, "Passwords must match");
 
 export function createAuthRouter(auth: AuthService) {

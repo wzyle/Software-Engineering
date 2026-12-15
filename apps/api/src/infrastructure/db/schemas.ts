@@ -1,4 +1,4 @@
-import type { Account, SavedRoom, StoredSession } from "../repositories/account.repository.js";
+import type { Account, StoredSession } from "../repositories/account.repository.js";
 import { Schema, type Connection, type Model, type Types } from "mongoose";
 import type { Commute } from "../../domain/commute.js";
 import type { Evaluation } from "../../domain/evaluation.js";
@@ -27,12 +27,12 @@ export interface RoomDoc {
     internet: number | null;
     parking: number | null;
   };
-  depositMonths: number;
+  depositMonths: number | null;
   pros: string;
   cons: string;
-  noiseScore: number;
-  trafficScore: number;
-  host: { name: string; phone: string; zalo: string };
+  noiseScore: number | null;
+  trafficScore: number | null;
+  host: { name: string; phone: string | null; zalo: string | null };
   source: { name: string; url: string };
   images: Array<{ url: string; order: number; publicId?: string }>;
   status: string;
@@ -131,12 +131,16 @@ export function createRoomSchema(): Schema<RoomDoc> {
         internet: { type: Number, default: null },
         parking: { type: Number, default: null },
       },
-      depositMonths: Number,
+      depositMonths: { type: Number, default: null },
       pros: String,
       cons: String,
-      noiseScore: { type: Number, min: 0, max: 10 },
-      trafficScore: { type: Number, min: 0, max: 10 },
-      host: { name: String, phone: String, zalo: String },
+      noiseScore: { type: Number, min: 0, max: 10, default: null },
+      trafficScore: { type: Number, min: 0, max: 10, default: null },
+      host: {
+        name: String,
+        phone: { type: String, default: null },
+        zalo: { type: String, default: null },
+      },
       source: { name: String, url: String },
       images: [{ url: String, order: Number, publicId: String, _id: false }],
       status: { type: String, enum: ["AVAILABLE", "RENTED", "REMOVED"], required: true },
@@ -247,10 +251,6 @@ export function createCommuteCacheSchema(): Schema<CommuteCacheDoc> {
 
 export type AccountDoc = Omit<Account, "_id"> & { _id: Types.ObjectId };
 export type SessionDoc = Omit<StoredSession, "userId"> & { userId: Types.ObjectId };
-export type SavedRoomDoc = Omit<SavedRoom, "userId" | "roomId"> & {
-  userId: Types.ObjectId;
-  roomId: Types.ObjectId;
-};
 
 const userSchema = new Schema<AccountDoc>(
   {
@@ -276,23 +276,71 @@ const sessionSchema = new Schema<SessionDoc>(
   { collection: "sessions", versionKey: false },
 );
 
-const savedRoomSchema = new Schema<SavedRoomDoc>(
-  {
-    userId: { type: Schema.Types.ObjectId, required: true },
-    roomId: { type: Schema.Types.ObjectId, required: true },
-    savedAt: { type: Date, required: true },
-  },
-  { collection: "savedRooms", versionKey: false },
-);
-savedRoomSchema.index({ userId: 1, roomId: 1 }, { unique: true });
+export interface SavedRoomDoc {
+  userId: string;
+  roomId: Types.ObjectId;
+  savedAt: Date;
+}
+
+export function createSavedRoomSchema(): Schema<SavedRoomDoc> {
+  const schema = new Schema<SavedRoomDoc>(
+    {
+      userId: { type: String, required: true },
+      roomId: { type: Schema.Types.ObjectId, required: true },
+      savedAt: { type: Date, required: true },
+    },
+    { collection: "savedRooms", versionKey: false },
+  );
+  schema.index({ userId: 1, roomId: 1 }, { unique: true });
+  return schema;
+}
+
+export interface ListingReportDoc {
+  _id: Types.ObjectId;
+  userId: string;
+  roomId: Types.ObjectId;
+  reason: string;
+  createdAt: Date;
+}
+
+/** One document per reporting user. Writing it makes concurrent report transactions conflict. */
+export interface ReportLockDoc {
+  _id: string;
+  seq: number;
+}
+
+export function createListingReportSchema(): Schema<ListingReportDoc> {
+  const schema = new Schema<ListingReportDoc>(
+    {
+      _id: { type: Schema.Types.ObjectId, required: true },
+      userId: { type: String, required: true },
+      roomId: { type: Schema.Types.ObjectId, required: true },
+      reason: { type: String, required: true },
+      createdAt: { type: Date, required: true },
+    },
+    { collection: "listingReports", versionKey: false },
+  );
+  schema.index({ userId: 1, roomId: 1 }, { unique: true });
+  schema.index({ userId: 1, createdAt: 1 });
+  return schema;
+}
+
+export function createReportLockSchema(): Schema<ReportLockDoc> {
+  return new Schema<ReportLockDoc>(
+    { _id: { type: String, required: true }, seq: { type: Number, required: true } },
+    { collection: "reportLocks", versionKey: false },
+  );
+}
 
 export interface Models {
   users: Model<AccountDoc>;
   sessions: Model<SessionDoc>;
-  savedRooms: Model<SavedRoomDoc>;
   rooms: Model<RoomDoc>;
   searches: Model<SearchDoc>;
   commuteCache: Model<CommuteCacheDoc>;
+  savedRooms: Model<SavedRoomDoc>;
+  listingReports: Model<ListingReportDoc>;
+  reportLocks: Model<ReportLockDoc>;
 }
 
 /** Models are bound to one connection, so nothing is registered globally. */
@@ -300,9 +348,15 @@ export function createModels(connection: Connection): Models {
   return {
     users: connection.model("User", userSchema),
     sessions: connection.model("Session", sessionSchema),
-    savedRooms: connection.model("SavedRoom", savedRoomSchema),
+
     rooms: connection.model<RoomDoc>("Room", createRoomSchema()),
     searches: connection.model<SearchDoc>("Search", createSearchSchema()),
     commuteCache: connection.model<CommuteCacheDoc>("CommuteCache", createCommuteCacheSchema()),
+    savedRooms: connection.model<SavedRoomDoc>("SavedRoom", createSavedRoomSchema()),
+    listingReports: connection.model<ListingReportDoc>(
+      "ListingReport",
+      createListingReportSchema(),
+    ),
+    reportLocks: connection.model<ReportLockDoc>("ReportLock", createReportLockSchema()),
   };
 }

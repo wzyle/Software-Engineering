@@ -11,10 +11,10 @@ import {
 
 export interface ScoringRoom {
   price: number;
-  /** 0-10, 10 = very noisy */
-  noiseScore: number;
-  /** 0-10, 10 = heavy peak-hour traffic */
-  trafficScore: number;
+  /** 0-10, 10 = very noisy; null when unknown */
+  noiseScore: number | null;
+  /** 0-10, 10 = heavy peak-hour traffic; null when unknown */
+  trafficScore: number | null;
 }
 
 export interface CommuteInput {
@@ -43,9 +43,9 @@ function rawScore(room: ScoringRoom, key: CriterionKey, input: EvaluationInput):
     case "commute":
       return clamp(10 - (((input.commute?.minutes ?? 10) - 10) / 35) * 10);
     case "quiet":
-      return 10 - room.noiseScore;
+      return 10 - (room.noiseScore ?? 5);
     case "traffic":
-      return 10 - room.trafficScore;
+      return 10 - (room.trafficScore ?? 5);
   }
 }
 
@@ -89,7 +89,12 @@ function reasonFor(
 
 /** Scores one room. Same math as the UI prototype (cscore, reason, evaluate in scoring.js). */
 export function evaluateRoom(room: ScoringRoom, input: EvaluationInput): Evaluation {
-  const keys = CRITERION_ORDER.filter((key) => key !== "commute" || input.commute !== null);
+  const keys = CRITERION_ORDER.filter((key) => {
+    if (key === "commute") return input.commute !== null;
+    if (key === "quiet") return room.noiseScore !== null;
+    if (key === "traffic") return room.trafficScore !== null;
+    return true;
+  });
 
   const scored = keys.map((key) => {
     const raw = rawScore(room, key, input);

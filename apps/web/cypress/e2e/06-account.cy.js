@@ -34,7 +34,7 @@ function accountMenu() {
 describe("HM-47 - Accounts (UC2.1-2.4)", () => {
   it("UC2.1-2.3 - logs out, then signs in to save a room on the original search", () => {
     const email = register("ROOM_SEEKER");
-    cy.contains("header a", "Phòng đã lưu").click();
+    cy.contains("header a", "Đã lưu").click();
     cy.contains("Bạn chưa lưu phòng nào.").should("be.visible");
     cy.intercept("POST", "**/api/v1/auth/logout").as("logout");
     accountMenu();
@@ -57,7 +57,7 @@ describe("HM-47 - Accounts (UC2.1-2.4)", () => {
       cy.url().should("eq", url);
       cy.contains("aside button", "Bỏ lưu").should("be.visible");
     });
-    cy.contains("header a", "Phòng đã lưu").click();
+    cy.contains("header a", "Đã lưu").click();
     cy.intercept("DELETE", "**/api/v1/me/saved-rooms/*").as("remove");
     cy.get('button[aria-label^="Bỏ lưu "]').click();
     cy.wait("@remove").its("response.statusCode").should("eq", 204);
@@ -146,6 +146,6 @@ describe("HM-47 - Accounts (UC2.1-2.4)", () => {
     credentials(email, "Password2");
     accountMenu();
     cy.contains('[role="menuitem"]', "Tin đăng của tôi").click();
-    cy.contains("h1", "Tin đăng của tôi").should("be.visible");
+    cy.contains("h1", "Tin của tôi").should("be.visible");
   });
 });

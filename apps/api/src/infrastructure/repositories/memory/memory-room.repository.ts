@@ -1,5 +1,6 @@
+import { newId } from "../../../common/ids.js";
 import type { Room } from "../../../domain/room.js";
-import type { RoomRepository } from "../room.repository.js";
+import type { RemoveRoomResult, RoomRepository } from "../room.repository.js";
 
 export class MemoryRoomRepository implements RoomRepository {
   private readonly rooms: Map<string, Room>;
@@ -8,13 +9,9 @@ export class MemoryRoomRepository implements RoomRepository {
     this.rooms = new Map(rooms.map((room) => [room.id, room]));
   }
 
-  async findAll(filter?: { status?: Room["status"]; providerId?: string }): Promise<Room[]> {
+  async findAll(filter?: { status?: Room["status"] }): Promise<Room[]> {
     const all = [...this.rooms.values()];
-    return all.filter(
-      (room) =>
-        (!filter?.status || room.status === filter.status) &&
-        (filter?.providerId === undefined || room.providerId === filter.providerId),
-    );
+    return filter?.status ? all.filter((room) => room.status === filter.status) : all;
   }
 
   async findById(id: string): Promise<Room | null> {
@@ -26,5 +23,43 @@ export class MemoryRoomRepository implements RoomRepository {
       const room = this.rooms.get(id);
       return room ? [room] : [];
     });
+  }
+
+  async findByProviderId(providerId: string): Promise<Room[]> {
+    return [...this.rooms.values()]
+      .filter((room) => room.providerId === providerId && room.status !== "REMOVED")
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async removeByProvider(
+    id: string,
+    providerId: string,
+    now = new Date(),
+  ): Promise<RemoveRoomResult> {
+    const room = this.rooms.get(id);
+    if (!room || room.providerId !== providerId) return "not_found";
+    if (room.status === "REMOVED") return "already_removed";
+    this.rooms.set(id, { ...room, status: "REMOVED", updatedAt: now });
+    return "removed";
+  }
+
+  async upsertBySourceUrl(
+    input: Omit<Room, "id"> & { id?: string },
+  ): Promise<"inserted" | "updated"> {
+    const existing = [...this.rooms.values()].find(
+      (room) => room.source.url && room.source.url === input.source.url,
+    );
+    if (existing) {
+      this.rooms.set(existing.id, {
+        ...input,
+        id: existing.id,
+        createdAt: existing.createdAt,
+        updatedAt: input.updatedAt,
+      });
+      return "updated";
+    }
+    const id = input.id ?? newId();
+    this.rooms.set(id, { ...input, id });
+    return "inserted";
   }
 }

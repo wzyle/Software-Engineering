@@ -18,12 +18,6 @@ export interface StoredSession {
   revokedAt: Date | null;
 }
 
-export interface SavedRoom {
-  userId: string;
-  roomId: string;
-  savedAt: Date;
-}
-
 export interface AccountRepository {
   create(user: Account): Promise<boolean>;
   byEmail(email: string): Promise<Account | null>;
@@ -32,7 +26,4 @@ export interface AccountRepository {
   session(hash: string): Promise<StoredSession | null>;
   revoke(hash: string, now: Date): Promise<void>;
   changePassword(user: Account, passwordHash: string, now: Date): Promise<boolean>;
-  save(entry: SavedRoom): Promise<void>;
-  unsave(userId: string, roomId: string): Promise<void>;
-  saved(userId: string): Promise<SavedRoom[]>;
 }

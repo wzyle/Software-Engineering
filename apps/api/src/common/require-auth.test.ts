@@ -2,12 +2,13 @@ import { type RequestHandler, Router } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
+import { createFixtureResolver } from "../test-utils/fixture-session.js";
 import { createLogger } from "./logger.js";
 import { requireAuth } from "./require-auth.js";
 
 const router = Router();
 const user = { userId: "fixture", role: "ROOM_SEEKER" } as const;
-const resolve = async (token: string) => (token === "valid-fixture" ? user : null);
+const resolve = createFixtureResolver({ "valid-fixture": user });
 const echo: RequestHandler = (_req, res) => {
   res.json(res.locals.auth);
 };

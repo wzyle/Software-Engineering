@@ -19,7 +19,7 @@ const point = (lat: number, lng: number): GeoPointDoc => ({
 export function roomToDoc(room: Room): RoomDoc {
   return {
     _id: toObjectId(room.id),
-    ...(room.providerId && { providerId: room.providerId }),
+    ...(room.providerId ? { providerId: room.providerId } : {}),
     title: room.title,
     address: room.address,
     district: room.district,
@@ -53,7 +53,7 @@ export function docToRoom(doc: RoomDoc): Room {
   const [lng, lat] = doc.location.coordinates;
   return {
     id: doc._id.toHexString(),
-    ...(doc.providerId && { providerId: doc.providerId }),
+    ...(doc.providerId ? { providerId: doc.providerId } : {}),
     title: doc.title,
     address: doc.address,
     district: doc.district,

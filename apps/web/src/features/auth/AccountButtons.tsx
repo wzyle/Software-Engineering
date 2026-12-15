@@ -11,10 +11,15 @@ export function AccountButtons({ onClose }: { onClose?: () => void }) {
   if (user) return <AccountMenu name={user.fullName} />;
   return (
     <>
-      <Button fullWidth={!!onClose} variant="secondary" onClick={() => show("login")}>
+      <Button
+        data-test="open-login"
+        fullWidth={!!onClose}
+        variant="secondary"
+        onClick={() => show("login")}
+      >
         Đăng nhập
       </Button>
-      <Button fullWidth={!!onClose} onClick={() => show("register")}>
+      <Button data-test="open-register" fullWidth={!!onClose} onClick={() => show("register")}>
         Đăng ký
       </Button>
     </>

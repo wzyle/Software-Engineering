@@ -40,11 +40,24 @@ export interface CompareResponse {
   summary: CompareSummary | null;
 }
 
+export interface ProviderListingItem {
+  id: string;
+  title: string;
+  address: string;
+  price: number;
+  status: "AVAILABLE" | "RENTED";
+}
+
+export interface ProviderListingsResponse {
+  items: ProviderListingItem[];
+}
+
 export interface RoomServiceDeps {
   rooms: RoomRepository;
   searches: SearchRepository;
   scorer: RoomScorer;
   explainer: CompareExplainer;
+  now?: () => Date;
 }
 
 interface AvailableRoom {
@@ -63,6 +76,36 @@ function pickBest<T>(candidates: readonly T[], isBetter: (a: T, b: T) => boolean
 
 export class RoomService {
   constructor(private readonly deps: RoomServiceDeps) {}
+
+  /** Returns active (AVAILABLE or RENTED) listings owned by the authenticated provider. */
+  async listProviderListings(providerId: string): Promise<ProviderListingsResponse> {
+    const rooms = await this.deps.rooms.findByProviderId(providerId);
+    return {
+      items: rooms
+        .filter(
+          (room): room is Room & { status: "AVAILABLE" | "RENTED" } => room.status !== "REMOVED",
+        )
+        .map((room) => ({
+          id: room.id,
+          title: room.title,
+          address: room.address,
+          price: room.price,
+          status: room.status,
+        })),
+    };
+  }
+
+  /** Soft-deletes a listing (status -> REMOVED) if owned by the provider; idempotent if already REMOVED. */
+  async removeProviderListing(roomId: string, providerId: string): Promise<void> {
+    const result = await this.deps.rooms.removeByProvider(
+      roomId,
+      providerId,
+      this.deps.now ? this.deps.now() : new Date(),
+    );
+    if (result === "not_found") {
+      throw AppError.notFound(`Room not found: ${roomId}`);
+    }
+  }
 
   /**
    * 404 when the room is unknown or REMOVED, or the search is unknown; 410 when the room is RENTED.

@@ -1,11 +1,6 @@
-import { isObjectId, toObjectId } from "./mappers.js";
-import type { AccountDoc, Models, SavedRoomDoc, SessionDoc } from "../../db/schemas.js";
-import type {
-  Account,
-  AccountRepository,
-  SavedRoom,
-  StoredSession,
-} from "../account.repository.js";
+import { toObjectId } from "./mappers.js";
+import type { AccountDoc, Models, SessionDoc } from "../../db/schemas.js";
+import type { Account, AccountRepository, StoredSession } from "../account.repository.js";
 
 function toAccount(doc: AccountDoc | null): Account | null {
   return doc && { ...doc, _id: doc._id.toHexString() };
@@ -54,25 +49,5 @@ export class MongoAccounts implements AccountRepository {
       { $set: { revokedAt: now } },
     );
     return true;
-  }
-
-  async save(entry: SavedRoom) {
-    const { userId, roomId } = entry;
-    await this.models.savedRooms.updateOne(
-      { userId, roomId },
-      { $setOnInsert: entry },
-      { upsert: true },
-    );
-  }
-  async unsave(userId: string, roomId: string) {
-    if (!isObjectId(roomId)) return;
-    await this.models.savedRooms.deleteOne({ userId, roomId });
-  }
-  async saved(userId: string) {
-    const docs = await this.models.savedRooms
-      .find({ userId })
-      .sort({ savedAt: -1 })
-      .lean<SavedRoomDoc[]>();
-    return docs.map((doc) => ({ userId, roomId: doc.roomId.toHexString(), savedAt: doc.savedAt }));
   }
 }

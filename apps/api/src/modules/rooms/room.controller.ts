@@ -9,6 +9,7 @@ import {
   roomRouteQuerySchema,
 } from "./room.schemas.js";
 import type { RoomService } from "./room.service.js";
+import type { AuthUser } from "../../common/require-auth.js";
 
 export class RoomController {
   constructor(
@@ -37,5 +38,17 @@ export class RoomController {
   compare = async (request: Request, response: Response): Promise<void> => {
     const input = parseOrThrow(compareBodySchema, request.body);
     response.json(await this.service.compare(input));
+  };
+
+  myListings = async (_request: Request, response: Response): Promise<void> => {
+    const auth = response.locals.auth as AuthUser;
+    response.json(await this.service.listProviderListings(auth.userId));
+  };
+
+  removeListing = async (request: Request, response: Response): Promise<void> => {
+    const auth = response.locals.auth as AuthUser;
+    const { roomId } = parseOrThrow(roomIdParamsSchema, request.params);
+    await this.service.removeProviderListing(roomId, auth.userId);
+    response.status(204).end();
   };
 }

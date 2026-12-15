@@ -1,17 +1,17 @@
-import { useAccount } from "@/features/auth/useAccount";
 import { ROUTES } from "@/app/routes";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import { RoomCardSkeleton } from "@/components/rooms/RoomCardSkeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { useRooms } from "@/hooks/useRooms";
+import { useSavedRooms } from "@/hooks/useSavedRooms";
 import styles from "./FeaturedRooms.module.css";
 
 const FEATURED_COUNT = 6;
 
 export function FeaturedRooms() {
   const { resource, reload } = useRooms();
-  const { isSaved, toggleSave } = useAccount();
+  const { isSaved, toggle } = useSavedRooms();
   const rooms = resource.status === "ready" ? resource.data : [];
 
   return (
@@ -45,7 +45,7 @@ export function FeaturedRooms() {
                     room={room}
                     commuteText="Đặt điểm đến để xem thời gian đi"
                     saved={isSaved(room.id)}
-                    onToggleSave={() => toggleSave(room.id)}
+                    onToggleSave={() => toggle(room.id)}
                   />
                 ))}
         </div>

@@ -79,7 +79,7 @@ export function AccountDialog({ view, notice, pending, busy, submit, switchTo, c
         </h2>
         <IconButton icon="close" label="Đóng" onClick={close} disabled={busy} />
       </div>
-      <form onSubmit={send} className={styles.form}>
+      <form data-test="auth-form" onSubmit={send} className={styles.form}>
         {notice && <p role="status">{notice}</p>}
         {registering && (
           <Input label="Họ và tên" name="fullName" autoComplete="name" required iconLeft="person" />
@@ -131,7 +131,7 @@ export function AccountDialog({ view, notice, pending, busy, submit, switchTo, c
             {error}
           </p>
         )}
-        <Button type="submit" fullWidth disabled={busy}>
+        <Button data-test="auth-submit" type="submit" fullWidth disabled={busy}>
           {busy ? "Đang xử lý…" : title}
         </Button>
 

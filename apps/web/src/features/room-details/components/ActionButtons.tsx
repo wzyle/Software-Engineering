@@ -21,8 +21,14 @@ export function ActionButtons({
 }: ActionButtonsProps) {
   return (
     <div className={row ? styles.actionsRow : styles.actionsColumn}>
-      <Button variant="primary" iconLeft="favorite" fullWidth={!row} onClick={onSave}>
-        {saved ? "Bỏ lưu" : "Lưu"}
+      <Button
+        variant="primary"
+        iconLeft="favorite"
+        fullWidth={!row}
+        aria-pressed={saved}
+        onClick={onSave}
+      >
+        {saved ? "Đã lưu" : "Lưu"}
       </Button>
       <Button
         variant="secondary"

@@ -28,6 +28,7 @@ export function AccountItems({
       {links.map(({ to, icon, label }) => (
         <Link
           key={to}
+          data-test={to === ROUTES.password ? "change-password" : "my-listings"}
           role={role}
           to={to}
           aria-current={pathname === to ? "page" : undefined}
@@ -43,6 +44,7 @@ export function AccountItems({
         role={role}
         className={styles.item}
         disabled={busy}
+        data-test="logout"
         onClick={() => {
           onClose();
           void logout();
@@ -103,6 +105,7 @@ export function AccountMenu({ name }: { name: string }) {
       <button
         type="button"
         ref={trigger}
+        data-test="account-menu"
         onKeyDown={keyDown}
         className={styles.trigger}
         aria-haspopup="menu"

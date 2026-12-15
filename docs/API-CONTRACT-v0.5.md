@@ -156,6 +156,8 @@ HM-44/45/48 gọi `requireAuth(resolveSession, role)` và đọc `res.locals.aut
 router.get("/me/saved-rooms", requireAuth(resolveSession, "ROOM_SEEKER"), listSavedRooms);
 ```
 
+Resolver fixture dùng chung nằm ở [`apps/api/src/test-utils/fixture-session.ts`](../apps/api/src/test-utils/fixture-session.ts), chỉ dùng trong test: `createFixtureResolver({ "seeker-token": { userId: "u1", role: "ROOM_SEEKER" } })`.
+
 ## 9. Minh chứng kiểm thử
 
 Ngày 09/12/2026, Vitest v5.1.1 và Supertest chạy [`require-auth.test.ts`](../apps/api/src/common/require-auth.test.ts) trên ứng dụng cục bộ với resolver giả lập và đạt 3/3 kiểm thử.

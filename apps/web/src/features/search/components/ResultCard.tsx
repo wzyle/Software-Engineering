@@ -1,11 +1,11 @@
 import { useSearchParams } from "react-router-dom";
-import { useAccount } from "@/features/auth/useAccount";
 import { ROUTES } from "@/app/routes";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { useSavedRooms } from "@/hooks/useSavedRooms";
 import { formatNumber, formatVnd } from "@/lib/formatters";
 import type { DestinationCommute } from "@/services/searchApi";
 import type { NearMatch } from "@/types/preferences";
@@ -33,9 +33,9 @@ export function ResultCard({
   compared,
   onToggleCompare,
 }: ResultCardProps) {
-  const { toggleSave, isSaved } = useAccount();
-  const saved = isSaved(room.id);
   const [params] = useSearchParams();
+  const { isSaved, toggle } = useSavedRooms();
+  const saved = isSaved(room.id);
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
@@ -45,8 +45,9 @@ export function ResultCard({
           label={saved ? "Bỏ lưu phòng" : "Lưu phòng"}
           variant="surface"
           active={saved}
+          activeColor="var(--color-danger)"
           className={styles.save}
-          onClick={() => toggleSave(room.id)}
+          onClick={() => toggle(room.id)}
         />
       </div>
       <div className={styles.body}>

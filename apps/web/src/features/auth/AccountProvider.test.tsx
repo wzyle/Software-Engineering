@@ -202,7 +202,7 @@ it("shows the provider's listings in a separate view", async () => {
   login();
   fireEvent.click(await screen.findByRole("button", { name: "Tài khoản" }));
   choose("Tin đăng của tôi");
-  await screen.findByRole("link", { name: "Phòng 3" });
+  await screen.findByRole("heading", { name: "Phòng 3" });
   expect(mock.mock.calls[1][0]).toBe("/api/v1/me/listings");
   expect(screen.queryByRole("menu")).toBeNull();
 });
