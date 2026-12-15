@@ -4,6 +4,7 @@ import { ROUTES } from "@/app/routes";
 import { AccountButtons } from "@/features/auth/AccountButtons";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { useCompare } from "@/hooks/useStores";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { MobileMenu } from "./MobileMenu";
@@ -57,7 +58,18 @@ export function Header() {
               <IconButton icon="menu" label="Mở menu" onClick={() => setMenuOpen(true)} />
             </>
           ) : (
-            <AccountButtons />
+            <>
+              {/* UI Design 2.1: "Đăng tin" sits beside the account buttons, outside the main nav. */}
+              <LinkButton
+                to={ROUTES.submitListing}
+                variant="tertiary"
+                iconLeft="add_home"
+                aria-current={pathname === ROUTES.submitListing ? "page" : undefined}
+              >
+                Đăng tin
+              </LinkButton>
+              <AccountButtons />
+            </>
           )}
         </div>
       </div>

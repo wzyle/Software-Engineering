@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CloudinaryConfig } from "../modules/listings/listing-photos.js";
 
 export interface AppConfig {
   port: number;
@@ -12,6 +13,7 @@ export interface AppConfig {
   geminiModel: string;
   geminiTimeoutMs: number;
   mapboxToken: string | undefined;
+  cloudinary?: CloudinaryConfig;
   /** undefined when NOMINATIM_URL is "off" */
   nominatimUrl: string | undefined;
   overpassUrl: string | undefined;
@@ -36,6 +38,12 @@ const schema = z
     GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(12000),
     MAPBOX_TOKEN: z.string().min(1).optional(),
+    CLOUDINARY_CLOUD_NAME: z
+      .string()
+      .regex(/^[a-z0-9_-]+$/i)
+      .optional(),
+    CLOUDINARY_API_KEY: z.string().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().min(1).optional(),
     NOMINATIM_URL: z
       .union([z.literal("off"), z.url()])
       .default("https://nominatim.openstreetmap.org"),
@@ -91,6 +99,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     geminiModel: e.GEMINI_MODEL,
     geminiTimeoutMs: e.GEMINI_TIMEOUT_MS,
     mapboxToken: e.MAPBOX_TOKEN,
+    ...(e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
+      ? {
+          cloudinary: {
+            cloudName: e.CLOUDINARY_CLOUD_NAME,
+            apiKey: e.CLOUDINARY_API_KEY,
+            apiSecret: e.CLOUDINARY_API_SECRET,
+          },
+        }
+      : {}),
     nominatimUrl: e.NOMINATIM_URL === "off" ? undefined : e.NOMINATIM_URL,
     overpassUrl: e.OVERPASS_URL === "off" ? undefined : e.OVERPASS_URL,
     routingUrl: e.ROUTING_URL,

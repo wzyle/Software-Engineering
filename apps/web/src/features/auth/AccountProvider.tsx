@@ -182,6 +182,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       value={{
         user: session?.user ?? null,
         open: setView,
+        expire: (token: string) => {
+          if (current.current?.accessToken !== token) return;
+          reset(null);
+          setView("login");
+          setNotice("Phiên đã hết hạn. Vui lòng đăng nhập lại.");
+        },
         isSaved,
         toggleSave,
         busy,

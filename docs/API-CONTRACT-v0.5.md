@@ -9,6 +9,7 @@ HM-41 · Sprint 5 · 10/12/2026
 | 29/11/2026 | 0.4 | Đặc tả API tìm kiếm, so sánh và chỉ đường của PA4. | Trương Thị Mỹ Duyên |
 | 09/12/2026 | 0.5 | Bổ sung 11 use case, mô hình dữ liệu và quy ước xác thực cho Sprint 5. | Nguyễn Trọng Văn Viết |
 | 10/12/2026 | 0.5 (lần 2) | Bổ sung upload ảnh, mã lỗi, kiểu dữ liệu, quota và chữ ký middleware. | Nguyễn Trọng Văn Viết |
+| 16/12/2026 | 0.5 (lần 3) | HM-48 UC2.14: thêm trường `sourceUrl` (link nguồn tin đăng) vào `ListingInput`. | Huỳnh Lê Bảo Thi |
 
 ## 1. Phạm vi và quy ước
 
@@ -109,6 +110,7 @@ POST yêu cầu các trường ghi “Có”. PATCH nhận riêng các trường
 | `images` | Có | Mảng có ít nhất một cặp `{url, publicId}` từ `POST /api/v1/uploads`. BE kiểm tra collection `uploads` để xác minh từng cặp thuộc tài khoản hiện tại và gán `order` theo vị trí trong mảng. |
 | `amenities`, `rules` | Không | Mảng chuỗi, mặc định `[]`. |
 | `location` | Không | `{lat,lng}`. Vĩ độ từ −90 đến 90, kinh độ từ −180 đến 180. Mongo lưu `[lng,lat]`. |
+| `sourceUrl` | Không | Link `http` hoặc `https` tới bài đăng gốc của phòng. Lưu vào `RoomDetail.source.url`, `source.name` là `Homie`. Form đăng tin trên web bắt buộc nhập trường này. |
 | `dimensions`, `pros`, `cons` | Không | Chuỗi mô tả kích thước, ưu điểm và hạn chế. |
 | `depositMonths` | Không | Số tháng đặt cọc ≥ 0. |
 | `fees` | Không | Object gồm `electricity` (đ/kWh), `water` (đ/người/tháng), `internet` (đ/phòng/tháng) và `parking` (đ/tháng). Mỗi giá trị là số ≥ 0 hoặc `null`. `0` là miễn phí, `null` là chưa biết. Phí chưa cung cấp được biểu diễn bằng `null`. |

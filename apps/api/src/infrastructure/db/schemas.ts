@@ -21,6 +21,7 @@ export interface RoomDoc {
   dimensions: string;
   roomType: string;
   amenities: string[];
+  rules?: string[];
   fees: {
     electricity: number | null;
     water: number | null;
@@ -125,6 +126,7 @@ export function createRoomSchema(): Schema<RoomDoc> {
       dimensions: String,
       roomType: { type: String, required: true },
       amenities: [String],
+      rules: { type: [String], default: undefined },
       fees: {
         electricity: { type: Number, default: null },
         water: { type: Number, default: null },
@@ -335,6 +337,7 @@ export function createReportLockSchema(): Schema<ReportLockDoc> {
 export interface Models {
   users: Model<AccountDoc>;
   sessions: Model<SessionDoc>;
+  uploads: Model<UploadDoc>;
   rooms: Model<RoomDoc>;
   searches: Model<SearchDoc>;
   commuteCache: Model<CommuteCacheDoc>;
@@ -348,7 +351,7 @@ export function createModels(connection: Connection): Models {
   return {
     users: connection.model("User", userSchema),
     sessions: connection.model("Session", sessionSchema),
-
+    uploads: connection.model<UploadDoc>("Upload", createUploadSchema()),
     rooms: connection.model<RoomDoc>("Room", createRoomSchema()),
     searches: connection.model<SearchDoc>("Search", createSearchSchema()),
     commuteCache: connection.model<CommuteCacheDoc>("CommuteCache", createCommuteCacheSchema()),
@@ -359,4 +362,28 @@ export function createModels(connection: Connection): Models {
     ),
     reportLocks: connection.model<ReportLockDoc>("ReportLock", createReportLockSchema()),
   };
+}
+
+export interface UploadDoc {
+  userId: string;
+  publicId: string;
+  url: string;
+  createdAt: Date;
+  expiresAt?: Date;
+}
+
+export function createUploadSchema(): Schema<UploadDoc> {
+  const schema = new Schema<UploadDoc>(
+    {
+      userId: { type: String, required: true },
+      publicId: { type: String, required: true },
+      url: { type: String, required: true },
+      createdAt: { type: Date, required: true },
+      expiresAt: Date,
+    },
+    { collection: "uploads", versionKey: false },
+  );
+  schema.index({ publicId: 1 }, { unique: true });
+  schema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  return schema;
 }

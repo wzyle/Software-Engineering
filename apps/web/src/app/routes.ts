@@ -20,6 +20,7 @@ export const ROUTES = {
   password: "/doi-mat-khau",
   listings: "/tin-dang-cua-toi",
   myListings: "/tin-cua-toi",
+  submitListing: "/dang-tin",
   room: (id: number | string, searchId?: string | null, from?: URLSearchParams) =>
     `/phong/${id}${searchContext(searchId, from)}`,
   compareSearch: (searchId?: string | null, from?: URLSearchParams) =>

@@ -9,6 +9,9 @@ import { createClients, type Clients } from "./infrastructure/clients/index.js";
 import type { Repositories } from "./infrastructure/repositories/index.js";
 import type { AppConfig } from "./config/env.js";
 import { DefaultCommuteService } from "./modules/commute/commute.service.js";
+import { CloudinaryListingPhotos, type ListingPhotos } from "./modules/listings/listing-photos.js";
+import { createListingRouter } from "./modules/listings/listing.routes.js";
+import { ListingService } from "./modules/listings/listing.service.js";
 import { GeminiQueryParser, LoggedRuleQueryParser } from "./modules/nlp/gemini-parser.js";
 import { RuleBasedQueryParser } from "./modules/nlp/rule-based-parser.js";
 import { PlaceController } from "./modules/places/place.controller.js";
@@ -35,6 +38,7 @@ export interface ContainerOptions {
   logger: Logger;
   repositories: Repositories;
   clients?: Clients;
+  listingPhotos?: ListingPhotos;
   newId?: () => string;
   now?: () => Date;
   /** Turns a bearer token into a user. Defaults to the account service. */
@@ -99,6 +103,19 @@ export function createContainer(options: ContainerOptions) {
   );
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
+  const listingPhotos =
+    options.listingPhotos ??
+    (config.cloudinary ? new CloudinaryListingPhotos(config.cloudinary) : undefined);
+  const listingService = new ListingService(
+    repositories.listings,
+    placeService,
+    listingPhotos,
+    newId,
+    now,
+  );
+  apiRouter.use(
+    createListingRouter(listingService, requireAuth(resolveSession, "LISTING_PROVIDER")),
+  );
   const savedRooms = new SavedRoomService(repositories.savedRooms, repositories.rooms, now);
   const seekerOnly = requireAuth(resolveSession, "ROOM_SEEKER");
   apiRouter.use(createSavedRoomRouter(new SavedRoomController(savedRooms), seekerOnly));

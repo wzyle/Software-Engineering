@@ -104,7 +104,8 @@ it("resumes a save on the same search, uses Bearer, then logs out without persis
   click("Tài khoản");
   choose("Đăng xuất");
   await screen.findByText("Đăng ký");
-  expect(screen.getByText("/")).toBeTruthy();
+  // Sign-out navigates after the logout request settles, so wait for it.
+  expect(await screen.findByText("/")).toBeTruthy();
   expect(mock.mock.calls[3][1].body).toBeUndefined();
   expect(screen.getByText("Lưu")).toBeTruthy();
 });
@@ -362,7 +363,8 @@ it("does not show a successful logout when the API fails and lets the user retry
   click("Tài khoản");
   choose("Đăng xuất");
   await screen.findByText("Đã đăng xuất");
-  expect(screen.getByText("/")).toBeTruthy();
+  // Sign-out navigates after the logout request settles, so wait for it.
+  expect(await screen.findByText("/")).toBeTruthy();
 });
 
 it("does not send a pending save if the user signs in as a provider", async () => {
