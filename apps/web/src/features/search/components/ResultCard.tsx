@@ -5,6 +5,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { PhotoPlaceholder } from "@/components/ui/PhotoPlaceholder";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { useSavedRooms } from "@/hooks/useSavedRooms";
 import { formatNumber, formatVnd } from "@/lib/formatters";
 import type { DestinationCommute } from "@/services/searchApi";
 import type { NearMatch } from "@/types/preferences";
@@ -20,7 +21,6 @@ interface ResultCardProps {
   near?: NearMatch;
   compared: boolean;
   onToggleCompare: () => void;
-  onAskLogin: () => void;
 }
 
 /** Horizontal result card. The "Xem chi tiết" link is stretched over the whole card. */
@@ -32,20 +32,22 @@ export function ResultCard({
   near,
   compared,
   onToggleCompare,
-  onAskLogin,
 }: ResultCardProps) {
   const [params] = useSearchParams();
+  const { isSaved, toggle } = useSavedRooms();
+  const saved = isSaved(room.id);
   return (
     <article className={styles.card}>
       <div className={styles.photo}>
         <PhotoPlaceholder src={room.images[0]} label="Ảnh minh họa" className={styles.photoFill} />
         <IconButton
           icon="favorite"
-          label="Lưu phòng"
+          label={saved ? "Bỏ lưu phòng" : "Lưu phòng"}
           variant="surface"
-          active={false}
+          active={saved}
+          activeColor="var(--color-danger)"
           className={styles.save}
-          onClick={onAskLogin}
+          onClick={() => toggle(room.id)}
         />
       </div>
       <div className={styles.body}>

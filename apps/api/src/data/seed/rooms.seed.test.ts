@@ -20,7 +20,9 @@ describe("room seed", () => {
     // prototype ENV[1] = [quiet 6, traffic 5]
     expect(first?.noiseScore).toBe(4);
     expect(first?.trafficScore).toBe(5);
-    expect(rooms.every((r) => r.noiseScore >= 0 && r.noiseScore <= 10)).toBe(true);
+    expect(
+      rooms.every((r) => r.noiseScore !== null && r.noiseScore >= 0 && r.noiseScore <= 10),
+    ).toBe(true);
   });
 
   it("fills the contract fields", () => {

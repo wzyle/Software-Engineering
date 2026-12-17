@@ -29,7 +29,7 @@ function buildFees(fees: RoomDetailsDto["fees"]): FeeEntry[] {
   ];
 }
 
-const present = (value: string | undefined) => value?.trim() ?? "";
+const present = (value: string | null | undefined) => value?.trim() ?? "";
 
 /** The room page shows only what the API returned: no field is invented or filled in. */
 export function buildRoomDetails(dto: RoomDetailsDto): RoomDetails {
@@ -58,7 +58,10 @@ export function buildRoomDetails(dto: RoomDetailsDto): RoomDetails {
     facts,
     amenities,
     fees: buildFees(dto.fees),
-    deposit: `${String(dto.depositMonths).replace(".", ",")} tháng tiền phòng`,
+    deposit:
+      dto.depositMonths !== null
+        ? `${String(dto.depositMonths).replace(".", ",")} tháng tiền phòng`
+        : "",
     host: {
       name,
       initial: (name.split(/\s+/).at(-1)?.[0] ?? "?").toUpperCase(),

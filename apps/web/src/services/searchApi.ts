@@ -2,6 +2,7 @@ import type { Commute as ApiCommute } from "../../../api/src/domain/commute";
 import type { Evaluation as ApiEvaluation } from "../../../api/src/domain/evaluation";
 import type { Destination } from "../../../api/src/domain/search";
 import type { RoomDetailsDto, RoomSummaryDto } from "../../../api/src/modules/rooms/room.mapper";
+import type { SavedRoomDto } from "../../../api/src/modules/saved-rooms/saved-room.service";
 import type { RoomRouteResponse } from "../../../api/src/modules/rooms/room-route.service";
 import type {
   CompareResponse,
@@ -39,16 +40,19 @@ export async function apiRequest<T>(
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
+  token?: string | null,
 ): Promise<T> {
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
+    ...(token || path.startsWith("/auth/") ? { redirect: "error" as const } : {}),
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
       : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       Accept: "application/json",
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token && { Authorization: `Bearer ${token}` }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -58,13 +62,36 @@ export async function apiRequest<T>(
     } | null;
     throw new ApiError(response.status, payload?.error?.code);
   }
-  return response.json() as Promise<T>;
+  return (response.status === 204 ? undefined : response.json()) as Promise<T>;
 }
 
 export const createSearch = (body: CreateSearchInput, signal?: AbortSignal) =>
   apiRequest<SearchResponse>("/searches", "POST", body, signal);
 export const readSearch = (id: string, signal?: AbortSignal) =>
   apiRequest<SearchResponse>(`/searches/${encodeURIComponent(id)}`, "GET", undefined, signal);
+const savedRoom = (token: string, roomId: string, method: "PUT" | "DELETE") =>
+  apiRequest<void>(
+    `/me/saved-rooms/${encodeURIComponent(roomId)}`,
+    method,
+    undefined,
+    undefined,
+    token,
+  );
+export const saveRoom = (token: string, roomId: string) => savedRoom(token, roomId, "PUT");
+export const removeSavedRoom = (token: string, roomId: string) =>
+  savedRoom(token, roomId, "DELETE");
+export const listSavedRooms = (token: string) =>
+  apiRequest<{ items: SavedRoomDto[] }>("/me/saved-rooms", "GET", undefined, undefined, token);
+
+export const reportRoom = (token: string, roomId: string, reason: string) =>
+  apiRequest<{ reportId: string }>(
+    `/rooms/${encodeURIComponent(roomId)}/reports`,
+    "POST",
+    { reason },
+    undefined,
+    token,
+  );
+
 export const toApiDestinations = (destinations: readonly TripDestination[]) =>
   destinations.map(toApiDestination);
 
@@ -199,3 +226,27 @@ export function toCommutes(
     return commute ? [{ destination, commute }] : [];
   });
 }
+
+export interface ProviderListingItem {
+  id: string;
+  title: string;
+  address: string;
+  price: number;
+  status: "AVAILABLE" | "RENTED";
+}
+
+export interface ProviderListingsResponse {
+  items: ProviderListingItem[];
+}
+
+export const listMyListings = (accessToken: string, signal?: AbortSignal) =>
+  apiRequest<ProviderListingsResponse>("/me/listings", "GET", undefined, signal, accessToken);
+
+export const deleteListing = (roomId: string, accessToken: string) =>
+  apiRequest<void>(
+    `/listings/${encodeURIComponent(roomId)}`,
+    "DELETE",
+    undefined,
+    undefined,
+    accessToken,
+  );
