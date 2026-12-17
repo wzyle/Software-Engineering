@@ -102,7 +102,6 @@ vi.mock("@/features/search/components/ResultCard", () => ({
     compared: boolean;
     near?: unknown;
     onToggleCompare: () => void;
-    onAskLogin: () => void;
   }) => (
     <div
       data-testid="card"
@@ -112,7 +111,6 @@ vi.mock("@/features/search/components/ResultCard", () => ({
       data-near={String(p.near !== undefined)}
     >
       <button onClick={p.onToggleCompare}>toggle-{p.room.id}</button>
-      <button onClick={p.onAskLogin}>login-{p.room.id}</button>
     </div>
   ),
 }));
@@ -267,13 +265,11 @@ describe("SearchPage - normal", () => {
     expect(page.setSheetOpen).toHaveBeenCalledWith(true);
   });
 
-  it("toggles comparison and asks to log in from a card", () => {
+  it("toggles comparison from a card", () => {
     const page = setPage();
     render(<SearchPage />);
     click("toggle-a");
-    click("login-b");
     expect(page.toggleCompare).toHaveBeenCalledWith("a");
-    expect(page.setDialog).toHaveBeenCalledWith("login");
   });
 
   it("lists the selected rooms in the compare bar, finding them in results and near matches", () => {

@@ -26,6 +26,14 @@ const ROOM: Room = {
   images: ["https://img.test/a.jpg"],
 };
 
+const saved = new Set<string>();
+const toggle = vi.fn<(roomId: string) => void>();
+
+// Stub of the saved-rooms context. Login and the API are covered by SavedRoomsProvider.test.tsx.
+vi.mock("@/hooks/useSavedRooms", () => ({
+  useSavedRooms: () => ({ isSaved: (id: string) => saved.has(id), toggle }),
+}));
+
 function makeCommute(patch: Partial<Commute> = {}): Commute {
   return {
     km: 3,
@@ -53,7 +61,6 @@ interface Props {
 
 function show(p: Props = {}) {
   const onToggleCompare = vi.fn<() => void>();
-  const onAskLogin = vi.fn<() => void>();
   render(
     <MemoryRouter initialEntries={[p.url ?? "/tim-phong"]}>
       <ResultCard
@@ -64,14 +71,17 @@ function show(p: Props = {}) {
         near={p.near}
         compared={p.compared ?? false}
         onToggleCompare={onToggleCompare}
-        onAskLogin={onAskLogin}
       />
     </MemoryRouter>,
   );
-  return { onToggleCompare, onAskLogin };
+  return { onToggleCompare };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  saved.clear();
+  toggle.mockReset();
+});
 
 describe("ResultCard - normal", () => {
   it("shows the price with thousands dots, the per-month label, area and district", () => {
@@ -156,10 +166,10 @@ describe("ResultCard - normal", () => {
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
   });
 
-  it("asks the user to log in when the save button is clicked", () => {
-    const { onAskLogin } = show();
+  it("toggles the saved state of its room when the save button is clicked", () => {
+    show();
     fireEvent.click(screen.getByRole("button", { name: "Lưu phòng" }));
-    expect(onAskLogin).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveBeenCalledExactlyOnceWith("r1");
   });
 });
 
@@ -250,34 +260,15 @@ describe("ResultCard - errors", () => {
   });
 
   it("does not call any handler just by rendering", () => {
-    const { onAskLogin, onToggleCompare } = show();
-    expect(onAskLogin).not.toHaveBeenCalled();
+    const { onToggleCompare } = show();
+    expect(toggle).not.toHaveBeenCalled();
     expect(onToggleCompare).not.toHaveBeenCalled();
   });
 
-  it("lets an error thrown by onAskLogin surface instead of swallowing it", () => {
-    const onAskLogin = vi.fn<() => void>(() => {
-      throw new Error("login failed");
-    });
-    render(
-      <MemoryRouter>
-        <ResultCard
-          room={ROOM}
-          commutes={[]}
-          compared={false}
-          onToggleCompare={vi.fn<() => void>()}
-          onAskLogin={onAskLogin}
-        />
-      </MemoryRouter>,
-    );
-    // React reports handler errors to window; silence the jsdom noise.
-    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const onError = (e: ErrorEvent): void => e.preventDefault();
-    window.addEventListener("error", onError);
-    fireEvent.click(screen.getByRole("button", { name: "Lưu phòng" }));
-    window.removeEventListener("error", onError);
-    spy.mockRestore();
-    expect(onAskLogin).toHaveBeenCalledTimes(1);
+  it("offers to remove a room that is already saved", () => {
+    saved.add("r1");
+    show();
+    expect(screen.getByRole("button", { name: "Bỏ lưu phòng" })).toBeTruthy();
   });
 
   it("does not crash on a room name with markup characters and shows it only as text", () => {

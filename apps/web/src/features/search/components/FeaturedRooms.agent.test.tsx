@@ -16,6 +16,21 @@ vi.mock("@/hooks/useRooms", () => ({
   useRooms: useRoomsMock,
 }));
 
+// Stub of the saved-rooms context. Login and the API are covered by SavedRoomsProvider.test.tsx.
+vi.mock("@/hooks/useSavedRooms", async () => {
+  const { useState } = await import("react");
+  return {
+    useSavedRooms: () => {
+      const [ids, setIds] = useState<readonly string[]>([]);
+      return {
+        isSaved: (id: string) => ids.includes(id),
+        toggle: (id: string) =>
+          setIds((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id])),
+      };
+    },
+  };
+});
+
 function makeRoom(n: number, patch: Partial<Room> = {}): Room {
   return {
     id: `room-${n}`,
