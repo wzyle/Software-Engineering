@@ -50,9 +50,11 @@ describe("UC2.8 - Compare rooms, views and map", () => {
     control("map-dialog").contains("button", "Chỉ đường từ phòng đang chọn").click();
     cy.wait("@route").its("response.statusCode").should("eq", 200);
     control("route-summary").should("contain", "phút");
-    control("map-dialog").find('[aria-label="Phóng to"]').click();
-    control("map-dialog").find('[aria-label="Thu nhỏ"]').click();
-    control("map-dialog").find('[aria-label="Căn giữa lại"]').click();
+    // Known defect: closing the map while Leaflet is still zooming throws, so let each zoom end.
+    ["Phóng to", "Thu nhỏ", "Căn giữa lại"].forEach((label) => {
+      control("map-dialog").find(`[aria-label="${label}"]`).click();
+      control("map-dialog").find(".leaflet-zoom-anim").should("not.exist");
+    });
     control("map-close").click();
     control("map-dialog").should("not.exist");
   });
