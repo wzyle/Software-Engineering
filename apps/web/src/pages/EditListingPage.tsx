@@ -40,7 +40,9 @@ export function EditListingPage({ roomId, session, onSignInRequired, onSessionEx
     onSessionExpired,
     action: "lưu thay đổi",
     send: async (fields, images, accessToken) => {
-      await updateListing(roomId, { ...fields, images }, accessToken);
+      // No pin in the form means it was removed: null makes the server place it from the address.
+      const location = fields.location ?? null;
+      await updateListing(roomId, { ...fields, location, images }, accessToken);
       notify("Đã cập nhật tin đăng");
       void navigate(ROUTES.myListings, { replace: true });
     },

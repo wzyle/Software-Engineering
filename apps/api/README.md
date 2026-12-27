@@ -27,7 +27,7 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
 
-`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym` or `food`) and straight-line distance in meters. The API returns up to three named places per category within 1 km, caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room.
+`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym`, `food` or `bus_stop`) and straight-line distance in meters. The API returns up to three named places per category within 1 km (bus stops: within 300 m, unnamed ones are called "Trạm xe buýt"; the room page shows them as a "near bus stop" tag), caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room.
 
 ## Run the Atlas demo
 
@@ -185,6 +185,17 @@ Returns `{ distanceKm, minutes, source, geometry }`, with `geometry` as a list o
 
 With `mode=metro` the answer is always an estimate and also has `legs`: walk, train, walk, each `{ type, from: { name, lat, lng }, to, minutes, geometry }` (`to.name` of the last leg is `null`). `minutes` equals the Metro minutes of the commute for the same room and destination, and the legs add up to it; the train leg includes the 5 minute wait. A walk is drawn along the foot route only when that route is at most 2.5 times the straight line, otherwise as a straight line. A pair without a Metro trip answers 422 `METRO_NOT_AVAILABLE`.
 
+### Listings and photo upload (`LISTING_PROVIDER`, Bearer)
+
+| Endpoint                   | Body and answer                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /uploads`            | `multipart/form-data` with one `file` (JPEG, PNG or WebP, at most 5 MiB). 201 `{ url, publicId }`. 413 or 415 for a bad file                  |
+| `POST /listings`           | `ListingInput` with at least one uploaded image. 201 `{ room }`. 422 `LOCATION_UNRESOLVED` when the address cannot be placed and no pin given |
+| `GET /me/listings/:roomId` | 200 `{ room, images: [{ url, publicId }] }`, the data of the edit form                                                                        |
+| `PATCH /listings/:roomId`  | Any part of `ListingInput`, or `status` `AVAILABLE`/`RENTED`. 200 `{ room }`                                                                  |
+
+On `PATCH`, `fees` is merged key by key (`null` means unknown), and `location: null` removes the pin and places the room from its address again. `host`, `images`, `amenities` and `rules` replace the stored value. Another owner's room, a removed or an unknown one answers 404. Fields and limits: [Contract v0.5](../../docs/API-CONTRACT-v0.5.md).
+
 ### Errors
 
 Body `{ "error": { "code", "message" } }`.
@@ -304,7 +315,7 @@ npm.cmd run test:mongo:demo --workspace @homie/api
 
 ## MongoDB collections and indexes
 
-Mongoose targets `MONGODB_DB_NAME`. PA4 uses `rooms` (GeoJSON point `[lng, lat]`), `searches` (request and saved results with commutes and evaluation), and `commuteCache`. The indexes are `rooms.location` (2dsphere), `rooms.status + price`, and the unique `commuteCache.roomId + destinationKey` pair.
+Mongoose targets `MONGODB_DB_NAME`. Photo uploads are tracked in `uploads` (unused ones expire after 24 hours). PA4 uses `rooms` (GeoJSON point `[lng, lat]`), `searches` (request and saved results with commutes and evaluation), and `commuteCache`. The indexes are `rooms.location` (2dsphere), `rooms.status + price`, and the unique `commuteCache.roomId + destinationKey` pair.
 
 ## Decisions on gaps in the contract
 

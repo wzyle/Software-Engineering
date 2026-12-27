@@ -45,8 +45,16 @@ export function NearbySection({ roomId }: { roomId: string }) {
       </div>
     );
   const { items, radiusMeters } = resource.data;
+  // The API returns bus stops only when they are close, nearest first.
+  const busStop = items.find((item) => item.category === "bus_stop");
   return (
     <>
+      {busStop && (
+        <p className={styles.tag}>
+          <Icon name="directions_bus" color="var(--color-accent)" />
+          Gần trạm xe buýt · {busStop.distanceMeters} m
+        </p>
+      )}
       <p className="text-small muted">
         Trong bán kính {formatKm(radiusMeters / 1000)}, tính theo đường thẳng.
       </p>

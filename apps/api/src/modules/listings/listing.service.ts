@@ -9,7 +9,11 @@ import type { RoomRepository } from "../../infrastructure/repositories/room.repo
 import { haversineKm } from "../commute/geo.js";
 import { toRoomDetails } from "../rooms/room.mapper.js";
 import type { PlaceService } from "../places/place.service.js";
-import type { PhotoReference, ValidatedListingInput } from "./listing.schemas.js";
+import type {
+  PhotoReference,
+  ValidatedListingInput,
+  ValidatedListingPatch,
+} from "./listing.schemas.js";
 import type { ListingPhotos } from "./listing-photos.js";
 
 function streetLine(address: string): string {
@@ -19,7 +23,7 @@ function streetLine(address: string): string {
 }
 
 /** Validated PATCH body: only the keys the client sent. */
-export type ListingChanges = Partial<ValidatedListingInput> & { status?: "AVAILABLE" | "RENTED" };
+export type ListingChanges = ValidatedListingPatch;
 
 const notFound = () => new AppError(404, "NOT_FOUND", "Listing not found.");
 
@@ -112,11 +116,11 @@ export class ListingService {
     const moved =
       (changes.address !== undefined && changes.address !== room.address) ||
       (changes.district !== undefined && changes.district !== room.district);
-    const location =
-      changes.location ??
-      (moved
-        ? await this.locate(changes.address ?? room.address, changes.district ?? room.district)
-        : room.location);
+    // A null pin asks for the position of the address again.
+    const relocate = changes.location === null || (moved && !changes.location);
+    const location = relocate
+      ? await this.locate(changes.address ?? room.address, changes.district ?? room.district)
+      : (changes.location ?? room.location);
 
     const kept = new Map(room.images.map((image) => [image.publicId ?? image.url, image]));
     const images = changes.images?.map((photo, order) => ({ ...photo, order }));
@@ -126,21 +130,22 @@ export class ListingService {
     // Images and location are resolved above. Every other sent field overwrites the stored one.
     const fields = Object.fromEntries(
       Object.entries(changes).filter(
-        ([key]) => key !== "images" && key !== "location" && key !== "sourceUrl",
+        ([key]) => !["images", "location", "sourceUrl", "fees"].includes(key),
       ),
-    ) as Omit<ListingChanges, "images" | "location" | "sourceUrl">;
-    const next = {
-      ...room,
+    ) as Omit<ListingChanges, "images" | "location" | "sourceUrl" | "fees">;
+    const updates = {
       ...fields,
       ...(changes.fees && { fees: { ...room.fees, ...changes.fees } }),
-      location,
+      ...((relocate || changes.location) && { location }),
       ...(changes.sourceUrl !== undefined && {
         source: { ...room.source, url: changes.sourceUrl },
       }),
       ...(images && { images }),
       updatedAt: this.now(),
     };
-    const result = await this.listings.replace(next, added);
+    const next = { ...room, ...updates };
+    // Write only what changed: a report or a status change may land while this request runs.
+    const result = await this.listings.update(next, Object.keys(updates) as (keyof Room)[], added);
     if (result === "not_found") throw notFound();
     if (result === "invalid_images")
       throw AppError.validation("One or more image references are missing, expired or invalid.");
