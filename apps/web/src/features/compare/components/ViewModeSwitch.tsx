@@ -20,6 +20,7 @@ export function ViewModeSwitch({ value, onChange }: ViewModeSwitchProps) {
       {MODES.map((mode) => (
         <button
           key={mode.key}
+          data-test={`view-${mode.key}`}
           type="button"
           role="radio"
           aria-checked={value === mode.key}

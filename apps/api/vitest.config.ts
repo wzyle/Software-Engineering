@@ -3,6 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    // Password hashing under coverage can pass the 5 s default.
+    testTimeout: 30_000,
     include: ["src/**/*.test.ts"],
     coverage: {
       provider: "v8",
