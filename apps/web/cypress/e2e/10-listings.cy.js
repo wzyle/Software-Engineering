@@ -500,7 +500,7 @@ describe("UC2.14 - Submit listing", () => {
       cy.contains("Ảnh phải là JPG, PNG hoặc WebP").should("be.visible");
       addPhotos(...Cypress._.times(9, (i) => `${i}.png`));
       cy.contains("8/8 ảnh").should("be.visible");
-      cy.contains("Tối đa 8 ảnh mỗi tin.").should("not.exist");
+      cy.contains("Tối đa 8 ảnh mỗi tin.").should("be.visible");
       cy.get('[aria-label="Bỏ ảnh 8"]').click();
       cy.contains("7/8 ảnh").should("be.visible");
     });

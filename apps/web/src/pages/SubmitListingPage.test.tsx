@@ -350,6 +350,7 @@ describe("UC2.14 submit listing page", () => {
     );
     fireEvent.change(screen.getByLabelText("Chọn ảnh phòng"), { target: { files } });
     expect(screen.getByText("8/8 ảnh")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Tối đa 8 ảnh mỗi tin.");
     expect(screen.getAllByText("Ảnh bìa")).toHaveLength(1);
     expect(screen.queryByLabelText("Chọn ảnh phòng")).toBeNull();
   });

@@ -612,6 +612,12 @@ export function ListingForm({
                 ))}
               </ul>
             )}
+            {/* The file input, which normally shows this error, is hidden once full. */}
+            {photos.length >= MAX_PHOTOS && photoError && (
+              <p role="alert" className={styles.error}>
+                {photoError}
+              </p>
+            )}
             {photos.length < MAX_PHOTOS && (
               <Input
                 data-test="listing-photos"
