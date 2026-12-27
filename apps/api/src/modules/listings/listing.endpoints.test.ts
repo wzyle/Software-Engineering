@@ -1,5 +1,6 @@
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
+import type { Room } from "../../domain/room.js";
 import { createFixtureResolver } from "../../test-utils/fixture-session.js";
 import { createTestApp } from "../../test-utils/test-app.js";
 import { MAX_PHOTO_BYTES } from "./listing.schemas.js";
@@ -317,6 +318,46 @@ describe("UC2.12 edit a listing", () => {
     const after = await repositories.rooms.findById(id);
     expect(after).toMatchObject({ providerId: "owner", images: before?.images });
     expect(after?.updatedAt.getTime()).toBeGreaterThan(before?.updatedAt.getTime() ?? Infinity);
+  });
+
+  it("merges a partial fees object into the stored fees", async () => {
+    const { patch } = await published();
+    await patch({ fees: { water: 100_000, parking: 0 } }).expect(200);
+    const { body } = await patch({ fees: { electricity: 4_000 } }).expect(200);
+    expect(body.room.fees).toEqual({
+      electricity: 4_000,
+      water: 100_000,
+      internet: null,
+      parking: 0,
+    });
+  });
+
+  it("places the room from its address again when the pin is null", async () => {
+    const { patch, search } = await published();
+    await patch({ location: { lat: 10.8, lng: 106.6 } }).expect(200);
+    const { body } = await patch({ location: null }).expect(200);
+    expect(body.room).toMatchObject(location);
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a trust score and status changed while the edit was waiting", async () => {
+    const { id, patch, repositories, search } = await published();
+    search.mockImplementationOnce(async () => {
+      const stored = await repositories.rooms.findById(id);
+      // A report and "mark as rented" land while the geocoder is still answering.
+      await repositories.listings.update(
+        { ...(stored as Room & { providerId: string }), trustScore: 80, status: "RENTED" },
+        ["trustScore", "status"],
+        [],
+      );
+      return [{ name: "2", address: "Hải Triều, Quận 1", ...location }];
+    });
+    await patch({ address: "2 Hải Triều, P. Bến Nghé" }).expect(200);
+    expect(await repositories.rooms.findById(id)).toMatchObject({
+      trustScore: 80,
+      status: "RENTED",
+      address: "2 Hải Triều, P. Bến Nghé",
+    });
   });
 
   it("switches between AVAILABLE and RENTED and rejects REMOVED", async () => {
