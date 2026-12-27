@@ -85,6 +85,7 @@ export interface RoomDetails {
   address: string;
   facts: RoomFact[];
   amenities: AmenityEntry[];
+  rules: string[];
   fees: FeeEntry[];
   deposit: string;
   host: HostInfo;

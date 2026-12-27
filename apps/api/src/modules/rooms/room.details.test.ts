@@ -50,6 +50,7 @@ describe("GET /api/v1/rooms/:roomId: public fields", () => {
         price: 3_500_000,
         area: 20,
         amenities: ["Máy lạnh", "WC riêng"],
+        rules: [],
         images: ["https://img.test/1.jpg", "https://img.test/2.jpg"],
         lat: room.location.lat,
         lng: room.location.lng,

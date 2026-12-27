@@ -39,6 +39,7 @@ export interface Room {
   dimensions: string;
   roomType: RoomType;
   amenities: string[];
+  rules?: string[];
   fees: RoomFees;
   depositMonths: number | null;
   pros: string;

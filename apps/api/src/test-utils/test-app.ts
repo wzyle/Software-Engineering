@@ -7,6 +7,7 @@ import { loadConfig } from "../config/env.js";
 import { createContainer } from "../container.js";
 import type { Room } from "../domain/room.js";
 import type { Clients } from "../infrastructure/clients/index.js";
+import type { ListingPhotos } from "../modules/listings/listing-photos.js";
 import { StaticGeocodingClient } from "../infrastructure/clients/geocoding.client.js";
 import {
   NoopRoutingClient,
@@ -23,6 +24,7 @@ export interface TestAppOptions {
   clients?: Partial<Clients>;
   cache?: readonly CachedCommute[];
   resolveSession?: ResolveSession;
+  listingPhotos?: ListingPhotos;
 }
 
 export interface TestApp {
@@ -52,6 +54,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     repositories,
     clients,
     resolveSession: options.resolveSession,
+    listingPhotos: options.listingPhotos,
     newId: () => (++counter).toString(16).padStart(24, "0"),
     now: options.now ?? (() => new Date(Date.UTC(2026, 10, 24, 10, 0, tick++))),
   });

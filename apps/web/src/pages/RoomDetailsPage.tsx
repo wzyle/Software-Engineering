@@ -200,6 +200,15 @@ function RoomDetailsContent({
           <DetailSection title="Tiện nghi">
             <AmenitiesList amenities={details.amenities} />
           </DetailSection>
+          {details.rules.length > 0 && (
+            <DetailSection title="Nội quy">
+              <ul>
+                {details.rules.map((rule, index) => (
+                  <li key={index}>{rule}</li>
+                ))}
+              </ul>
+            </DetailSection>
+          )}
           <DetailSection title="Chi phí hằng tháng">
             <FeesTable details={details} />
           </DetailSection>

@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { updateListing } from "@/features/listings/listingApi";
 import { useToast } from "@/hooks/useToast";
 import { ApiError } from "@/lib/apiError";
 import { formatVnd } from "@/lib/formatters";
@@ -25,6 +28,8 @@ function readWindowToken(): string | null {
 
 export function MyListingsPage({ accessToken }: MyListingsPageProps) {
   const { notify } = useToast();
+  const navigate = useNavigate();
+  const [switching, setSwitching] = useState<string | null>(null);
   const [windowToken, setWindowToken] = useState<string | null>(readWindowToken);
   const token = accessToken !== undefined ? accessToken : windowToken;
 
@@ -91,6 +96,21 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
     }
   };
 
+  const toggleRented = async (item: ProviderListingItem) => {
+    if (!token || switching) return;
+    const status = item.status === "AVAILABLE" ? "RENTED" : "AVAILABLE";
+    setSwitching(item.id);
+    try {
+      await updateListing(item.id, { status }, token);
+      setItems((prev) => prev.map((row) => (row.id === item.id ? { ...row, status } : row)));
+      notify(status === "RENTED" ? "Đã đánh dấu phòng đã cho thuê" : "Đã mở lại tin cho thuê");
+    } catch {
+      notify("Chưa cập nhật được trạng thái, vui lòng thử lại");
+    } finally {
+      setSwitching(null);
+    }
+  };
+
   return (
     <main className={styles.page}>
       <div className={styles.header}>
@@ -98,6 +118,7 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
           <h1 className={styles.title}>Tin của tôi</h1>
           <p className={styles.subtitle}>Quản lý các phòng trọ bạn đã đăng trên Homie</p>
         </div>
+        {token && <Link to={ROUTES.submitListing}>Đăng phòng mới</Link>}
       </div>
 
       {loading ? (
@@ -140,10 +161,16 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
                 <Button
                   variant="secondary"
                   iconLeft="edit"
-                  disabled
-                  title="Tính năng chỉnh sửa tin đang được phát triển (HM-48)"
+                  onClick={() => void navigate(ROUTES.editListing(item.id))}
                 >
                   Sửa
+                </Button>
+                <Button
+                  variant="tertiary"
+                  disabled={switching === item.id}
+                  onClick={() => void toggleRented(item)}
+                >
+                  {item.status === "AVAILABLE" ? "Đánh dấu đã thuê" : "Mở lại tin"}
                 </Button>
                 <Button variant="danger" iconLeft="delete" onClick={() => setConfirmTarget(item)}>
                   Gỡ tin

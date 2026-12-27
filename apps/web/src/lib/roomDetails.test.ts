@@ -4,6 +4,7 @@ import { ApiError, errorMessage } from "./apiError";
 import { buildRoomDetails } from "./roomDetails";
 
 const dto: RoomDetailsDto = {
+  rules: [],
   id: "65f0d1000000000000000001",
   title: "Căn hộ studio",
   address: "Khu A, Quận 1",
@@ -47,6 +48,7 @@ describe("room page data", () => {
         "facts",
         "fees",
         "host",
+        "rules",
         "source",
         "typeLabel",
         "updatedDate",
@@ -54,6 +56,7 @@ describe("room page data", () => {
       ].sort(),
     );
     expect(details.address).toBe(dto.address);
+    expect(details.rules).toEqual([]);
     expect(JSON.stringify(details)).not.toMatch(/Wi-Fi|Máy nước nóng|Siêu thị|hợp đồng|HM-2026/);
   });
 

@@ -2,7 +2,7 @@
 
 Backend of Homie (Express 5, TypeScript strict, ESM). The four PA4 demo use cases are **search rooms**, **set destination**, **view room details**, and **compare rooms**. [API Contract v0.3](https://docs.google.com/document/d/15yrPqutU4iBqcpbBSTN_xrMjegtqVjMQ9OGtoWEuIZE/edit)
 
-Base path `/api/v1`. JSON only. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
+Base path `/api/v1`. Requests and responses use JSON. Image uploads use multipart. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
 
 ## Run
 
@@ -54,6 +54,8 @@ npm.cmd run check:queries --workspace @homie/api   # the agreed sentences throug
 ```
 
 ## Environment variables
+
+UC2.14 uses `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` on the API server. Use the upload and listing requests in [API contract v0.5](../../docs/API-CONTRACT-v0.5.md). Uploads require a listing-provider session. Pending upload references expire after 24 hours. MongoDB must support transactions so publishing a room and attaching its uploads can succeed together.
 
 | Variable                         | Default                                       | Meaning                                                                                                                                                                                  |
 | -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
