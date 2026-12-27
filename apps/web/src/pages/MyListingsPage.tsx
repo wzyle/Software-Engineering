@@ -142,7 +142,7 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
       ) : (
         <ul className={styles.list}>
           {items.map((item) => (
-            <li key={item.id} className={styles.card}>
+            <li data-test="listing-item" key={item.id} className={styles.card}>
               <div className={styles.info}>
                 <div className={styles.topRow}>
                   <span
@@ -159,6 +159,7 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
               </div>
               <div className={styles.actions}>
                 <Button
+                  data-test="listing-edit"
                   variant="secondary"
                   iconLeft="edit"
                   onClick={() => void navigate(ROUTES.editListing(item.id))}
@@ -166,13 +167,19 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
                   Sửa
                 </Button>
                 <Button
+                  data-test="listing-toggle"
                   variant="tertiary"
                   disabled={switching === item.id}
                   onClick={() => void toggleRented(item)}
                 >
                   {item.status === "AVAILABLE" ? "Đánh dấu đã thuê" : "Mở lại tin"}
                 </Button>
-                <Button variant="danger" iconLeft="delete" onClick={() => setConfirmTarget(item)}>
+                <Button
+                  data-test="listing-remove"
+                  variant="danger"
+                  iconLeft="delete"
+                  onClick={() => setConfirmTarget(item)}
+                >
                   Gỡ tin
                 </Button>
               </div>
@@ -194,10 +201,16 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
             hiển thị trong kết quả tìm kiếm mới.
           </p>
           <div className={styles.dialogActions}>
-            <Button variant="secondary" disabled={removing} onClick={() => setConfirmTarget(null)}>
+            <Button
+              data-test="listing-remove-cancel"
+              variant="secondary"
+              disabled={removing}
+              onClick={() => setConfirmTarget(null)}
+            >
               Hủy
             </Button>
             <Button
+              data-test="listing-remove-confirm"
               variant="danger-solid"
               disabled={removing}
               onClick={() => void handleConfirmRemove()}

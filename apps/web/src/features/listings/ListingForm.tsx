@@ -302,7 +302,12 @@ export function ListingForm({
 
   return (
     <>
-      <form noValidate onSubmit={(event) => void submit(event)} aria-busy={saving}>
+      <form
+        data-test="listing-form"
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        aria-busy={saving}
+      >
         <fieldset disabled={saving} className={styles.form}>
           {keepsDraft && restoredAt !== null && (
             <div className={styles.restored} role="status">
@@ -332,6 +337,7 @@ export function ListingForm({
                 sửa được.
               </label>
               <textarea
+                data-test="listing-description"
                 id={`${id}-description`}
                 rows={4}
                 value={description}
@@ -340,6 +346,7 @@ export function ListingForm({
               />
               <div className={styles.quickActions}>
                 <Button
+                  data-test="listing-autofill"
                   variant="secondary"
                   iconLeft="auto_awesome"
                   disabled={!description.trim()}
@@ -362,6 +369,7 @@ export function ListingForm({
             </SectionTitle>
             <Input
               required
+              data-test="listing-title"
               label="Tiêu đề"
               placeholder="Phòng có gác, máy lạnh gần ĐH Bách Khoa"
               value={draft.title}
@@ -372,6 +380,7 @@ export function ListingForm({
             <div className={styles.grid}>
               <Input
                 required
+                data-test="listing-price"
                 label="Giá thuê (đ/tháng)"
                 inputMode="numeric"
                 placeholder="3.800.000"
@@ -382,6 +391,7 @@ export function ListingForm({
               />
               <Input
                 required
+                data-test="listing-area"
                 label="Diện tích (m²)"
                 inputMode="decimal"
                 placeholder="22"
@@ -397,6 +407,7 @@ export function ListingForm({
               </label>
               <select
                 required
+                data-test="listing-type"
                 id={`${id}-type`}
                 value={draft.roomType}
                 aria-invalid={Boolean(errors.roomType)}
@@ -425,6 +436,7 @@ export function ListingForm({
             <div className={styles.grid}>
               <Input
                 required
+                data-test="listing-address"
                 label="Địa chỉ"
                 iconLeft="location_on"
                 placeholder="125/4 Tô Hiến Thành, Phường 13"
@@ -439,6 +451,7 @@ export function ListingForm({
                 </label>
                 <select
                   required
+                  data-test="listing-district"
                   id={`${id}-district`}
                   value={draft.district}
                   aria-invalid={Boolean(errors.district)}
@@ -482,7 +495,11 @@ export function ListingForm({
             ) : (
               <p className="text-small muted">
                 Homie định vị theo địa chỉ khi bạn lưu tin.{" "}
-                <Button variant="tertiary" onClick={() => setShowMap(true)}>
+                <Button
+                  data-test="listing-open-map"
+                  variant="tertiary"
+                  onClick={() => setShowMap(true)}
+                >
                   Mở bản đồ để đặt ghim
                 </Button>
               </p>
@@ -492,7 +509,11 @@ export function ListingForm({
                 <span role="status">
                   Đã ghim {draft.location.lat.toFixed(5)}, {draft.location.lng.toFixed(5)}
                 </span>
-                <Button variant="tertiary" onClick={() => update("location", null)}>
+                <Button
+                  data-test="listing-unpin"
+                  variant="tertiary"
+                  onClick={() => update("location", null)}
+                >
                   Bỏ ghim
                 </Button>
               </div>
@@ -534,6 +555,7 @@ export function ListingForm({
               {FEE_INPUTS.map(([key, label, placeholder, helper]) => (
                 <Input
                   key={key}
+                  data-test={`listing-${key}`}
                   label={label}
                   inputMode="numeric"
                   placeholder={placeholder}
@@ -592,6 +614,7 @@ export function ListingForm({
             )}
             {photos.length < MAX_PHOTOS && (
               <Input
+                data-test="listing-photos"
                 type="file"
                 className={styles.photoInput}
                 label="Chọn ảnh phòng"
@@ -609,6 +632,7 @@ export function ListingForm({
             <div className={styles.grid}>
               <Input
                 required
+                data-test="listing-name"
                 label="Tên người liên hệ"
                 iconLeft="person"
                 placeholder="Chị Lan"
@@ -619,6 +643,7 @@ export function ListingForm({
               />
               <Input
                 required
+                data-test="listing-phone"
                 label="Số điện thoại"
                 iconLeft="call"
                 type="tel"
@@ -631,6 +656,7 @@ export function ListingForm({
               />
             </div>
             <Input
+              data-test="listing-zalo"
               label="Zalo"
               placeholder="https://zalo.me/0909412128"
               value={draft.zalo}
@@ -639,6 +665,7 @@ export function ListingForm({
             />
             <Input
               required
+              data-test="listing-source"
               label="Link nguồn tin đăng"
               iconLeft="link"
               type="url"
@@ -673,12 +700,13 @@ export function ListingForm({
             )}
             <div className={styles.actions}>
               <Button
+                data-test="listing-cancel"
                 variant="secondary"
                 onClick={() => (changed ? setConfirmCancel(true) : onCancel())}
               >
                 Hủy
               </Button>
-              <Button type="submit" disabled={edit && !dirty}>
+              <Button data-test="listing-submit" type="submit" disabled={edit && !dirty}>
                 {saving ? "Đang lưu tin…" : submitLabel}
               </Button>
             </div>

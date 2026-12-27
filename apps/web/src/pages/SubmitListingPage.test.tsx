@@ -151,7 +151,10 @@ describe("UC2.14 submit listing page", () => {
     fillFields();
     const file = selectFile();
     submit();
-    expect(await screen.findByRole("heading", { name: "Phòng cạnh công viên" })).toBeTruthy();
+    // Role queries over the whole app are slow under coverage, so wait longer than 1 s.
+    expect(
+      await screen.findByRole("heading", { name: "Phòng cạnh công viên" }, { timeout: 20_000 }),
+    ).toBeTruthy();
     expect(useUpload).toHaveBeenCalledWith(file, provider.accessToken);
     expect(useCreate).toHaveBeenCalledWith(
       expect.objectContaining({ images: [photo] }),

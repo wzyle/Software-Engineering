@@ -28,6 +28,7 @@ function UseMapCenter({ onPick, disabled }: Pick<Props, "onPick" | "disabled">) 
   return (
     <div className={styles.pinControl}>
       <Button
+        data-test="listing-pin-center"
         variant="secondary"
         disabled={disabled}
         onClick={() => {
