@@ -1,5 +1,6 @@
 import { AccountItems } from "@/features/auth/AccountMenu";
 import { useAccount } from "@/features/auth/useAccount";
+import { ROUTES } from "@/app/routes";
 import { Link, useLocation } from "react-router-dom";
 import { AccountButtons } from "@/features/auth/AccountButtons";
 import { Icon } from "@/components/ui/Icon";
@@ -55,6 +56,15 @@ export function MobileMenu({ count, onClose }: MobileMenuProps) {
               </Link>
             );
           })}
+          <Link
+            to={ROUTES.submitListing}
+            aria-current={pathname === ROUTES.submitListing ? "page" : undefined}
+            className={styles.item}
+            onClick={onClose}
+          >
+            <Icon name="add_home" color="var(--color-text-muted)" />
+            Đăng tin
+          </Link>
           {user && <AccountItems mobile onClose={onClose} />}
         </nav>
         {!user && (

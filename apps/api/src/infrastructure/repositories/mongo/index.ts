@@ -20,6 +20,7 @@ import type {
 import type { RemoveRoomResult, RoomRepository } from "../room.repository.js";
 import type { SavedRoom, SavedRoomRepository } from "../saved-room.repository.js";
 import type { SearchRepository } from "../search.repository.js";
+import { MongoListingRepository } from "./listing.js";
 import {
   cacheToDoc,
   docToCache,
@@ -244,6 +245,7 @@ class MongoReportRepository implements ReportRepository {
 export function createMongoRepositories(models: Models): Repositories {
   return {
     accounts: new MongoAccounts(models),
+    listings: new MongoListingRepository(models),
     rooms: new MongoRoomRepository(models.rooms),
     searches: new MongoSearchRepository(models.searches),
     commuteCache: new MongoCommuteCacheRepository(models.commuteCache),

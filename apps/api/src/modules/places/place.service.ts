@@ -45,8 +45,21 @@ export class PlaceService {
       this.searchRemote(external ? this.openGeocoding : undefined, query),
     ]);
 
+    return this.merge([...known, ...mapbox, ...open]);
+  }
+
+  /** Listing coordinates are stored. Use the catalogue and the configured open geocoder. */
+  async suggestForListing(query: string): Promise<PlaceSuggestion[]> {
+    const [known, open] = await Promise.all([
+      this.staticGeocoding.search(query, MAX_SUGGESTIONS),
+      this.searchRemote(this.openGeocoding, query),
+    ]);
+    return [...known, ...open];
+  }
+
+  private merge(places: PlaceSuggestion[]): PlaceSuggestion[] {
     const merged: PlaceSuggestion[] = [];
-    for (const { name, address, lat, lng } of [...known, ...mapbox, ...open]) {
+    for (const { name, address, lat, lng } of places) {
       const place = { name, address, lat, lng };
       if (!merged.some((kept) => isSamePlace(kept, place))) merged.push(place);
     }
