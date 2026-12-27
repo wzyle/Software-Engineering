@@ -1,6 +1,6 @@
 # @homie/api
 
-Backend of Homie (Express 5, TypeScript strict, ESM). The four PA4 demo use cases are **search rooms**, **set destination**, **view room details**, and **compare rooms**. [API Contract v0.3](https://docs.google.com/document/d/15yrPqutU4iBqcpbBSTN_xrMjegtqVjMQ9OGtoWEuIZE/edit)
+Backend of Homie (Express 5, TypeScript strict, ESM): room search, destinations, room details, comparison, nearby places, accounts, saved rooms, listing reports, and listing management with photo upload. [API contract v0.5](../../docs/API-CONTRACT-v0.5.md) · [Project README](../../README.md)
 
 Base path `/api/v1`. Requests and responses use JSON. Image uploads use multipart. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
 
@@ -27,7 +27,7 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
 
-`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym`, `food` or `bus_stop`) and straight-line distance in meters. The API returns up to three named places per category within 1 km (bus stops: within 300 m, unnamed ones are called "Trạm xe buýt"; the room page shows them as a "near bus stop" tag), caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room.
+`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym`, `food` or `bus_stop`) and straight-line distance in meters. The API returns up to three named places per category within 1 km (bus stops: within 300 m, unnamed ones are called "Trạm xe buýt"; the room page shows them as a "near bus stop" tag), caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room. A `RENTED` room answers 410 and an unknown or `REMOVED` one 404.
 
 ## Run the Atlas demo
 
@@ -96,7 +96,12 @@ src/
 │   ├── rooms/           # GET /rooms/:id, POST /rooms/compare, compare explanation
 │   ├── scoring/         # pure: evaluate, near match, labels, reasons
 │   ├── commute/         # pure estimator + service (cache, routing client, estimate)
-│   └── nlp/             # query parser interface, rule-based and Gemini parsers
+│   ├── nlp/             # query parser interface, rule-based and Gemini parsers
+│   ├── auth/            # /auth/*
+│   ├── saved-rooms/     # /me/saved-rooms
+│   ├── reports/         # POST /rooms/:id/reports
+│   ├── listings/        # /listings, /me/listings/:id, /uploads
+│   └── scraper/         # Phongtro123 scraper (npm run scrape)
 ├── infrastructure/
 │   ├── repositories/    # interfaces, memory/ and mongo/ implementations
 │   ├── clients/         # Gemini, routing (OSRM), geocoding (Mapbox / static list)
@@ -137,7 +142,7 @@ curl -X POST http://127.0.0.1:3000/api/v1/searches -H "Content-Type: application
 Response `{ searchId, parsed, destinations, analyzed, results: [{ room, commutes, evaluation }], nearMatches: [{ room, commutes, evaluation, overBudget, closerByMinutes }] }`.
 
 - Only `AVAILABLE` rooms that match the budget and the filters are kept.
-- Order: without analysis by price ascending; with analysis by `evaluation.total` descending. Ties by price, then room id.
+- Order: without analysis by price ascending; with analysis by `evaluation.total` descending. Ties by price, then room id. Rooms with a `trustScore` below 60 (lowered by reports) go after the others.
 - `evaluation` is `null` when `analyze` is false, when no budget is known, or when there is no destination. `commutes` is `[]` without a destination.
 - `nearMatches` is `[]` unless the search is analyzed and has comparable rooms (within budget and matching the same filters). A near match costs more than the budget and at most 115% of it, and its motorbike time is at most 70% of the average of the comparable rooms (priority-weighted with several destinations). `closerByMinutes` is that average minus the room's minutes, rounded. At most 3, largest `closerByMinutes` first.
 - `GET /api/v1/searches/:searchId` returns the **saved snapshot** (same order, commutes and scores) without recalculating and without calling routing.
@@ -185,12 +190,37 @@ Returns `{ distanceKm, minutes, source, geometry }`, with `geometry` as a list o
 
 With `mode=metro` the answer is always an estimate and also has `legs`: walk, train, walk, each `{ type, from: { name, lat, lng }, to, minutes, geometry }` (`to.name` of the last leg is `null`). `minutes` equals the Metro minutes of the commute for the same room and destination, and the legs add up to it; the train leg includes the 5 minute wait. A walk is drawn along the foot route only when that route is at most 2.5 times the straight line, otherwise as a straight line. A pair without a Metro trip answers 422 `METRO_NOT_AVAILABLE`.
 
+### Accounts (`/api/v1/auth`)
+
+Protected endpoints take `Authorization: Bearer <accessToken>`. A missing or expired token answers 401 `UNAUTHENTICATED`, the wrong role 403 `FORBIDDEN`.
+
+| Endpoint               | Body and answer                                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/register`  | `{ fullName, email, password, passwordConfirmation, role }`. 201 session `{ accessToken, expiresAt, user }`. 409 `EMAIL_IN_USE`                |
+| `POST /auth/login`     | `{ email, password }`. 200 session. 401 `INVALID_CREDENTIALS`                                                                                  |
+| `POST /auth/logout`    | 204                                                                                                                                            |
+| `PATCH /auth/password` | `{ currentPassword, newPassword, passwordConfirmation }`. New: 8+ characters with a letter and a digit, not the old one. 204, all sessions end |
+
+### Saved rooms (`ROOM_SEEKER`, Bearer)
+
+| Endpoint                         | Answer                                                                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `GET /me/saved-rooms`            | 200 `{ items: [{ roomId, title, status, savedAt, price, district, area, thumbnail }] }`, newest first, rented and removed too |
+| `PUT /me/saved-rooms/:roomId`    | 204. 410 `ROOM_RENTED`, 404 for an unknown or removed room                                                                    |
+| `DELETE /me/saved-rooms/:roomId` | 204, also when it was not saved                                                                                               |
+
+### Report a listing (`ROOM_SEEKER`, Bearer)
+
+`POST /rooms/:roomId/reports` with `{ reason }` (1 to 500 characters after trimming). 201 `{ reportId }`; the room loses 1 trust point. 409 `DUPLICATE_REPORT` (one report per user and room), 429 `REPORT_LIMIT` (5 reports per user in 24 hours), 410 rented, 404 unknown or removed.
+
 ### Listings and photo upload (`LISTING_PROVIDER`, Bearer)
 
 | Endpoint                   | Body and answer                                                                                                                               |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /uploads`            | `multipart/form-data` with one `file` (JPEG, PNG or WebP, at most 5 MiB). 201 `{ url, publicId }`. 413 or 415 for a bad file                  |
 | `POST /listings`           | `ListingInput` with at least one uploaded image. 201 `{ room }`. 422 `LOCATION_UNRESOLVED` when the address cannot be placed and no pin given |
+| `GET /me/listings`         | 200 `{ items: [{ id, title, address, price, status }] }`, own listings except removed ones                                                    |
+| `DELETE /listings/:roomId` | 204 (status becomes `REMOVED`; repeating it is fine). 404 for another owner's or an unknown room                                              |
 | `GET /me/listings/:roomId` | 200 `{ room, images: [{ url, publicId }] }`, the data of the edit form                                                                        |
 | `PATCH /listings/:roomId`  | Any part of `ListingInput`, or `status` `AVAILABLE`/`RENTED`. 200 `{ room }`                                                                  |
 
@@ -208,6 +238,9 @@ Body `{ "error": { "code", "message" } }`.
 | 422    | `UNPROCESSABLE_ENTITY` | More than 3 destinations; destination outside Ho Chi Minh City; fewer than 2 or more than 4, repeated, or not-in-search room ids in a comparison               |
 | 422    | `QUERY_NOT_UNDERSTOOD` | No price, no filter and no known place in the request or the text                                                                                              |
 | 500    | `INTERNAL_ERROR`       | Unexpected error (no details are returned)                                                                                                                     |
+| 503    | `NEARBY_UNAVAILABLE`   | The nearby places service failed or is `off`                                                                                                                   |
+
+Account, saved room, report and upload codes are listed with their endpoints above.
 
 `GET /health` returns `{ "status": "ok" }`.
 
@@ -315,7 +348,7 @@ npm.cmd run test:mongo:demo --workspace @homie/api
 
 ## MongoDB collections and indexes
 
-Mongoose targets `MONGODB_DB_NAME`. Photo uploads are tracked in `uploads` (unused ones expire after 24 hours). PA4 uses `rooms` (GeoJSON point `[lng, lat]`), `searches` (request and saved results with commutes and evaluation), and `commuteCache`. The indexes are `rooms.location` (2dsphere), `rooms.status + price`, and the unique `commuteCache.roomId + destinationKey` pair.
+Mongoose targets `MONGODB_DB_NAME`. Photo uploads are tracked in `uploads` (unused ones expire after 24 hours). Accounts use `users` and `sessions`; saved rooms use `savedRooms`; reports use `listingReports` and `reportLocks` (one document per reporting user, written inside the report transaction). PA4 uses `rooms` (GeoJSON point `[lng, lat]`), `searches` (request and saved results with commutes and evaluation), and `commuteCache`. The indexes are `rooms.location` (2dsphere), `rooms.status + price`, and the unique `commuteCache.roomId + destinationKey` pair.
 
 ## Decisions on gaps in the contract
 
