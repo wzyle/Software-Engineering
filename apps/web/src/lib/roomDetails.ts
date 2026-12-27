@@ -57,6 +57,7 @@ export function buildRoomDetails(dto: RoomDetailsDto): RoomDetails {
     address: dto.address,
     facts,
     amenities,
+    rules: dto.rules ?? [],
     fees: buildFees(dto.fees),
     deposit:
       dto.depositMonths !== null

@@ -15,6 +15,8 @@ interface AccountActions {
   token: string | null;
   user: Session["user"] | null;
   open: (view: AccountView) => void;
+  /** Signs out locally after the API rejected this token, and asks to sign in again. */
+  expire: (token: string) => void;
   isSaved: (id: string) => boolean;
   toggleSave: (id: string) => void;
 }

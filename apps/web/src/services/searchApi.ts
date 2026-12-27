@@ -41,20 +41,21 @@ export async function apiRequest<T>(
   body?: unknown,
   signal?: AbortSignal,
   token?: string | null,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<T> {
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+  const multipart = body instanceof FormData;
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
     ...(token || path.startsWith("/auth/") ? { redirect: "error" as const } : {}),
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as {

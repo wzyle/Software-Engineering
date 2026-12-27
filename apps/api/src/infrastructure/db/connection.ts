@@ -69,6 +69,7 @@ export async function initializeMongo(models: Models): Promise<void> {
       models.savedRooms,
       models.listingReports,
       models.reportLocks,
+      models.uploads,
     ].map(async (model) => {
       await model.createCollection();
       await model.createIndexes();

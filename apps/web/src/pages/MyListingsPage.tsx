@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -98,6 +100,7 @@ export function MyListingsPage({ accessToken }: MyListingsPageProps) {
           <h1 className={styles.title}>Tin của tôi</h1>
           <p className={styles.subtitle}>Quản lý các phòng trọ bạn đã đăng trên Homie</p>
         </div>
+        {token && <Link to={ROUTES.submitListing}>Đăng phòng mới</Link>}
       </div>
 
       {loading ? (
