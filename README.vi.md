@@ -2,9 +2,27 @@
 
 [English](README.md) · **Tiếng Việt**
 
-Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Web PA4 dùng React và TypeScript. Web gọi API Express để tìm phòng, đặt điểm đến, xem chi tiết và so sánh. Bản demo dùng dữ liệu phòng mẫu trên MongoDB Atlas. [Tài liệu API](apps/api/README.md)
+Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Dự án gồm web React và TypeScript cùng API Express trên Node.js và TypeScript, dùng MongoDB Atlas hoặc dữ liệu mẫu trong bộ nhớ.
 
-Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) để biết quy trình Git, quy tắc commit và quy trình pull request.
+- [Tính năng](#tính-năng) · [Demo](#demo) · [Cài đặt và chạy](#chạy-trên-windows) · [Test và độ phủ](#kiểm-tra-test-và-build)
+- [Tài liệu API](apps/api/README.md) · [API contract v0.5](docs/API-CONTRACT-v0.5.md)
+- [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md): quy trình Git, quy tắc commit và pull request
+
+## Tính năng
+
+- Tìm phòng bằng một câu và bộ lọc; tùy chọn chấm điểm và xếp hạng theo ngân sách và thời gian đi lại.
+- Đặt tối đa 3 điểm đến; xem thời gian đi (xe máy, đi bộ, xe buýt, metro) và tuyến đường trên bản đồ.
+- Xem chi tiết phòng và địa điểm lân cận (gồm nhãn "gần trạm xe buýt").
+- So sánh từ 2 đến 4 phòng.
+- Đăng ký, đăng nhập, đăng xuất và đổi mật khẩu.
+- Người tìm phòng: lưu phòng và báo cáo tin đăng.
+- Người cho thuê: đăng tin kèm ảnh, sửa, đánh dấu đã thuê và gỡ tin.
+
+## Demo
+
+<https://software-engineering-beta-fawn.vercel.app>
+
+Liên kết này hiện chỉ chạy phần web. **Chưa triển khai API**, nên tìm kiếm, tài khoản và các tính năng cần dữ liệu không hoạt động ở đó. Hãy chạy dự án trên máy để dùng thử.
 
 ## Cấu trúc thư mục
 
@@ -51,7 +69,12 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 │       │   │   ├── rooms/         # Chi tiết phòng và so sánh
 │       │   │   ├── scoring/       # Logic chấm điểm thuần
 │       │   │   ├── commute/       # Ước tính và dịch vụ di chuyển
-│       │   │   └── nlp/           # Phân tích câu truy vấn (luật, Gemini)
+│       │   │   ├── nlp/           # Phân tích câu truy vấn (luật, Gemini)
+│       │   │   ├── auth/          # Tài khoản và phiên đăng nhập
+│       │   │   ├── saved-rooms/   # Phòng đã lưu
+│       │   │   ├── reports/       # Báo cáo tin đăng
+│       │   │   ├── listings/      # Đăng và sửa tin, tải ảnh
+│       │   │   └── scraper/       # Thu thập tin từ Phongtro123
 │       │   ├── infrastructure/    # Hệ thống bên ngoài
 │       │   │   ├── repositories/  # Repository bộ nhớ và MongoDB
 │       │   │   ├── clients/       # Gemini, định tuyến, geocoding
@@ -71,13 +94,13 @@ Bạn tham gia viết code? Đọc [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) đ�
 ├── .gitattributes                 # Ép dùng xuống dòng LF
 ├── .github/                       # CI và mẫu pull request
 │   ├── workflows/
-│   │   └── ci.yml                 # CI: typecheck, lint, test, build
+│   │   └── ci.yml                 # CI: typecheck, lint, coverage, build, Cypress
 │   └── pull_request_template.md   # Mẫu pull request
 ├── .gitignore
 ├── .prettierignore                # File Prettier bỏ qua
 ├── .prettierrc.json               # Cấu hình Prettier
 ├── CONTRIBUTING.md                # Quy trình Git, commit, pull request
-├── CONTRIBUTING.vi.md             # Cùng nội dung bằng tiếng Anh
+├── CONTRIBUTING.vi.md             # Cùng nội dung bằng tiếng Việt
 ├── package.json                   # Cấu hình workspace và lệnh npm
 ├── package-lock.json              # Phiên bản dependency của cả hai workspace
 ├── README.md
@@ -106,23 +129,9 @@ Chạy frontend trong cửa sổ PowerShell thứ hai, cũng từ thư mục g�
 npm.cmd run dev:web
 ```
 
-Mở [Homie](http://127.0.0.1:5173/). Vite chuyển `/api/v1` và `/health` tới backend ở cổng 3000. Để chạy demo với Atlas, cấu hình `HOMIE_DEMO_MONGODB_URI` trong `apps/api/.env` và chạy `npm.cmd run dev:demo` ở terminal API. Lệnh này chọn database `homie`. [Cấu hình database demo](apps/api/README.md#run-the-atlas-demo)
+Mở [Homie](http://127.0.0.1:5173/). Vite chuyển `/api/v1` và `/health` tới backend ở cổng 3000. Để chạy demo với Atlas, cấu hình `HOMIE_DEMO_MONGODB_URI` trong `apps/api/.env` (file không đưa vào Git) và chạy `npm.cmd run dev:demo` ở terminal API. Lệnh này chọn database `homie`. [Cấu hình database demo](apps/api/README.md#run-the-atlas-demo)
 
 Setup mặc định chạy được mà không cần file môi trường. Web dùng cổng `5173`, API dùng cổng `3000`.
-
-## Tổng duyệt demo PA4
-
-Tình huống 3–5 phút dành cho sinh viên tìm phòng dưới 4 triệu có máy lạnh để đi học tại ĐH Bách Khoa.
-
-| Bước | Thao tác | Kết quả cần thấy |
-| --- | --- | --- |
-| 1 | Chạy `npm.cmd run dev:demo` và `npm.cmd run dev:web` trong hai terminal. Mở [Homie](http://127.0.0.1:5173/) trong cửa sổ trình duyệt mới không dùng lại dữ liệu phiên cũ. | Trang chủ có thẻ phòng và ảnh. [Health qua Vite](http://127.0.0.1:5173/health) trả `"status":"ok"` và `"dataSource":"mongo"`. |
-| 2 | Tìm **Phòng dưới 4 triệu gần ĐH Bách Khoa, có máy lạnh**, rồi chọn điểm đến **ĐH Bách Khoa**. | Thẻ phòng hiện thời gian đi. Đặt điểm đến giữ nguyên `searchId` của lượt tìm. |
-| 3 | Bấm **Phân tích** rồi bấm **F5**. | Có điểm phù hợp. Lượt phân tích có `searchId` mới. F5 đọc lại cùng lượt phân tích và giữ thứ tự, điểm, thời gian đi. |
-| 4 | Mở chi tiết một phòng và quay lại kết quả. Chọn **Phòng yên tĩnh Xô Viết Nghệ Tĩnh** và **Phòng có gác gần Bách Khoa**, rồi bấm **Xem so sánh**. | Danh sách, chi tiết và so sánh khớp về tên, giá và ảnh. Hai phòng hiển thị cạnh nhau với hai ảnh riêng. |
-| 5 | Trong màn hình so sánh, mở **Xem bản đồ**. Đổi điểm đến sang **Landmark 81** và mở lại bản đồ nếu cần. | Cùng `searchId`. Metro của phòng Xô Viết Nghệ Tĩnh chuyển từ **Chưa có phương án Metro cho chặng này** sang khoảng **31 phút** (ước tính), ga **Công viên Văn Thánh**. Phòng gần Bách Khoa vẫn hiện thông báo chưa có phương án Metro. |
-
-Có thể mở DevTools → Network và lọc `/api/v1` để kiểm tra lượt tìm mới trả HTTP `201`, còn đổi điểm đến, đọc lại, chi tiết và so sánh trả `200`. Thử các profile fixture trên `homie_test`, dùng `homie` cho buổi demo. [Cấu hình Atlas và lệnh kiểm thử MongoDB](apps/api/README.md#run-the-atlas-demo)
 
 ## Bản đồ
 
@@ -148,6 +157,19 @@ npm.cmd test
 npm.cmd run build
 ```
 
+`npm.cmd test` chạy unit test và API test (Vitest) của cả hai workspace. Để chạy một workspace, thêm `--workspace @homie/api` hoặc `--workspace @homie/web`.
+
+### Testing agents
+
+`tools/testing-agents/run.mjs` nhờ một AI agent viết test Vitest cho từng file trong `tools/testing-agents/components.json`, chạy Vitest và `tsc`, gửi lỗi lại cho agent (tối đa 3 vòng) rồi ghi `test-reports/report.md` và `report.json`. Cần cài và đăng nhập `claude` CLI (mặc định) hoặc `codex` CLI.
+
+```powershell
+npm.cmd run test:agents -- --only concurrency          # một component
+npm.cmd run test:agents -- --only concurrency --agent codex --rounds 2
+```
+
+Lệnh sẽ dừng nếu component được chọn đã có file `*.agent.test.*`. Phần lớn component trong danh sách đã có file này trong repo, nên `npm.cmd run test:agents` không kèm `--only` chỉ chạy được sau khi bạn chuyển hoặc xóa các file đó.
+
 ### Đo độ phủ (Coverage) & System Test (E2E)
 
 Mỗi loại kiểm thử và báo cáo coverage đều chạy bằng 1 lệnh duy nhất từ thư mục gốc:
@@ -157,6 +179,8 @@ Mỗi loại kiểm thử và báo cáo coverage đều chạy bằng 1 lệnh d
 | `npm.cmd run test:cov` | Unit test kèm V8 coverage (`Vitest + @vitest/coverage-v8`) cho cả API và Web | `apps/api/coverage/unit/`<br>`apps/web/coverage/unit/` |
 | `npm.cmd run test:e2e` | Chạy Cypress E2E system test (tự bật API ở chế độ memory và Web; việc tải ảnh được giả lập, không cần key Cloudinary) | In kết quả trên terminal |
 | `npm.cmd run test:e2e:cov` | Chạy Cypress E2E kèm system coverage (`c8` cho API, `Istanbul` cho Web) | `apps/api/coverage/system/`<br>`apps/web/coverage/system/` |
+
+Test Cypress nằm ở `apps/web/cypress/e2e/`. `test:e2e` và `test:e2e:cov` tự khởi động server, nên hãy để trống cổng `3000` và `5173` trước. Nếu muốn dùng cửa sổ Cypress, chạy `npm.cmd run dev:e2e --workspace @homie/api` (giả lập tải ảnh) và `npm.cmd run dev:web`, rồi `npm.cmd run cy:open --workspace @homie/web`.
 
 Định dạng code bằng `npm.cmd run format`.
 
