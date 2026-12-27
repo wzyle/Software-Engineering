@@ -1,11 +1,13 @@
+import { AccountPage } from "@/features/auth/AccountPages";
 import { createBrowserRouter } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { EditListingRoute, SubmitListingRoute } from "@/features/listings/ListingRoutes";
 import { ComparePage } from "@/pages/ComparePage";
 import { HomePage } from "@/pages/HomePage";
-import { RoomDetailsPage } from "@/pages/RoomDetailsPage";
-import { SearchPage } from "@/pages/SearchPage";
-import { SavedRoomsPage } from "@/pages/SavedRoomsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { RoomDetailsPage } from "@/pages/RoomDetailsPage";
+
+import { SearchPage } from "@/pages/SearchPage";
 import { ROUTES } from "./routes";
 
 export const router = createBrowserRouter([
@@ -16,7 +18,12 @@ export const router = createBrowserRouter([
       { path: ROUTES.search, element: <SearchPage /> },
       { path: "/phong/:id", element: <RoomDetailsPage /> },
       { path: ROUTES.compare, element: <ComparePage /> },
-      { path: ROUTES.saved, element: <SavedRoomsPage /> },
+      { path: ROUTES.password, element: <AccountPage page="password" /> },
+      { path: ROUTES.saved, element: <AccountPage page="saved" /> },
+      { path: ROUTES.listings, element: <AccountPage page="listings" /> },
+      { path: ROUTES.myListings, element: <AccountPage page="listings" /> },
+      { path: ROUTES.submitListing, element: <SubmitListingRoute /> },
+      { path: "/tin-cua-toi/:id/sua", element: <EditListingRoute /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

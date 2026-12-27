@@ -27,6 +27,7 @@ export interface RoomImage {
 
 export interface Room {
   id: string;
+  providerId?: string;
   title: string;
   address: string;
   district: string;
@@ -38,15 +39,16 @@ export interface Room {
   dimensions: string;
   roomType: RoomType;
   amenities: string[];
+  rules?: string[];
   fees: RoomFees;
-  depositMonths: number;
+  depositMonths: number | null;
   pros: string;
   cons: string;
-  /** 0-10, 10 = very noisy */
-  noiseScore: number;
-  /** 0-10, 10 = heavy peak-hour traffic */
-  trafficScore: number;
-  host: { name: string; phone: string; zalo: string };
+  /** 0-10, 10 = very noisy; null when unknown (e.g. scraped listings) */
+  noiseScore: number | null;
+  /** 0-10, 10 = heavy peak-hour traffic; null when unknown */
+  trafficScore: number | null;
+  host: { name: string; phone: string | null; zalo: string | null };
   source: { name: string; url: string };
   images: RoomImage[];
   status: RoomStatus;

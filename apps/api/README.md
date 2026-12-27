@@ -2,7 +2,7 @@
 
 Backend of Homie (Express 5, TypeScript strict, ESM). The four PA4 demo use cases are **search rooms**, **set destination**, **view room details**, and **compare rooms**. [API Contract v0.3](https://docs.google.com/document/d/15yrPqutU4iBqcpbBSTN_xrMjegtqVjMQ9OGtoWEuIZE/edit)
 
-Base path `/api/v1`. JSON only. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
+Base path `/api/v1`. Requests and responses use JSON. Image uploads use multipart. Money is VND per month, time is minutes, distance is km. Ids are ObjectIds in MongoDB and 24-character hex strings in the API. Dates are ISO 8601.
 
 ## Run
 
@@ -20,6 +20,14 @@ npm.cmd run seed --workspace @homie/api    # restore the seed data for the confi
 ```
 
 The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOURCE=memory` (the default) starts from the seed data in memory. Copy `.env.example` to `.env` to change settings; the dev, start and seed scripts load it if it exists.
+
+## PA5 accounts and nearby places (HM-47)
+
+[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in memory for up to 24 hours. Reloading requires login. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
+
+The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
+
+`GET /api/v1/rooms/:roomId/nearby` returns `{radiusMeters,items}`. Each item includes an OSM id, name, category (`supermarket`, `gym` or `food`) and straight-line distance in meters. The API returns up to three named places per category within 1 km, caches successful results for one hour and returns `503 NEARBY_UNAVAILABLE` on service failure. Set `OVERPASS_URL` to an Overpass interpreter URL or `off` to disable external calls. The web loads these results separately from the room.
 
 ## Run the Atlas demo
 
@@ -46,6 +54,8 @@ npm.cmd run check:queries --workspace @homie/api   # the agreed sentences throug
 ```
 
 ## Environment variables
+
+UC2.14 uses `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` on the API server. Use the upload and listing requests in [API contract v0.5](../../docs/API-CONTRACT-v0.5.md). Uploads require a listing-provider session. Pending upload references expire after 24 hours. MongoDB must support transactions so publishing a room and attaching its uploads can succeed together.
 
 | Variable                         | Default                                       | Meaning                                                                                                                                                                                  |
 | -------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

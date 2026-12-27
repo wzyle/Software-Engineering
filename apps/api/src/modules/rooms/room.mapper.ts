@@ -16,13 +16,14 @@ export interface RoomSummaryDto {
 }
 
 export interface RoomDetailsDto extends RoomSummaryDto {
+  rules: string[];
   fees: RoomFees;
-  depositMonths: number;
+  depositMonths: number | null;
   dimensions: string;
   roomType: RoomType;
   pros: string;
   cons: string;
-  host: { name: string; phone: string; zalo: string };
+  host: { name: string; phone: string | null; zalo: string | null };
   source: { name: string; url: string };
   updatedAt: string;
 }
@@ -50,13 +51,14 @@ export function toRoomSummary(room: Room): RoomSummaryDto {
 export function toRoomDetails(room: Room): RoomDetailsDto {
   return {
     ...toRoomSummary(room),
+    rules: [...(room.rules ?? [])],
     fees: { ...room.fees },
     depositMonths: room.depositMonths,
     dimensions: room.dimensions,
     roomType: room.roomType,
     pros: room.pros,
     cons: room.cons,
-    host: { ...room.host },
+    host: { name: room.host.name, phone: room.host.phone || null, zalo: room.host.zalo || null },
     source: { ...room.source },
     updatedAt: room.updatedAt.toISOString(),
   };

@@ -1,3 +1,6 @@
+import { AuthService } from "./modules/auth/auth.service.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { NearbyService } from "./modules/rooms/nearby.service.js";
 import { Router } from "express";
 import { newId as defaultNewId } from "./common/ids.js";
 import type { Logger } from "./common/logger.js";
@@ -6,6 +9,9 @@ import { createClients, type Clients } from "./infrastructure/clients/index.js";
 import type { Repositories } from "./infrastructure/repositories/index.js";
 import type { AppConfig } from "./config/env.js";
 import { DefaultCommuteService } from "./modules/commute/commute.service.js";
+import { CloudinaryListingPhotos, type ListingPhotos } from "./modules/listings/listing-photos.js";
+import { createListingRouter } from "./modules/listings/listing.routes.js";
+import { ListingService } from "./modules/listings/listing.service.js";
 import { GeminiQueryParser, LoggedRuleQueryParser } from "./modules/nlp/gemini-parser.js";
 import { RuleBasedQueryParser } from "./modules/nlp/rule-based-parser.js";
 import { PlaceController } from "./modules/places/place.controller.js";
@@ -31,16 +37,16 @@ export interface ContainerOptions {
   config: AppConfig;
   logger: Logger;
   repositories: Repositories;
-  /** Defaults to the clients described by the config. Tests pass fakes. */
   clients?: Clients;
+  listingPhotos?: ListingPhotos;
   newId?: () => string;
   now?: () => Date;
-  /** Turns a bearer token into a user. Without it every private route answers 401. */
+  /** Turns a bearer token into a user. Defaults to the account service. */
   resolveSession?: ResolveSession;
 }
 
 /** The composition root: the only place that knows which implementation backs each interface. */
-export function createContainer(options: ContainerOptions): { apiRouter: Router } {
+export function createContainer(options: ContainerOptions) {
   const { config, logger, repositories } = options;
   const clients = options.clients ?? createClients(config);
   const newId = options.newId ?? defaultNewId;
@@ -87,14 +93,34 @@ export function createContainer(options: ContainerOptions): { apiRouter: Router 
   );
 
   const apiRouter = Router();
+  const auth = new AuthService(repositories.accounts, newId, now);
+  const resolveSession = options.resolveSession ?? auth.resolveSession;
+  apiRouter.use("/auth", createAuthRouter(auth));
+  const nearby = new NearbyService(roomService, clients.nearby, now);
   const roomRoutes = new RoomRouteService(repositories.rooms, clients.routing, logger);
-  apiRouter.use(createRoomRouter(new RoomController(roomService, roomRoutes)));
+  apiRouter.use(
+    createRoomRouter(new RoomController(roomService, nearby, roomRoutes), resolveSession),
+  );
   apiRouter.use(createPlaceRouter(new PlaceController(placeService)));
   apiRouter.use(createSearchRouter(new SearchController(searchService)));
+  const listingPhotos =
+    options.listingPhotos ??
+    (config.cloudinary ? new CloudinaryListingPhotos(config.cloudinary) : undefined);
+  const listingService = new ListingService(
+    repositories.listings,
+    repositories.rooms,
+    placeService,
+    listingPhotos,
+    newId,
+    now,
+  );
+  apiRouter.use(
+    createListingRouter(listingService, requireAuth(resolveSession, "LISTING_PROVIDER")),
+  );
   const savedRooms = new SavedRoomService(repositories.savedRooms, repositories.rooms, now);
-  const seekerOnly = requireAuth(options.resolveSession, "ROOM_SEEKER");
+  const seekerOnly = requireAuth(resolveSession, "ROOM_SEEKER");
   apiRouter.use(createSavedRoomRouter(new SavedRoomController(savedRooms), seekerOnly));
   const reports = new ReportService(repositories.reports, repositories.rooms, newId, now);
   apiRouter.use(createReportRouter(new ReportController(reports), seekerOnly));
-  return { apiRouter };
+  return { apiRouter, resolveSession };
 }

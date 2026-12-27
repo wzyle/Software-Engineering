@@ -8,6 +8,23 @@
     "apps/web/src/app/providers/SavedRoomsProvider.tsx",
     "apps/web/src/hooks/useSavedRooms.ts",
     "apps/web/src/pages/SavedRoomsPage.tsx",
-    "apps/web/src/features/room-details/components/ReportListing.tsx"
+    "apps/web/src/features/room-details/components/ReportListing.tsx",
+    "apps/web/src/features/search/utils.ts",
+    "apps/web/src/features/search/hooks/useSearchFilters.ts",
+    "apps/web/src/features/search/hooks/useSearchPage.ts",
+    "apps/web/src/pages/SearchPage.tsx",
+    "apps/web/src/pages/HomePage.tsx",
+    "apps/web/src/features/search/components/FilterSet.tsx",
+    "apps/web/src/features/search/components/ResultCard.tsx",
+    "apps/web/src/features/search/components/AnalysisPanel.tsx",
+    "apps/web/src/features/search/components/SearchBox.tsx",
+    "apps/web/src/features/search/components/SortMenu.tsx",
+    "apps/web/src/features/search/components/CompareBar.tsx",
+    "apps/web/src/features/search/components/FeaturedRooms.tsx",
+    "apps/web/src/features/search/components/FilterSheet.tsx",
+    "apps/web/src/features/search/components/FilterSidebar.tsx",
+    "apps/web/src/features/search/components/HomeHero.tsx",
+    "apps/web/src/features/search/components/PrefsBlock.tsx",
+    "apps/web/src/features/search/components/RecentHistory.tsx"
   ]
 }

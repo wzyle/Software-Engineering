@@ -40,20 +40,22 @@ export async function apiRequest<T>(
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
-  token?: string,
+  token?: string | null,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<T> {
   const base = (import.meta.env?.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+  const multipart = body instanceof FormData;
+  const timeout = AbortSignal.timeout(timeoutMs);
   const response = await fetch(`${base}/api/v1${path}`, {
     method,
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-      : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    ...(token || path.startsWith("/auth/") ? { redirect: "error" as const } : {}),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     headers: {
       Accept: "application/json",
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
   });
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as {
@@ -225,3 +227,27 @@ export function toCommutes(
     return commute ? [{ destination, commute }] : [];
   });
 }
+
+export interface ProviderListingItem {
+  id: string;
+  title: string;
+  address: string;
+  price: number;
+  status: "AVAILABLE" | "RENTED";
+}
+
+export interface ProviderListingsResponse {
+  items: ProviderListingItem[];
+}
+
+export const listMyListings = (accessToken: string, signal?: AbortSignal) =>
+  apiRequest<ProviderListingsResponse>("/me/listings", "GET", undefined, signal, accessToken);
+
+export const deleteListing = (roomId: string, accessToken: string) =>
+  apiRequest<void>(
+    `/listings/${encodeURIComponent(roomId)}`,
+    "DELETE",
+    undefined,
+    undefined,
+    accessToken,
+  );

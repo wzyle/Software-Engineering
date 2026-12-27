@@ -70,10 +70,14 @@ export function SummaryAside({
       <HostCard host={details.host} phoneVisible={phoneVisible} onRevealPhone={onRevealPhone} />
       <hr className={styles.rule} />
       <div className={`text-small muted ${styles.source}`}>
-        <a href={details.source.url} target="_blank" rel="noopener noreferrer">
-          Nguồn tin đăng: {details.source.name}
-          <Icon name="open_in_new" />
-        </a>
+        {details.source.url ? (
+          <a href={details.source.url} target="_blank" rel="noopener noreferrer">
+            Nguồn tin đăng: {details.source.name}
+            <Icon name="open_in_new" />
+          </a>
+        ) : (
+          <span>Nguồn tin đăng: {details.source.name}</span>
+        )}
         <span>Cập nhật lần cuối: {details.updatedDate}</span>
       </div>
     </aside>
