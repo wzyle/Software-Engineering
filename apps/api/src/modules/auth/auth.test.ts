@@ -178,7 +178,7 @@ describe("HM-47 accounts", () => {
       .post(auth + "/login")
       .send({ ...credentials, password: change.newPassword })
       .expect(200);
-  });
+  }, 30_000); // many password hashes: slow under coverage load
 
   it("checks expiry without waiting for database cleanup", async () => {
     let clock = new Date();
