@@ -96,6 +96,8 @@ export const EMPTY_LISTING: ListingDraft = {
 
 /** "3800000" or "3.800.000" → "3.800.000". Keeps only digits. */
 export function withDots(value: string | number) {
+  // Stored amounts can have decimals: dropping the separator would multiply them.
+  if (typeof value === "number") return Math.round(value).toLocaleString("de-DE");
   const digits = String(value).replace(/\D/g, "");
   return digits ? Number(digits).toLocaleString("de-DE") : "";
 }
