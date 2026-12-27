@@ -29,7 +29,14 @@ function setup(rooms: Room[] = [], entries: SavedRoom[] = []) {
     );
   const findAll = vi.fn<RoomRepository["findAll"]>().mockResolvedValue([]);
   const savedRepo: SavedRoomRepository = { save, remove, listByUser };
-  const roomRepo: RoomRepository = { findAll, findById, findByIds };
+  // Provider listing methods are not used by this service.
+  const roomRepo: RoomRepository = {
+    findAll,
+    findById,
+    findByIds,
+    findByProviderId: vi.fn(),
+    removeByProvider: vi.fn(),
+  };
   const now = vi.fn<() => Date>().mockReturnValue(NOW);
   const service = new SavedRoomService(savedRepo, roomRepo, now);
   return { service, save, remove, listByUser, findById, findByIds };

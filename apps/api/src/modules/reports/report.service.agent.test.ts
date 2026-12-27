@@ -27,7 +27,14 @@ function setup(room: Room | null, outcome: ReportOutcome = "ACCEPTED") {
   const findByIds = vi.fn<RoomRepository["findByIds"]>().mockResolvedValue([]);
   const findAll = vi.fn<RoomRepository["findAll"]>().mockResolvedValue([]);
   const reports: ReportRepository = { submit };
-  const rooms: RoomRepository = { findAll, findById, findByIds };
+  // Provider listing methods are not used by this service.
+  const rooms: RoomRepository = {
+    findAll,
+    findById,
+    findByIds,
+    findByProviderId: vi.fn(),
+    removeByProvider: vi.fn(),
+  };
   const newId = vi.fn<() => string>().mockReturnValue("report-1");
   const now = vi.fn<() => Date>().mockReturnValue(NOW);
   const service = new ReportService(reports, rooms, newId, now);
