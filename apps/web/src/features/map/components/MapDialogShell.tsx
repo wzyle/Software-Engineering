@@ -45,7 +45,13 @@ export function MapDialogShell({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div
+        className={styles.dialog}
+        data-test="map-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
         <div className={styles.head}>
           <div className={styles.headText}>
             <h2 id={titleId} className="text-h3">
@@ -62,7 +68,7 @@ export function MapDialogShell({
               )}
             </div>
           </div>
-          <IconButton icon="close" label="Đóng bản đồ" onClick={onClose} />
+          <IconButton data-test="map-close" icon="close" label="Đóng bản đồ" onClick={onClose} />
         </div>
         <div className={styles.body}>
           <div className={styles.map}>

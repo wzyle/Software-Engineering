@@ -87,7 +87,11 @@ function ReportForm({
 
   return (
     <Dialog open title="Báo cáo tin đăng" onClose={onClose}>
-      <form className={styles.form} onSubmit={(event) => void submit(event)}>
+      <form
+        data-test="report-form"
+        className={styles.form}
+        onSubmit={(event) => void submit(event)}
+      >
         <fieldset className={styles.choices}>
           <legend>Lý do</legend>
           {CATEGORIES.map((name) => (
@@ -116,10 +120,10 @@ function ReportForm({
         </label>
         {error && <p role="alert">{error}</p>}
         <div className={styles.actions}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button data-test="report-cancel" variant="secondary" onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" disabled={busy}>
+          <Button data-test="report-submit" type="submit" disabled={busy}>
             {busy ? "Đang gửi…" : "Gửi báo cáo"}
           </Button>
         </div>

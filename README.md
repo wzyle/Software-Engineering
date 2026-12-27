@@ -2,9 +2,27 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-Homie helps people find and compare rental rooms in Ho Chi Minh City. The PA4 web scaffold has a React and TypeScript frontend and an Express API on Node.js and TypeScript. The web app uses the API for room search, destination updates, details and comparison. The API reads Atlas for the PA4 demo and supports an in-memory mode for local development. [API documentation](apps/api/README.md)
+Homie helps people find and compare rental rooms in Ho Chi Minh City. It has a React and TypeScript web app and an Express API on Node.js and TypeScript, with MongoDB Atlas or in-memory sample data.
 
-Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflow, commit rules and pull request process.
+- [Features](#features) · [Demo](#demo) · [Install and run](#run-locally-on-windows) · [Tests and coverage](#check-test-and-build)
+- [API documentation](apps/api/README.md) · [API contract v0.5](docs/API-CONTRACT-v0.5.md) (Vietnamese)
+- [CONTRIBUTING.md](CONTRIBUTING.md): Git workflow, commit rules and pull requests
+
+## Features
+
+- Search rooms with a sentence and filters; optionally score and rank them by budget and commute.
+- Set up to 3 destinations; view commute times (motorbike, walking, bus, metro) and routes on a map.
+- View room details and nearby places (including a "near bus stop" tag).
+- Compare 2 to 4 rooms.
+- Register, log in, log out and change password.
+- Room seekers: save rooms and report a listing.
+- Listing providers: post a listing with photos, edit it, mark it rented and remove it.
+
+## Demo
+
+<https://software-engineering-beta-fawn.vercel.app>
+
+This link currently serves the web app only. **No API is deployed**, so search, accounts and other data features do not work there. Run the project locally to try them.
 
 ## Repository structure
 
@@ -51,7 +69,12 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 │       │   │   ├── rooms/         # Room details and compare
 │       │   │   ├── scoring/       # Pure scoring logic
 │       │   │   ├── commute/       # Commute estimator and service
-│       │   │   └── nlp/           # Query parsers (rules, Gemini)
+│       │   │   ├── nlp/           # Query parsers (rules, Gemini)
+│       │   │   ├── auth/          # Accounts and sessions
+│       │   │   ├── saved-rooms/   # Saved rooms
+│       │   │   ├── reports/       # Listing reports
+│       │   │   ├── listings/      # Post and edit listings, photo upload
+│       │   │   └── scraper/       # Phongtro123 scraper
 │       │   ├── infrastructure/    # External systems
 │       │   │   ├── repositories/  # Memory and MongoDB repositories
 │       │   │   ├── clients/       # Gemini, routing, geocoding
@@ -71,7 +94,7 @@ Working on the code? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Git workflo
 ├── .gitattributes                 # Forces LF line endings
 ├── .github/                       # CI workflow and pull request template
 │   ├── workflows/
-│   │   └── ci.yml                 # CI: typecheck, lint, test, build
+│   │   └── ci.yml                 # CI: typecheck, lint, coverage, build, Cypress
 │   └── pull_request_template.md   # Pull request template
 ├── .gitignore
 ├── .prettierignore                # Files Prettier skips
@@ -134,6 +157,19 @@ npm.cmd test
 npm.cmd run build
 ```
 
+`npm.cmd test` runs the unit and API tests (Vitest) of both workspaces. For one workspace, add `--workspace @homie/api` or `--workspace @homie/web`.
+
+### Testing agents
+
+`tools/testing-agents/run.mjs` asks an AI agent to write Vitest tests for each file in `tools/testing-agents/components.json`, runs Vitest and `tsc`, sends failures back (up to 3 rounds) and writes `test-reports/report.md` and `report.json`. It needs the `claude` CLI (default) or `codex` CLI, installed and signed in.
+
+```powershell
+npm.cmd run test:agents -- --only concurrency          # one component
+npm.cmd run test:agents -- --only concurrency --agent codex --rounds 2
+```
+
+The run stops if a selected component already has a `*.agent.test.*` file. Most listed components have one in the repository, so `npm.cmd run test:agents` without `--only` works only after you move or delete those files.
+
 ### Coverage & End-to-End (System) Tests
 
 Each test suite and coverage report runs with a single command from the repository root:
@@ -141,8 +177,10 @@ Each test suite and coverage report runs with a single command from the reposito
 | Command | Description | Coverage Output Directory |
 |---|---|---|
 | `npm.cmd run test:cov` | Unit tests with V8 coverage (`Vitest + @vitest/coverage-v8`) for API and Web | `apps/api/coverage/unit/`<br>`apps/web/coverage/unit/` |
-| `npm.cmd run test:e2e` | Cypress E2E system tests (auto-starts API in memory mode and Web) | Terminal summary |
+| `npm.cmd run test:e2e` | Cypress E2E system tests (auto-starts API in memory mode and Web; image uploads are stubbed, no Cloudinary keys needed) | Terminal summary |
 | `npm.cmd run test:e2e:cov` | Cypress E2E system tests with system coverage (`c8` for API, `Istanbul` for Web) | `apps/api/coverage/system/`<br>`apps/web/coverage/system/` |
+
+Cypress tests are in `apps/web/cypress/e2e/`. `test:e2e` and `test:e2e:cov` start their own servers, so free ports `3000` and `5173` first. To use the Cypress window instead, run `npm.cmd run dev:e2e --workspace @homie/api` (image uploads stubbed) and `npm.cmd run dev:web`, then `npm.cmd run cy:open --workspace @homie/web`.
 
 Format code with `npm.cmd run format`.
 

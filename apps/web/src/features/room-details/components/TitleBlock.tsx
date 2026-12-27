@@ -23,7 +23,7 @@ export function TitleBlock({ room, details, onShare, onReport }: TitleBlockProps
       <div className={styles.titleRow}>
         <h1 className={styles.h1}>{room.name}</h1>
         <IconButton icon="share" label="Chia sẻ phòng" onClick={onShare} />
-        <IconButton icon="flag" label="Báo cáo tin" onClick={onReport} />
+        <IconButton data-test="report-open" icon="flag" label="Báo cáo tin" onClick={onReport} />
       </div>
       <div className={`text-small muted ${styles.address}`}>
         <Icon name="location_on" color="var(--color-accent)" />
