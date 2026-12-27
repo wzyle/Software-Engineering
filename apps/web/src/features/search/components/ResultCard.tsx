@@ -42,6 +42,7 @@ export function ResultCard({
         <PhotoPlaceholder src={room.images[0]} label="Ảnh minh họa" className={styles.photoFill} />
         <IconButton
           icon="favorite"
+          data-test="save-toggle"
           label={saved ? "Bỏ lưu phòng" : "Lưu phòng"}
           variant="surface"
           active={saved}

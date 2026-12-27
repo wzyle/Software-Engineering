@@ -22,6 +22,7 @@ export function ActionButtons({
   return (
     <div className={row ? styles.actionsRow : styles.actionsColumn}>
       <Button
+        data-test="save-room"
         variant="primary"
         iconLeft="favorite"
         fullWidth={!row}
