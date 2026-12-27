@@ -53,3 +53,19 @@ it("offers a retry when the upstream response has the wrong shape", async () => 
   expect(await screen.findByRole("button", { name: "Thử lại" })).toBeTruthy();
   expect(screen.queryByText("Chưa có dữ liệu")).toBeNull();
 });
+
+it("shows the bus stop tag only when the API reports a close stop", async () => {
+  const stop = { id: "node/9", category: "bus_stop", name: "Trạm xe buýt", distanceMeters: 120 };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ radiusMeters: 1000, items: [stop] }))
+      .mockResolvedValueOnce(Response.json({ radiusMeters: 1000, items: [] })),
+  );
+  const { rerender } = render(<NearbySection roomId="r1" />);
+  expect(await screen.findByText(/Gần trạm xe buýt · 120 m/)).toBeTruthy();
+  rerender(<NearbySection roomId="r2" />);
+  await screen.findAllByText("Chưa có dữ liệu");
+  expect(screen.queryByText(/Gần trạm xe buýt/)).toBeNull();
+});

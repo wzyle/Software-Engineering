@@ -3,7 +3,8 @@ import { z } from "zod";
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const text = z.string().trim();
 const required = text.min(1);
-const fee = z.number().nonnegative().nullable().default(null);
+const amount = z.number().nonnegative().nullable();
+const fee = amount.default(null);
 
 export const photoReference = z.strictObject({
   url: z.url({ protocol: /^https$/ }),
@@ -48,15 +49,21 @@ export const listingInput = z.strictObject({
 /**
  * PATCH body: any subset of ListingInput plus AVAILABLE or RENTED. REMOVED is rejected here,
  * removal goes through DELETE. Zod still fills defaults, so the route keeps only the keys sent.
+ * `fees` is merged key by key, so it has no defaults here. `location: null` drops the pin.
  */
 export const listingPatch = z
   .strictObject({
     ...listingInput.shape,
     status: z.enum(["AVAILABLE", "RENTED"]),
+    fees: z
+      .strictObject({ electricity: amount, water: amount, internet: amount, parking: amount })
+      .partial(),
+    location: listingInput.shape.location.unwrap().nullable(),
   })
   .partial();
 
 export type ListingInput = z.input<typeof listingInput>;
 export type ListingPatch = z.input<typeof listingPatch>;
 export type ValidatedListingInput = z.output<typeof listingInput>;
+export type ValidatedListingPatch = z.output<typeof listingPatch>;
 export type PhotoReference = z.output<typeof photoReference>;

@@ -94,6 +94,7 @@ afterEach(() => {
 
 describe("UC2.14 submit listing page", () => {
   it("uses the account session to submit and immediately loads the provider's real list route", async () => {
+    const slow = { timeout: 10_000 }; // the whole login-to-list flow is slow under coverage load
     const fetchLocal = vi.fn<typeof fetch>(async (input, init) => {
       if (String(input).endsWith("/auth/login")) {
         return Response.json({
@@ -139,7 +140,7 @@ describe("UC2.14 submit listing page", () => {
       </ToastProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Đăng nhập để đăng tin" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {}, slow);
     fireEvent.change(within(dialog).getByLabelText(/^Email/), {
       target: { value: "provider@example.test" },
     });
@@ -147,14 +148,11 @@ describe("UC2.14 submit listing page", () => {
       target: { value: "example-pass" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Đăng nhập" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), slow);
     fillFields();
     const file = selectFile();
     submit();
-    // Role queries over the whole app are slow under coverage, so wait longer than 1 s.
-    expect(
-      await screen.findByRole("heading", { name: "Phòng cạnh công viên" }, { timeout: 20_000 }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Phòng cạnh công viên" }, slow)).toBeTruthy();
     expect(useUpload).toHaveBeenCalledWith(file, provider.accessToken);
     expect(useCreate).toHaveBeenCalledWith(
       expect.objectContaining({ images: [photo] }),
@@ -164,7 +162,7 @@ describe("UC2.14 submit listing page", () => {
       "/api/v1/auth/login",
       "/api/v1/me/listings",
     ]);
-  });
+  }, 30_000);
 
   it("uploads a selected photo before publishing and redirects to the configured listings page", async () => {
     page();

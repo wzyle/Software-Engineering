@@ -98,6 +98,27 @@ it("keeps room details available, retries errors and caches even empty results",
   expect(find).toHaveBeenCalledTimes(2);
 });
 
+it("asks OSM for bus stops and keeps only those within 300 m, named or not", async () => {
+  const stop = (id: number, lat: number) => ({
+    type: "node",
+    id,
+    lat,
+    lon: 106,
+    tags: { highway: "bus_stop" },
+  });
+  const fetchFn = vi.fn<typeof fetch>(async () =>
+    Response.json({ elements: [stop(1, 10.0026), stop(2, 10.0028)] }),
+  );
+  const items = await new OverpassClient("https://example.test", fetchFn).find({
+    lat: 10,
+    lng: 106,
+  });
+  expect(String(fetchFn.mock.calls[0][1]?.body)).toContain("bus_stop");
+  expect(items).toEqual([
+    { id: "node/1", category: "bus_stop", name: "Trạm xe buýt", distanceMeters: 289 },
+  ]);
+});
+
 it("does not present a partial Overpass timeout as an empty neighborhood", async () => {
   const client = new OverpassClient("https://example.test", async () =>
     Response.json({ remark: "timeout", elements: [] }),

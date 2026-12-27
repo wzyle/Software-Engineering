@@ -32,14 +32,17 @@ export class MongoListingRepository implements ListingRepository {
     });
   }
 
-  async replace(
-    room: Parameters<ListingRepository["replace"]>[0],
+  async update(
+    room: Parameters<ListingRepository["update"]>[0],
+    changed: Parameters<ListingRepository["update"]>[1],
     added: readonly PhotoReference[],
-  ): ReturnType<ListingRepository["replace"]> {
+  ): ReturnType<ListingRepository["update"]> {
     if (!isObjectId(room.id)) return "not_found";
     const { uploads, rooms } = this.models;
     return rooms.db.transaction(async (session) => {
-      const { _id, ...fields } = roomToDoc(room);
+      const doc = roomToDoc(room);
+      const { _id } = doc;
+      const fields = Object.fromEntries(changed.map((key) => [key, doc[key as keyof typeof doc]]));
       const owner = { _id, providerId: room.providerId, status: { $ne: "REMOVED" } };
       if (!(await rooms.exists(owner).session(session))) return "not_found" as const;
       if (added.length > 0) {
@@ -48,7 +51,7 @@ export class MongoListingRepository implements ListingRepository {
         if (count !== added.length) return "invalid_images" as const;
         await uploads.updateMany(candidates, { $unset: { expiresAt: 1 } }, { session });
       }
-      await rooms.replaceOne(owner, { _id, ...fields }, { session });
+      await rooms.updateOne(owner, { $set: fields }, { session });
       return "updated" as const;
     });
   }
