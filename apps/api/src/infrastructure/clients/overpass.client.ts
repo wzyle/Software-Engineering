@@ -5,7 +5,9 @@ import { haversineKm } from "../../modules/commute/geo.js";
 import { RequestSpacer } from "./request-spacer.js";
 
 export const RADIUS_METERS = 1000;
-export type NearbyCategory = "supermarket" | "gym" | "food";
+// About a 4 minute walk; closer than the general radius so the "near bus stop" tag stays meaningful.
+export const BUS_STOP_RADIUS_METERS = 300;
+export type NearbyCategory = "supermarket" | "gym" | "food" | "bus_stop";
 export interface NearbyPlace {
   id: string;
   name: string;
@@ -36,6 +38,7 @@ const result = z.object({
 });
 
 function categoryOf(tags: Record<string, string>): NearbyCategory | undefined {
+  if (tags.highway === "bus_stop") return "bus_stop";
   if (tags.shop === "supermarket") return "supermarket";
   if (tags.leisure === "fitness_centre" || tags.amenity === "gym" || tags.sport === "fitness")
     return "gym";
@@ -55,6 +58,7 @@ export class OverpassClient implements NearbyClient {
       nwr["shop"="supermarket"]${around};
       nwr["leisure"="fitness_centre"]${around};
       nwr["sport"="fitness"]${around};
+      node["highway"="bus_stop"](around:${BUS_STOP_RADIUS_METERS},${point.lat},${point.lng});
       nwr["amenity"~"^(gym|restaurant|cafe|fast_food|food_court)$"]${around};
     );out center;`;
     const raw = await this.spacer.run(() =>
@@ -75,10 +79,13 @@ export class OverpassClient implements NearbyClient {
       const { lat, lon } = element.center ?? element;
       const tags = element.tags ?? {};
       const category = categoryOf(tags);
-      const name = (tags["name:vi"] || tags.name || tags.brand)?.trim();
+      // Many OSM bus stops have no name; they still count.
+      const name =
+        (tags["name:vi"] || tags.name || tags.brand)?.trim() ||
+        (category === "bus_stop" ? "Trạm xe buýt" : undefined);
       if (lat === undefined || lon === undefined || !name || !category) continue;
       const distanceMeters = Math.round(haversineKm(point, { lat, lng: lon }) * 1000);
-      if (distanceMeters <= RADIUS_METERS)
+      if (distanceMeters <= (category === "bus_stop" ? BUS_STOP_RADIUS_METERS : RADIUS_METERS))
         places.push({ id: element.type + "/" + element.id, name, category, distanceMeters });
     }
     return places.sort((a, b) => a.distanceMeters - b.distanceMeters);
