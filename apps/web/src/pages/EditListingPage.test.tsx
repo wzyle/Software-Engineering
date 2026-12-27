@@ -114,7 +114,25 @@ describe("UC2.12 edit listing page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() => expect(updateListing).toHaveBeenCalled());
-    expect(vi.mocked(updateListing).mock.calls[0]?.[1]).not.toHaveProperty("location");
+    expect(vi.mocked(updateListing).mock.calls[0]?.[1]).toHaveProperty("location", null);
+  });
+
+  it("sends a null pin after Bỏ ghim so the old pin is not kept", async () => {
+    edit();
+    fireEvent.click(await screen.findByRole("button", { name: "Bỏ ghim" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(updateListing).toHaveBeenCalled());
+    expect(vi.mocked(updateListing).mock.calls[0]?.[1]).toHaveProperty("location", null);
+  });
+
+  it("does not multiply stored decimal amounts", async () => {
+    vi.mocked(getOwnListing).mockResolvedValueOnce({
+      ...owned,
+      room: { ...owned.room, fees: { ...owned.room.fees, electricity: 3.5 } },
+    });
+    edit();
+    await screen.findByLabelText(/tiêu đề/i);
+    expect((screen.getByLabelText(/^Điện/) as HTMLInputElement).value).toBe("4");
   });
 
   it("explains a listing that is not the owner's and asks a guest to sign in", async () => {
