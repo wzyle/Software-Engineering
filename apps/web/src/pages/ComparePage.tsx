@@ -145,6 +145,7 @@ export function ComparePage() {
         </div>
         <div className={styles.headActions}>
           <Button
+            data-test="compare-add"
             variant="secondary"
             iconLeft="add"
             disabled={!snapshot}
@@ -153,12 +154,22 @@ export function ComparePage() {
             Thêm phòng
           </Button>
           {rooms.length > 0 && (
-            <Button variant="secondary" iconLeft="map" onClick={() => setMap({ focusId: null })}>
+            <Button
+              data-test="compare-map"
+              variant="secondary"
+              iconLeft="map"
+              onClick={() => setMap({ focusId: null })}
+            >
               Xem bản đồ
             </Button>
           )}
           {compare.ids.length > 0 && (
-            <Button variant="tertiary" iconLeft="delete" onClick={compare.clear}>
+            <Button
+              data-test="compare-clear"
+              variant="tertiary"
+              iconLeft="delete"
+              onClick={compare.clear}
+            >
               Xóa tất cả
             </Button>
           )}

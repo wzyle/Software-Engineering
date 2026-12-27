@@ -16,7 +16,7 @@ export function RouteSummary({ title, mode, state, onRetry }: RouteSummaryProps)
   if (state.status === "idle") return null;
   const vehicle = TRAVEL_MODES.find((item) => item.mode === mode)?.label ?? "";
   return (
-    <div className={`${styles.room} ${styles.routeInfo}`} role="status">
+    <div className={`${styles.room} ${styles.routeInfo}`} data-test="route-summary" role="status">
       <div className={styles.roomName}>{title}</div>
       {state.status === "ready" && (
         <div>

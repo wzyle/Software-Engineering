@@ -177,7 +177,7 @@ Each test suite and coverage report runs with a single command from the reposito
 | Command | Description | Coverage Output Directory |
 |---|---|---|
 | `npm.cmd run test:cov` | Unit tests with V8 coverage (`Vitest + @vitest/coverage-v8`) for API and Web | `apps/api/coverage/unit/`<br>`apps/web/coverage/unit/` |
-| `npm.cmd run test:e2e` | Cypress E2E system tests (auto-starts API in memory mode and Web) | Terminal summary |
+| `npm.cmd run test:e2e` | Cypress E2E system tests (auto-starts API in memory mode and Web; image uploads are stubbed, no Cloudinary keys needed) | Terminal summary |
 | `npm.cmd run test:e2e:cov` | Cypress E2E system tests with system coverage (`c8` for API, `Istanbul` for Web) | `apps/api/coverage/system/`<br>`apps/web/coverage/system/` |
 
 Cypress tests are in `apps/web/cypress/e2e/`. `test:e2e` and `test:e2e:cov` start their own servers, so free ports `3000` and `5173` first. To use the Cypress window instead, run `dev:api` and `dev:web`, then `npm.cmd run cy:open --workspace @homie/web`.

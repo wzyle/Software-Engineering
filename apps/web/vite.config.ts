@@ -20,6 +20,8 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
+    // Reports written during a Cypress run must not reload the page under test.
+    watch: { ignored: ["**/coverage/**", "**/.nyc_output/**"] },
     proxy: {
       "/health": "http://127.0.0.1:3000",
       "/api/v1": "http://127.0.0.1:3000",
@@ -27,6 +29,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Coverage instrumentation makes the large form tests slower than the 5 s default.
+    testTimeout: 30_000,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",

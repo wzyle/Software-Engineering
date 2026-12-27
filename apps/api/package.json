@@ -21,7 +21,8 @@
     "test:mongo:demo": "vitest run --config vitest.mongo.config.ts demo",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
-    "start:cov": "cross-env GEMINI_API_KEY=\"\" c8 --reporter=text --reporter=html --reporter=json-summary --reports-dir=coverage/system node dist/server.js"
+    "start:cov": "cross-env GEMINI_API_KEY=\"\" CLOUDINARY_CLOUD_NAME=e2e CLOUDINARY_API_KEY=e2e CLOUDINARY_API_SECRET=e2e c8 --reporter=text --reporter=html --reporter=json-summary --reports-dir=coverage/system node --import ../../scripts/e2e-stubs.mjs dist/server.js",
+    "dev:e2e": "cross-env GEMINI_API_KEY=\"\" CLOUDINARY_CLOUD_NAME=e2e CLOUDINARY_API_KEY=e2e CLOUDINARY_API_SECRET=e2e DATA_SOURCE=memory tsx --import ../../scripts/e2e-stubs.mjs src/server.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",

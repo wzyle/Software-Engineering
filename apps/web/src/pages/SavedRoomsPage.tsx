@@ -66,7 +66,12 @@ export function SavedRoomsPage() {
         <p className="text-small muted">
           Chọn 2 đến {MAX_COMPARE_ROOMS} phòng còn trống để so sánh. Đã chọn {chosen.length}.
         </p>
-        <Button iconLeft="compare_arrows" disabled={chosen.length < 2} onClick={compare}>
+        <Button
+          data-test="compare-saved"
+          iconLeft="compare_arrows"
+          disabled={chosen.length < 2}
+          onClick={compare}
+        >
           So sánh
         </Button>
       </div>
@@ -108,6 +113,7 @@ function SavedRoomCard({ item, picked, full, onPick, onRemove }: SavedRoomCardPr
     <li className={styles.card} data-test="saved-room">
       <PhotoPlaceholder src={thumbnail ?? undefined} label={title} className={styles.photo} />
       <IconButton
+        data-test="remove-saved"
         icon="favorite"
         label={`Bỏ lưu ${title}`}
         variant="surface"
