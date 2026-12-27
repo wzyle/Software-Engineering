@@ -265,3 +265,125 @@ describe("UC2.14 provider listing endpoints", () => {
     expect(await repositories.rooms.findAll()).toEqual([]);
   });
 });
+
+describe("UC2.12 edit a listing", () => {
+  async function published(options: { geocode?: boolean } = {}) {
+    const context = await setup(options);
+    await context.uploadPhoto().expect(201);
+    const created = await context.post({ ...input, location, images: [context.photo] }).expect(201);
+    const id = created.body.room.id as string;
+    const patch = (body: object, token = "provider", roomId = id) =>
+      request(context.app)
+        .patch(`/api/v1/listings/${roomId}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(body);
+    return { ...context, id, patch };
+  }
+
+  it("returns the owner's form data with image references and hides it from others", async () => {
+    const { app, id, photo } = await published();
+    const own = await request(app)
+      .get(`/api/v1/me/listings/${id}`)
+      .set("Authorization", "Bearer provider")
+      .expect(200);
+    expect(own.body.images).toEqual([photo]);
+    expect(own.body.room).toMatchObject({ id, title: "Phòng mới HM-48" });
+    await request(app)
+      .get(`/api/v1/me/listings/${id}`)
+      .set("Authorization", "Bearer other")
+      .expect(404);
+    await request(app)
+      .get(`/api/v1/me/listings/${id}`)
+      .set("Authorization", "Bearer seeker")
+      .expect(403);
+  });
+
+  it("changes only the fields sent and keeps the rest", async () => {
+    const { id, patch, repositories, search } = await published();
+    const before = await repositories.rooms.findById(id);
+    const { body } = await patch({
+      price: 3_500_000,
+      fees: { water: 100_000 },
+      sourceUrl: "https://example.com/new",
+    }).expect(200);
+    expect(body.room).toMatchObject({
+      price: 3_500_000,
+      title: "Phòng mới HM-48",
+      fees: { water: 100_000, electricity: null },
+      source: { name: "Homie", url: "https://example.com/new" },
+      ...location,
+    });
+    expect(search).not.toHaveBeenCalled();
+    const after = await repositories.rooms.findById(id);
+    expect(after).toMatchObject({ providerId: "owner", images: before?.images });
+    expect(after?.updatedAt.getTime()).toBeGreaterThan(before?.updatedAt.getTime() ?? Infinity);
+  });
+
+  it("switches between AVAILABLE and RENTED and rejects REMOVED", async () => {
+    const { app, id, patch } = await published();
+    await patch({ status: "RENTED" })
+      .expect(200)
+      .expect(({ body }) => expect(body.room.status).toBe("RENTED"));
+    await request(app).get(`/api/v1/rooms/${id}`).expect(410);
+    await request(app)
+      .get(`/api/v1/me/listings/${id}`)
+      .set("Authorization", "Bearer provider")
+      .expect(200);
+    await patch({ status: "AVAILABLE" }).expect(200);
+    await patch({ status: "REMOVED" })
+      .expect(400)
+      .expect(({ body }) => expect(body.error.code).toBe("VALIDATION_ERROR"));
+    await patch({}).expect(400);
+    await patch({ providerId: "other" }).expect(400);
+    await patch({ sourceUrl: "not a link" }).expect(400);
+  });
+
+  it("geocodes a new address, accepts a pin, and keeps the old room on 422", async () => {
+    const { id, patch, repositories, search } = await published();
+    await patch({ address: "2 Hải Triều", district: "Quận 1" }).expect(200);
+    expect(search).not.toHaveBeenCalled();
+    await patch({ address: "2 Hải Triều, P. Bến Nghé" }).expect(200);
+    expect(search).toHaveBeenCalledTimes(1);
+
+    search.mockResolvedValueOnce([]);
+    await patch({ address: "99 Đường Không Có" })
+      .expect(422)
+      .expect(({ body }) => expect(body.error.code).toBe("LOCATION_UNRESOLVED"));
+    expect((await repositories.rooms.findById(id))?.address).toBe("2 Hải Triều, P. Bến Nghé");
+    const pin = { lat: 10.78, lng: 106.69 };
+    await patch({ address: "99 Đường Không Có", location: pin })
+      .expect(200)
+      .expect(({ body }) => expect(body.room).toMatchObject({ lat: pin.lat, lng: pin.lng }));
+  });
+
+  it("replaces images with new uploads and rejects references the owner did not upload", async () => {
+    const { id, patch, photo, upload, uploadPhoto, repositories } = await published();
+    const second = { publicId: "rooms/second", url: "https://res.cloudinary.com/test/second.png" };
+    upload.mockResolvedValueOnce(second);
+    await uploadPhoto().expect(201);
+    await patch({ images: [second, photo] })
+      .expect(200)
+      .expect(({ body }) => expect(body.room.images).toEqual([second.url, photo.url]));
+    expect((await repositories.rooms.findById(id))?.images).toEqual([
+      { ...second, order: 0 },
+      { ...photo, order: 1 },
+    ]);
+    const stranger = { publicId: "rooms/x", url: "https://res.cloudinary.com/test/x.png" };
+    await patch({ images: [stranger] }).expect(400);
+    await patch({ images: [] }).expect(400);
+    expect((await repositories.rooms.findById(id))?.images).toHaveLength(2);
+  });
+
+  it("answers 404 to another owner, a removed room or an unknown id, and 401 or 403 otherwise", async () => {
+    const { app, id, patch } = await published();
+    await patch({ price: 1 }, "other").expect(404);
+    await patch({ price: 1 }, "provider", "000000000000000000000999").expect(404);
+    await patch({ price: 1 }, "seeker").expect(403);
+    await request(app).patch(`/api/v1/listings/${id}`).send({ price: 1 }).expect(401);
+    await request(app)
+      .delete(`/api/v1/listings/${id}`)
+      .set("Authorization", "Bearer provider")
+      .expect(204);
+    await patch({ price: 1 }).expect(404);
+  });
+});

@@ -108,6 +108,7 @@ export function createContainer(options: ContainerOptions) {
     (config.cloudinary ? new CloudinaryListingPhotos(config.cloudinary) : undefined);
   const listingService = new ListingService(
     repositories.listings,
+    repositories.rooms,
     placeService,
     listingPhotos,
     newId,

@@ -18,4 +18,12 @@ export interface ListingRepository {
       images: Array<PhotoReference & { order: number }>;
     },
   ): Promise<boolean>;
+  /**
+   * Replaces the provider's room. `added` lists the images that are not on the stored room yet:
+   * each must be a live upload of that provider. Nothing changes when the result is not "updated".
+   */
+  replace(
+    room: Room & { providerId: string },
+    added: readonly PhotoReference[],
+  ): Promise<"updated" | "not_found" | "invalid_images">;
 }

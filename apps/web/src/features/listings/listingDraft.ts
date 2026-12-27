@@ -1,5 +1,6 @@
 import type { ListingInput } from "../../../../api/src/modules/listings/listing.schemas";
 import type { LatLng, RoomType } from "../../../../api/src/domain/room";
+import type { RoomDetailsDto } from "../../../../api/src/modules/rooms/room.mapper";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -175,4 +176,29 @@ export function validateListing(draft: ListingDraft, photos: ListingPhoto[]) {
     ...(location && { location }),
   };
   return { errors, fields };
+}
+
+const feeText = (value: number | null) => (value === null ? "" : withDots(value) || "0");
+
+/** Fills the form from a stored listing so the owner edits what is published. */
+export function draftFromRoom(room: RoomDetailsDto): ListingDraft {
+  return {
+    title: room.title,
+    address: room.address,
+    district: room.district,
+    price: withDots(room.price),
+    area: String(room.area),
+    roomType: room.roomType,
+    amenities: [...room.amenities],
+    rules: room.rules.join("\n"),
+    name: room.host.name,
+    phone: room.host.phone ?? "",
+    zalo: room.host.zalo ?? "",
+    source: room.source.url,
+    electricity: feeText(room.fees.electricity),
+    water: feeText(room.fees.water),
+    internet: feeText(room.fees.internet),
+    parking: feeText(room.fees.parking),
+    location: { lat: room.lat, lng: room.lng },
+  };
 }

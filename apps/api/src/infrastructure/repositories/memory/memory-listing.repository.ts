@@ -35,4 +35,20 @@ export class MemoryListingRepository implements ListingRepository {
     }
     return true;
   }
+
+  async replace(
+    room: Parameters<ListingRepository["replace"]>[0],
+    added: readonly PhotoReference[],
+  ): ReturnType<ListingRepository["replace"]> {
+    const stored = await this.rooms.findById(room.id);
+    if (!stored || stored.providerId !== room.providerId || stored.status === "REMOVED")
+      return "not_found";
+    const uploads = this.owned(added, room.providerId, room.updatedAt);
+    if (uploads.some((upload) => !upload)) return "invalid_images";
+    this.rooms.replace(room);
+    for (const upload of uploads) {
+      if (upload) delete upload.expiresAt;
+    }
+    return "updated";
+  }
 }

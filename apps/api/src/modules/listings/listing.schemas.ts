@@ -45,6 +45,18 @@ export const listingInput = z.strictObject({
   fees: z.strictObject({ electricity: fee, water: fee, internet: fee, parking: fee }).prefault({}),
 });
 
+/**
+ * PATCH body: any subset of ListingInput plus AVAILABLE or RENTED. REMOVED is rejected here,
+ * removal goes through DELETE. Zod still fills defaults, so the route keeps only the keys sent.
+ */
+export const listingPatch = z
+  .strictObject({
+    ...listingInput.shape,
+    status: z.enum(["AVAILABLE", "RENTED"]),
+  })
+  .partial();
+
 export type ListingInput = z.input<typeof listingInput>;
+export type ListingPatch = z.input<typeof listingPatch>;
 export type ValidatedListingInput = z.output<typeof listingInput>;
 export type PhotoReference = z.output<typeof photoReference>;
