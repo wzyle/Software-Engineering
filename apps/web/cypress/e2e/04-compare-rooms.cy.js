@@ -64,4 +64,14 @@ describe("Feature 4 - Compare rooms (UC2.8)", () => {
     cy.get(CARDS).eq(4).find('input[type="checkbox"]').should("not.be.checked");
     cy.contains("4/4 phòng").should("be.visible");
   });
+
+  it("HM-61 - the add-room dialog scrolls on a short screen", () => {
+    pick(2);
+    openComparison();
+    cy.viewport(1000, 360);
+    cy.contains("button", "Thêm phòng").click();
+    cy.get('[role="dialog"] input[type="checkbox"]').last().scrollIntoView().should("be.visible");
+    cy.get('[role="dialog"]').contains("button", "Xong").should("be.visible").click();
+    cy.get('[role="dialog"]').should("not.exist");
+  });
 });

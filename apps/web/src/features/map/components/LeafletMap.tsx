@@ -86,6 +86,8 @@ function FitBounds({
   useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize());
     observer.observe(map.getContainer());
+    // Leaflet 1.9.4 remove() leaves a running zoom's end timer armed; it then reads the removed pane.
+    map.once("unload", () => Object.assign(map, { _animatingZoom: false }));
     return () => observer.disconnect();
   }, [map]);
 
