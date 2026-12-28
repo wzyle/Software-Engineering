@@ -55,7 +55,7 @@ export class OverpassClient implements NearbyClient {
     private logger?: Logger,
   ) {}
 
-  private async query(url: string, data: string, backup: boolean) {
+  private async query(url: string, data: string, backup: boolean, timeoutMs: number) {
     try {
       const raw = await fetchJson(
         "overpass",
@@ -66,7 +66,7 @@ export class OverpassClient implements NearbyClient {
           headers: { "User-Agent": "Homie/0.5 (https://github.com/wzyle/Software-Engineering)" },
           body: new URLSearchParams({ data }),
         },
-        5000,
+        timeoutMs,
       );
       return result.parse(raw).elements;
     } catch (error) {
@@ -96,12 +96,16 @@ export class OverpassClient implements NearbyClient {
       node["highway"="bus_stop"]${box(BUS_STOP_RADIUS_METERS)};
       nwr["amenity"~"^(gym|restaurant|cafe|fast_food|food_court)$"]${bounds};
     );out center;`;
+    // Include queueing and both response bodies in the budget below the web's 15 s limit.
+    const deadline = Date.now() + 13_500;
+    const fallback = this.fallbackUrl === this.url ? undefined : this.fallbackUrl;
     const elements = await this.spacer.run(async () => {
       try {
-        return await this.query(this.url, data, false);
+        return await this.query(this.url, data, false, fallback ? 5000 : 9500);
       } catch (error) {
-        if (!this.fallbackUrl || this.fallbackUrl === this.url) throw error;
-        return this.query(this.fallbackUrl, data, true);
+        const remaining = deadline - Date.now();
+        if (!fallback || remaining <= 0) throw error;
+        return this.query(fallback, data, true, remaining);
       }
     });
     const places: NearbyPlace[] = [];
