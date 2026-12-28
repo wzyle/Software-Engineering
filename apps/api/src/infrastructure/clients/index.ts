@@ -1,3 +1,4 @@
+import type { Logger } from "../../common/logger.js";
 import { OverpassClient, type NearbyClient } from "./overpass.client.js";
 import type { AppConfig } from "../../config/env.js";
 import { HttpGeminiClient, type GeminiClient } from "./gemini.client.js";
@@ -27,10 +28,13 @@ export interface Clients {
   openGeocoding?: GeocodingClient | undefined;
 }
 
-export function createClients(config: AppConfig): Clients {
+export function createClients(config: AppConfig, logger?: Logger): Clients {
+  if (!config.overpassUrl) logger?.warn("Nearby places disabled by OVERPASS_URL");
   const timeout = config.externalTimeoutMs;
   return {
-    nearby: config.overpassUrl ? new OverpassClient(config.overpassUrl) : undefined,
+    nearby: config.overpassUrl
+      ? new OverpassClient(config.overpassUrl, fetch, config.overpassFallbackUrl, logger)
+      : undefined,
     gemini: config.geminiApiKey
       ? new HttpGeminiClient(config.geminiApiKey, config.geminiModel, config.geminiTimeoutMs)
       : undefined,

@@ -17,6 +17,7 @@ export interface AppConfig {
   /** undefined when NOMINATIM_URL is "off" */
   nominatimUrl: string | undefined;
   overpassUrl: string | undefined;
+  overpassFallbackUrl?: string;
   routingUrl: string | undefined;
   routingFootUrl: string | undefined;
   routingMinIntervalMs: number;
@@ -50,6 +51,7 @@ const schema = z
     OVERPASS_URL: z
       .union([z.literal("off"), z.url()])
       .default("https://overpass-api.de/api/interpreter"),
+    OVERPASS_FALLBACK_URL: z.union([z.literal("off"), z.url()]).optional(),
     ROUTING_URL: z.url().optional(),
     ROUTING_FOOT_URL: z.url().optional(),
     ROUTING_MIN_INTERVAL_MS: z.coerce.number().int().min(0).max(60000).default(1000),
@@ -110,6 +112,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       : {}),
     nominatimUrl: e.NOMINATIM_URL === "off" ? undefined : e.NOMINATIM_URL,
     overpassUrl: e.OVERPASS_URL === "off" ? undefined : e.OVERPASS_URL,
+    // A custom primary may be private. Never forward its queries elsewhere by default.
+    overpassFallbackUrl:
+      e.OVERPASS_FALLBACK_URL === "off"
+        ? undefined
+        : (e.OVERPASS_FALLBACK_URL ??
+          (e.OVERPASS_URL === "https://overpass-api.de/api/interpreter"
+            ? "https://maps.vk.com/osm/tools/overpass/api/interpreter"
+            : undefined)),
     routingUrl: e.ROUTING_URL,
     routingFootUrl: e.ROUTING_FOOT_URL,
     routingMinIntervalMs: e.ROUTING_MIN_INTERVAL_MS,

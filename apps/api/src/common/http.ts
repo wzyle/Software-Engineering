@@ -19,9 +19,10 @@ export async function fetchJson(
   init: RequestInit,
   timeoutMs: number,
 ): Promise<unknown> {
+  const signal = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
-    response = await fetchFn(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    response = await fetchFn(url, { ...init, signal });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     throw new ExternalServiceError(
@@ -33,6 +34,7 @@ export async function fetchJson(
   try {
     return await response.json();
   } catch {
+    if (signal.aborted) throw new ExternalServiceError(service, "timed out reading response");
     throw new ExternalServiceError(service, "response is not valid JSON");
   }
 }

@@ -1,3 +1,4 @@
+import { loadConfig } from "../../config/env.js";
 import request from "supertest";
 import { expect, it, vi } from "vitest";
 import { OverpassClient } from "../../infrastructure/clients/overpass.client.js";
@@ -124,4 +125,57 @@ it("does not present a partial Overpass timeout as an empty neighborhood", async
     Response.json({ remark: "timeout", elements: [] }),
   );
   await expect(client.find({ lat: 10, lng: 106 })).rejects.toThrow();
+});
+
+it("uses a public backup only for the default endpoint unless configured explicitly", () => {
+  expect(loadConfig({}).overpassFallbackUrl).toBe(
+    "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+  );
+  expect(loadConfig({ OVERPASS_FALLBACK_URL: "off" }).overpassFallbackUrl).toBeUndefined();
+  expect(loadConfig({ OVERPASS_URL: "https://private.test" }).overpassFallbackUrl).toBeUndefined();
+  expect(loadConfig({ OVERPASS_URL: "off" }).overpassUrl).toBeUndefined();
+});
+
+it.each([503, 200])(
+  "retries a failed or incomplete response (%i) once, preserving the request",
+  async (status) => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ remark: "timeout", elements: [] }, { status }))
+      .mockResolvedValueOnce(
+        Response.json({
+          elements: [
+            { type: "node", id: 5, lat: 10, lon: 106, tags: { amenity: "cafe", name: "Cafe" } },
+            {
+              type: "node",
+              id: 6,
+              lat: 10.008,
+              lon: 106.008,
+              tags: { amenity: "cafe", name: "Outside" },
+            },
+          ],
+        }),
+      );
+    const client = new OverpassClient("https://primary.test", fetchFn, "https://backup.test");
+    const places = await client.find({ lat: 10, lng: 106 });
+    expect(places.map((p) => p.name)).toEqual(["Cafe"]);
+    expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([
+      "https://primary.test",
+      "https://backup.test",
+    ]);
+    expect(String(fetchFn.mock.calls[1][1]?.body)).toBe(String(fetchFn.mock.calls[0][1]?.body));
+  },
+);
+
+it("does not retry valid empty data or turn a double outage into an empty result", async () => {
+  const fetchFn = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ elements: [] }))
+    .mockRejectedValue(new Error("offline"));
+  const create = () => new OverpassClient("https://primary.test", fetchFn, "https://backup.test");
+  const point = { lat: 10, lng: 106 };
+  await expect(create().find(point)).resolves.toEqual([]);
+  expect(fetchFn).toHaveBeenCalledTimes(1);
+  await expect(create().find(point)).rejects.toThrow();
+  expect(fetchFn).toHaveBeenCalledTimes(3);
 });
