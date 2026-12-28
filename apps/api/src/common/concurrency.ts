@@ -4,6 +4,7 @@ export async function mapWithConcurrency<T, R>(
   limit: number,
   worker: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> {
+  if (!(limit >= 1)) throw new RangeError(`limit must be at least 1, got ${limit}`);
   const results = new Array<R>(items.length);
   let next = 0;
   async function run(): Promise<void> {

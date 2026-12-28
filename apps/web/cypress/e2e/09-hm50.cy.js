@@ -77,7 +77,8 @@ describe("UC2.9 - Save room", () => {
       signedInResults(user);
       cy.get(CARDS).first().find('[data-test="save-toggle"]').click();
       cy.wait("@save").its("response.statusCode").should("eq", 204);
-      cy.contains("Đã lưu phòng").should("be.visible");
+      // Scoped: searching all 112 cards for the text starves the page until the 4 s toast is missed.
+      cy.contains('[role="status"]', "Đã lưu phòng").should("be.visible");
       cy.get(CARDS)
         .first()
         .find('[data-test="save-toggle"]')
