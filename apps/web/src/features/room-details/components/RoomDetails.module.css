@@ -44,6 +44,44 @@
   height: clamp(220px, 42vw, 460px);
 }
 
+.roomPhotoFill img {
+  object-fit: contain;
+}
+
+.photoThumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.photoThumbnail {
+  width: clamp(56px, 10vw, 88px);
+  padding: 2px;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.photoThumbnail[aria-pressed="true"] {
+  border-color: var(--color-accent);
+}
+
+.photoThumbnail:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.photoThumbnailFill {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--color-surface-tint);
+}
+
 .caption {
   position: absolute;
   left: 8px;

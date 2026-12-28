@@ -1,6 +1,6 @@
 # Homie · API Contract v0.5
 
-HM-41 · Sprint 5 · 10/12/2026
+[HM-41 · Sprint 5 · 10/12/2026](https://docs.google.com/document/d/11Xn3ez65jbCLdFXnAVLtK074zQhQJTk0/edit)
 
 ## Lịch sử phiên bản
 

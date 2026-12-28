@@ -38,7 +38,7 @@ npm.cmd run dev:demo
 npm.cmd run dev:web
 ```
 
-The demo database is `homie`; set `HOMIE_DEMO_DB_NAME` to `homie_demo_preview` or `homie_demo` to use another one. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
+For PA5, set `HOMIE_DEMO_DB_NAME=homie_demo` explicitly. Leaving it empty selects the legacy `homie` database. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
 
 Open [Homie](http://127.0.0.1:5173/). The Vite dev server proxies `/api/v1` to the API on port 3000.
 
