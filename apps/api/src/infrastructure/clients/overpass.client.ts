@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { fetchJson } from "../../common/http.js";
+import type { Logger } from "../../common/logger.js";
+import { ExternalServiceError, fetchJson } from "../../common/http.js";
 import type { LatLng } from "../../domain/room.js";
 import { haversineKm } from "../../modules/commute/geo.js";
 import { RequestSpacer } from "./request-spacer.js";
@@ -50,32 +51,61 @@ export class OverpassClient implements NearbyClient {
   constructor(
     private url: string,
     private fetchFn = fetch,
+    private fallbackUrl?: string,
+    private logger?: Logger,
   ) {}
 
-  async find(point: LatLng) {
-    const around = "(around:" + RADIUS_METERS + "," + point.lat + "," + point.lng + ")";
-    const data = `[out:json][timeout:7];(
-      nwr["shop"="supermarket"]${around};
-      nwr["leisure"="fitness_centre"]${around};
-      nwr["sport"="fitness"]${around};
-      node["highway"="bus_stop"](around:${BUS_STOP_RADIUS_METERS},${point.lat},${point.lng});
-      nwr["amenity"~"^(gym|restaurant|cafe|fast_food|food_court)$"]${around};
-    );out center;`;
-    const raw = await this.spacer.run(() =>
-      fetchJson(
+  private async query(url: string, data: string, backup: boolean) {
+    try {
+      const raw = await fetchJson(
         "overpass",
         this.fetchFn,
-        this.url,
+        url,
         {
           method: "POST",
           headers: { "User-Agent": "Homie/0.5 (https://github.com/wzyle/Software-Engineering)" },
           body: new URLSearchParams({ data }),
         },
-        9500,
-      ),
-    );
+        5000,
+      );
+      return result.parse(raw).elements;
+    } catch (error) {
+      const reason =
+        error instanceof ExternalServiceError
+          ? error.message
+          : error instanceof z.ZodError && error.issues.some((issue) => issue.path[0] === "remark")
+            ? "incomplete response"
+            : "invalid response";
+      this.logger?.warn({ backup, reason }, "Overpass lookup failed");
+      throw error;
+    }
+  }
+
+  async find(point: LatLng) {
+    // Use the spatial index, then discard corners outside each radius below.
+    const box = (radius: number) => {
+      const dy = radius / 110_000;
+      const dx = dy / Math.cos((point.lat * Math.PI) / 180);
+      return "(" + [point.lat - dy, point.lng - dx, point.lat + dy, point.lng + dx].join(",") + ")";
+    };
+    const bounds = box(RADIUS_METERS);
+    const data = `[out:json][timeout:4];(
+      nwr["shop"="supermarket"]${bounds};
+      nwr["leisure"="fitness_centre"]${bounds};
+      nwr["sport"="fitness"]${bounds};
+      node["highway"="bus_stop"]${box(BUS_STOP_RADIUS_METERS)};
+      nwr["amenity"~"^(gym|restaurant|cafe|fast_food|food_court)$"]${bounds};
+    );out center;`;
+    const elements = await this.spacer.run(async () => {
+      try {
+        return await this.query(this.url, data, false);
+      } catch (error) {
+        if (!this.fallbackUrl || this.fallbackUrl === this.url) throw error;
+        return this.query(this.fallbackUrl, data, true);
+      }
+    });
     const places: NearbyPlace[] = [];
-    for (const element of result.parse(raw).elements) {
+    for (const element of elements) {
       const { lat, lon } = element.center ?? element;
       const tags = element.tags ?? {};
       const category = categoryOf(tags);

@@ -48,7 +48,7 @@ export interface ContainerOptions {
 /** The composition root: the only place that knows which implementation backs each interface. */
 export function createContainer(options: ContainerOptions) {
   const { config, logger, repositories } = options;
-  const clients = options.clients ?? createClients(config);
+  const clients = options.clients ?? createClients(config, logger);
   const newId = options.newId ?? defaultNewId;
   const now = options.now ?? (() => new Date());
 
