@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
@@ -53,7 +52,6 @@ export function RoomColumn({
   onOpenMap,
 }: RoomColumnProps) {
   const [params] = useSearchParams();
-  const [phoneVisible, setPhoneVisible] = useState(false);
   const { fees } = room;
 
   return (
@@ -169,17 +167,6 @@ export function RoomColumn({
           Chi tiết phòng
           <span className="sr-only"> {room.name}</span>
         </LinkButton>
-        <Button
-          variant="secondary"
-          fullWidth
-          iconLeft="call"
-          onClick={() => setPhoneVisible(!phoneVisible)}
-        >
-          {phoneVisible ? room.phone : "Liên hệ chủ phòng"}
-        </Button>
-        {phoneVisible && (
-          <div className={`text-small muted ${styles.center}`}>{room.host} · chủ phòng</div>
-        )}
         <Button variant="tertiary" fullWidth iconLeft="map" onClick={() => onOpenMap(room.id)}>
           Xem bản đồ
         </Button>
