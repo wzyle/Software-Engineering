@@ -145,3 +145,54 @@ describe("UC2.12 edit listing page", () => {
     expect(getOwnListing).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("UC2.12 edit listing page - errors and leaving", () => {
+  it("shows a loading placeholder, then recovers from a failed load", async () => {
+    vi.mocked(getOwnListing).mockRejectedValueOnce(new ApiError(503));
+    edit();
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Chưa tải được tin. Vui lòng thử lại.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByLabelText(/tiêu đề/i)).toBeTruthy();
+    expect(getOwnListing).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns to the list from the failure message", async () => {
+    vi.mocked(getOwnListing).mockRejectedValueOnce(new ApiError(404));
+    edit();
+    fireEvent.click(await screen.findByRole("button", { name: "Về Tin của tôi" }));
+    expect(screen.getByRole("heading", { name: "Tin của tôi" })).toBeTruthy();
+  });
+
+  it("reports the token of an expired session", async () => {
+    vi.mocked(getOwnListing).mockRejectedValueOnce(new ApiError(401));
+    const onSessionExpired = vi.fn();
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <EditListingPage roomId="room-1" session={provider} onSessionExpired={onSessionExpired} />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledWith("fixture-token"));
+  });
+
+  it("leaves an unchanged form without asking and without saving", async () => {
+    edit();
+    await screen.findByLabelText(/tiêu đề/i);
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(await screen.findByRole("heading", { name: "Tin của tôi" })).toBeTruthy();
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+
+  it("keeps the edited values when the server refuses the change", async () => {
+    vi.mocked(updateListing).mockRejectedValueOnce(new ApiError(500));
+    edit();
+    fireEvent.change(await screen.findByLabelText(/giá thuê/i), { target: { value: "3500000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(await screen.findByText("Chưa lưu thay đổi được. Bạn có thể thử lại.")).toBeTruthy();
+    expect((screen.getByLabelText(/giá thuê/i) as HTMLInputElement).value).toBe("3.500.000");
+  });
+});
