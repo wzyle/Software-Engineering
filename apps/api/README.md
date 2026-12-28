@@ -23,7 +23,7 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 ## PA5 accounts and nearby places (HM-47)
 
-[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in memory for up to 24 hours. Reloading requires login. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
+[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in session storage for up to 24 hours. Reloading the same tab restores the session. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
 
 The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
 

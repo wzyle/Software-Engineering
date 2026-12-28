@@ -1,11 +1,12 @@
 import { SavedRoomsContext } from "@/hooks/useSavedRooms";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import type { Session } from "../../../../api/src/modules/auth/auth.service";
 import { useToast } from "@/hooks/useToast";
 import { ApiError, apiRequest } from "@/services/searchApi";
 import { AccountDialog } from "./AccountDialog";
+import { readSession, writeSession } from "./browserSession";
 import {
   AccountContext,
   type AccountView,
@@ -20,18 +21,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { notify } = useToast();
   const [view, setView] = useState<AccountView | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState(readSession);
   const [notice, setNotice] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [items, setItems] = useState<SavedItem[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Ignore late replies from a previous session. Credentials stay in this tab's memory.
-  const current = useRef<Session | null>(null);
+  // Ignore late replies from a previous session.
+  const current = useRef(session);
   const saving = useRef(new Set<string>());
 
   function reset(next: Session | null) {
     current.current = next;
+    writeSession(next);
     setSession(next);
     setItems(null);
     setNotice("");
@@ -91,6 +93,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(() => {
     if (session?.user.role === "ROOM_SEEKER") void loadSaved(session);
   }, [session, loadSaved]);
+  const loadRestoredAccount = useEffectEvent(() => {
+    const active = current.current;
+    if (active?.user.role === "ROOM_SEEKER" && pathname !== ROUTES.saved) void loadSaved(active);
+  });
+  useEffect(() => {
+    loadRestoredAccount();
+  }, []);
 
   async function save(active: Session, id: string, remove: boolean) {
     if (active.user.role !== "ROOM_SEEKER") {

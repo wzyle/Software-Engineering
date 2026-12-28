@@ -1,5 +1,4 @@
 // UC2.11 to UC2.14: the listing provider's own listings.
-// The session lives in the tab's memory, so every cy.visit starts as a guest.
 // The image store is stubbed by scripts/e2e-stubs.mjs; everything else is the real API.
 const PASSWORD = "Password1";
 // Signature bytes for the API upload in publish(); the UI picks the fixture file.
@@ -122,7 +121,6 @@ function fillForm(title) {
   addPhotos("room.png");
   field("name").type("Chị Lan");
   field("phone").type("0909412128");
-  field("source").type("https://example.com/post");
 }
 
 beforeEach(() => {
@@ -444,6 +442,45 @@ describe("UC2.14 - Submit listing", () => {
       });
       cy.contains("Đã đăng tin").should("be.visible");
       item(title).should("contain", "Còn trống");
+    });
+  });
+
+  it("publishes without either link and shows both photos to a signed-in seeker after reload", () => {
+    const title = unique("Phòng có hai ảnh");
+    cy.intercept("GET", "https://res.cloudinary.com/**", { fixture: "room.png" });
+    newUser().then((owner) => {
+      newUser("ROOM_SEEKER").then((seeker) => {
+        openPostForm(owner);
+        fillForm(title);
+        addPhotos("second.png");
+        pin();
+        field("source").should("have.value", "");
+        field("zalo").should("have.value", "");
+        field("submit").click();
+        publishedRoom().then((room) => {
+          expect(room.source.url).to.eq("");
+          expect(room.images).to.have.length(2);
+          item(title).should("be.visible");
+          cy.reload();
+          item(title).should("be.visible");
+          control("account-menu").click();
+          control("logout").click();
+          control("open-login").should("be.visible");
+          logIn(seeker);
+
+          cy.visit(`/phong/${room.id}`);
+          cy.reload();
+          control("account-menu").should("be.visible");
+          control("room-gallery-preview").find("img").should("have.attr", "src", room.images[0]);
+          control("room-gallery-thumbnail").should("have.length", 2).eq(1).click();
+          control("room-gallery-preview").find("img").should("have.attr", "src", room.images[1]);
+          control("room-gallery-preview")
+            .find("img")
+            .should(($image) => {
+              expect($image[0].naturalWidth).to.be.greaterThan(0);
+            });
+        });
+      });
     });
   });
 

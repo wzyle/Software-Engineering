@@ -220,7 +220,7 @@ describe("TitleBlock, photo, section and skeleton", () => {
   });
 
   it("captions a photo, and captions nothing when the room has none", () => {
-    const { container, rerender } = render(<RoomDetailsPhoto src={room.images[0]} />);
+    const { container, rerender } = render(<RoomDetailsPhoto images={room.images} />);
     expect(container.querySelector("img")?.getAttribute("src")).toBe(room.images[0]);
     expect(screen.getByText("Ảnh minh họa")).toBeTruthy();
     rerender(<RoomDetailsPhoto />);
@@ -229,9 +229,20 @@ describe("TitleBlock, photo, section and skeleton", () => {
   });
 
   it("falls back to the placeholder when the photo cannot be loaded", () => {
-    const { container } = render(<RoomDetailsPhoto src="https://example.test/broken.png" />);
+    const { container } = render(<RoomDetailsPhoto images={["https://example.test/broken.png"]} />);
     fireEvent.error(container.querySelector("img")!);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("shows the selected image from an ordered gallery", () => {
+    const images = ["https://example.test/cover.png", "https://example.test/room.png"];
+    render(<RoomDetailsPhoto images={images} />);
+    expect(screen.getByRole("img", { name: "Ảnh phòng 1" }).getAttribute("src")).toBe(images[0]);
+    const second = screen.getByRole("button", { name: "Xem ảnh 2 trên 2" });
+    fireEvent.click(second);
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("img", { name: "Ảnh phòng 2" }).getAttribute("src")).toBe(images[1]);
+    expect(screen.getByText("Ảnh 2 / 2")).toBeTruthy();
   });
 
   it("titles a section and announces loading", () => {

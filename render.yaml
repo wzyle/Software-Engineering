@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: homie-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: CYPRESS_INSTALL_BINARY=0 npm ci --include=dev && npm run build --workspace @homie/api
+    startCommand: npm run start --workspace @homie/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_SOURCE
+        value: mongo
+      - key: MONGODB_DB_NAME
+        value: homie_demo
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+  - type: web
+    name: homie-web
+    runtime: static
+    buildCommand: CYPRESS_INSTALL_BINARY=0 npm ci --include=dev && npm run build --workspace @homie/web
+    staticPublishPath: ./apps/web/dist
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: VITE_API_ORIGIN
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

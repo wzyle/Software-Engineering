@@ -1,5 +1,4 @@
 // UC2.9, UC2.10 and UC2.15. Case IDs match the PA5 test case sheet.
-// The session lives in the tab's memory, so every cy.visit starts as a guest.
 import { CARDS } from "../support/helpers";
 
 const PASSWORD = "Password1";
@@ -88,7 +87,7 @@ describe("UC2.9 - Save room", () => {
     });
   });
 
-  it("UC2.9-02 keeps a room saved from its details after a new session", () => {
+  it("UC2.9-02 keeps a room saved from its details after reload", () => {
     newSeeker().then((user) => {
       signedInResults(user);
       cy.intercept("GET", "**/api/v1/rooms/*/nearby", { radiusMeters: 1000, items: [] });
@@ -97,7 +96,7 @@ describe("UC2.9 - Save room", () => {
       cy.wait("@save").its("response.statusCode").should("eq", 204);
       saveButton().should("contain", "Đã lưu");
       cy.reload();
-      logIn(user);
+      control("account-menu").should("be.visible");
       saveButton().should("contain", "Đã lưu");
       openSaved();
       control("saved-room").should("have.length", 1);
@@ -161,7 +160,7 @@ describe("UC2.10 - View saved rooms", () => {
     });
   });
 
-  it("UC2.10-02 shows the same rooms in a new session and opens one", () => {
+  it("UC2.10-02 restores the signed-in shortlist after reload and opens a room", () => {
     newSeeker().then((user) => {
       rooms().then(([first, second]) => {
         api(user, "PUT", `/me/saved-rooms/${first.id}`);
@@ -171,8 +170,7 @@ describe("UC2.10 - View saved rooms", () => {
         openSaved();
         control("saved-room").should("have.length", 2);
         cy.reload();
-        cy.contains("Vui lòng đăng nhập để tiếp tục.").should("be.visible");
-        logIn(user);
+        control("account-menu").should("be.visible");
         control("saved-room").should("have.length", 2);
         cy.contains('[data-test="saved-room"] a', first.title).click();
         cy.location("pathname").should("eq", `/phong/${first.id}`);
@@ -191,7 +189,13 @@ describe("UC2.10 - View saved rooms", () => {
           openSaved();
           control("saved-room").should("have.length", 1).and("contain", first.title);
           cy.reload();
+          control("saved-room").should("have.length", 1).and("contain", first.title);
+          control("account-menu").click();
+          control("logout").click();
+          control("open-login").should("be.visible");
           logIn(b);
+          openSaved();
+          cy.reload();
           control("saved-room").should("have.length", 1).and("contain", second.title);
         });
       });

@@ -138,7 +138,7 @@ export class ListingService {
       ...(changes.fees && { fees: { ...room.fees, ...changes.fees } }),
       ...((relocate || changes.location) && { location }),
       ...(changes.sourceUrl !== undefined && {
-        source: { ...room.source, url: changes.sourceUrl },
+        source: { ...room.source, url: changes.sourceUrl ?? "" },
       }),
       ...(images && { images }),
       updatedAt: this.now(),

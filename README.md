@@ -22,6 +22,8 @@ Homie helps people find and compare rental rooms in Ho Chi Minh City. It has a R
 
 <https://software-engineering-beta-fawn.vercel.app>
 
+[Deploy on Render (Vietnamese)](docs/RENDER.vi.md)
+
 This link currently serves the web app only. **No API is deployed**, so search, accounts and other data features do not work there. Run the project locally to try them.
 
 ## Repository structure

@@ -15,7 +15,11 @@ export function RoomDetailsPhoto({ images = [] }: { images?: readonly string[] }
           label={src ? `Ảnh phòng ${index + 1}` : undefined}
           className={styles.roomPhotoFill}
         />
-        {src && <figcaption className={`text-caption ${styles.caption}`}>Ảnh minh họa</figcaption>}
+        {src && (
+          <figcaption className={`text-caption ${styles.caption}`} aria-live="polite">
+            {images.length > 1 ? `Ảnh ${index + 1} / ${images.length}` : "Ảnh minh họa"}
+          </figcaption>
+        )}
       </figure>
       {images.length > 1 && (
         <div className={styles.photoThumbnails}>
@@ -29,7 +33,7 @@ export function RoomDetailsPhoto({ images = [] }: { images?: readonly string[] }
               aria-pressed={photoIndex === index}
               onClick={() => setSelectedIndex(photoIndex)}
             >
-              <img src={image} alt="" loading="lazy" className={styles.photoThumbnailFill} />
+              <PhotoPlaceholder src={image} iconSize={18} className={styles.photoThumbnailFill} />
             </button>
           ))}
         </div>

@@ -22,6 +22,8 @@ Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Dự án
 
 <https://software-engineering-beta-fawn.vercel.app>
 
+[Triển khai trên Render](docs/RENDER.vi.md)
+
 Liên kết này hiện chỉ chạy phần web. **Chưa triển khai API**, nên tìm kiếm, tài khoản và các tính năng cần dữ liệu không hoạt động ở đó. Hãy chạy dự án trên máy để dùng thử.
 
 ## Cấu trúc thư mục

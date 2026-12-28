@@ -68,12 +68,13 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   Object.assign(dialogPrototype, { showModal, close });
   mock.mockReset();
   vi.unstubAllGlobals();
 });
 
-it("resumes a save on the same search, uses Bearer, then logs out without persisting the token", async () => {
+it("resumes a save on the same search, uses Bearer, and clears the tab session on logout", async () => {
   mock
     .mockResolvedValueOnce(Response.json(session))
     .mockResolvedValueOnce(new Response(null, { status: 204 }))
@@ -100,13 +101,15 @@ it("resumes a save on the same search, uses Bearer, then logs out without persis
     "/api/v1/me/saved-rooms/r1",
     { method: "PUT", headers: { Authorization: "Bearer memory-only" } },
   ]);
-  expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(session.accessToken);
+  expect(JSON.stringify(localStorage)).not.toContain(session.accessToken);
+  expect(JSON.stringify(sessionStorage)).toContain(session.accessToken);
   click("Tài khoản");
   choose("Đăng xuất");
   await screen.findByText("Đăng ký");
   // Sign-out navigates after the logout request settles, so wait for it.
   expect(await screen.findByText("/")).toBeTruthy();
   expect(mock.mock.calls[3][1].body).toBeUndefined();
+  expect(JSON.stringify(sessionStorage)).not.toContain(session.accessToken);
   expect(screen.getByText("Lưu")).toBeTruthy();
 });
 
