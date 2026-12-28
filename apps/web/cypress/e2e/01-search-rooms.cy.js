@@ -31,8 +31,8 @@ describe("Feature 1 - Search rooms (UC2.5)", () => {
     cy.budgetBox().should("have.value", "5.000.000");
     cy.searchFromHome("phòng dưới 4 triệu");
     cy.budgetBox().should("have.value", "4.000.000");
-    cy.budgetBox().clear();
-    cy.budgetBox().type("3500000");
+    cy.get(CARDS).first().should("be.visible");
+    cy.budgetBox().should("be.enabled").type("{selectall}3500000");
     cy.contains("aside button", "Máy lạnh").click();
     cy.budgetBox().should("have.value", "3.500.000");
     // Phân tích needs a destination (noted as a correction in the PA4 result of SR34)

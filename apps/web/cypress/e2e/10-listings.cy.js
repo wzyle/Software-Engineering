@@ -32,13 +32,17 @@ const api = (user, method, url, body, failOnStatusCode = true) =>
   });
 
 // Publishes through the real upload and create endpoints.
-function publish(user, title = unique("Phòng kiểm thử")) {
+function publish(user, title = unique("Phòng kiểm thử"), photoCount = 1) {
   return cy.then(async () => {
     const headers = { Authorization: `Bearer ${user.accessToken}` };
-    const form = new FormData();
-    form.set("file", new Blob([PNG], { type: "image/png" }), "room.png");
-    const uploaded = await fetch("/api/v1/uploads", { method: "POST", headers, body: form });
-    expect(uploaded.status).to.eq(201);
+    const images = [];
+    for (let index = 0; index < photoCount; index += 1) {
+      const form = new FormData();
+      form.set("file", new Blob([PNG], { type: "image/png" }), `room-${index}.png`);
+      const uploaded = await fetch("/api/v1/uploads", { method: "POST", headers, body: form });
+      expect(uploaded.status).to.eq(201);
+      images.push(await uploaded.json());
+    }
     const created = await fetch("/api/v1/listings", {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
@@ -49,7 +53,7 @@ function publish(user, title = unique("Phòng kiểm thử")) {
         price: 3800000,
         area: 22,
         roomType: "PHONG_TRO",
-        images: [await uploaded.json()],
+        images,
         host: { name: "Chị Lan", phone: "0909412128" },
         location: { lat: 10.776, lng: 106.667 },
         sourceUrl: "https://example.com/post",
@@ -126,6 +130,52 @@ function fillForm(title) {
 beforeEach(() => {
   cy.intercept("GET", "https://res.cloudinary.com/**", { body: "" });
   cy.intercept("GET", "**/api/v1/rooms/*/nearby", { radiusMeters: 1000, items: [] });
+});
+
+it("keeps a tall cover from stretching search cards and changes each comparison photo independently", () => {
+  const imageResponse = (width, height) => ({
+    headers: { "content-type": "image/svg+xml" },
+    body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#946600"/></svg>`,
+  });
+  const resultCard = (room) => cy.get(`article:has(a[href^="/phong/${room.id}"])`);
+  const column = (room) => cy.get(`article[aria-label="${room.title}"]`);
+
+  newUser().then((owner) => {
+    publish(owner, unique("Phòng ảnh dọc"), 2).then((portrait) => {
+      publish(owner, unique("Phòng ảnh ngang"), 2).then((landscape) => {
+        cy.intercept("GET", "https://res.cloudinary.com/**", imageResponse(640, 320));
+        cy.intercept("GET", portrait.images[0], imageResponse(320, 880));
+        cy.request("POST", "/api/v1/searches", { budget: 1_000_000_000 }).then(({ body }) => {
+          cy.visit(`/tim-phong?searchId=${body.searchId}`);
+        });
+        resultCard(portrait)
+          .scrollIntoView()
+          .find("img")
+          .should(($image) => expect($image[0].naturalHeight).to.eq(880));
+        resultCard(landscape)
+          .scrollIntoView()
+          .find("img")
+          .should(($image) => expect($image[0].naturalHeight).to.eq(320));
+        resultCard(portrait).then(($portrait) => {
+          resultCard(landscape).should(($landscape) => {
+            const portraitHeight = $portrait[0].getBoundingClientRect().height;
+            const landscapeHeight = $landscape[0].getBoundingClientRect().height;
+            expect(portraitHeight).to.be.closeTo(landscapeHeight, 2);
+          });
+        });
+        resultCard(portrait).find('input[type="checkbox"]').check();
+        resultCard(landscape).find('input[type="checkbox"]').check();
+        cy.contains("button", "Xem so sánh").click();
+        column(portrait).find("img").should("have.attr", "src", portrait.images[0]);
+        column(landscape).find("img").should("have.attr", "src", landscape.images[0]);
+        column(portrait).find('[aria-label="Ảnh tiếp theo"]').click();
+        column(portrait).find("img").should("have.attr", "src", portrait.images[1]);
+        column(landscape).find("img").should("have.attr", "src", landscape.images[0]);
+        column(portrait).find('[aria-label="Ảnh trước"]').click();
+        column(portrait).find("img").should("have.attr", "src", portrait.images[0]);
+      });
+    });
+  });
 });
 
 describe("UC2.11 - View my listings", () => {
@@ -237,6 +287,25 @@ describe("UC2.12 - Edit listing", () => {
         cy.contains("Nhập giá thuê.").should("be.visible");
         cy.contains("Còn 2 mục cần sửa").should("be.visible");
         cy.get("@update.all").should("have.length", 0);
+      });
+    });
+  });
+
+  it("clears the original post link and keeps it empty after reopening the edit form", () => {
+    newUser().then((owner) => {
+      publish(owner).then((room) => {
+        signedInListings(owner);
+        openEdit(room.title);
+        field("source").should("have.value", room.source.url).clear();
+        field("submit").should("be.enabled").click();
+        cy.wait("@update").then(({ request, response }) => {
+          expect(request.body.sourceUrl).to.eq(null);
+          expect(response.statusCode).to.eq(200);
+          expect(response.body.room.source.url).to.eq("");
+        });
+        openEdit(room.title);
+        field("source").should("have.value", "");
+        field("zalo").should("have.value", "");
       });
     });
   });
@@ -460,16 +529,21 @@ describe("UC2.14 - Submit listing", () => {
         publishedRoom().then((room) => {
           expect(room.source.url).to.eq("");
           expect(room.images).to.have.length(2);
+          expect(room.images[0]).not.to.eq(room.images[1]);
           item(title).should("be.visible");
           cy.reload();
           item(title).should("be.visible");
           control("account-menu").click();
           control("logout").click();
           control("open-login").should("be.visible");
+          cy.reload();
+          control("open-login").should("be.visible");
           logIn(seeker);
 
           cy.visit(`/phong/${room.id}`);
+          cy.intercept("GET", "**/api/v1/me/saved-rooms").as("restoredSavedRooms");
           cy.reload();
+          cy.wait("@restoredSavedRooms");
           control("account-menu").should("be.visible");
           control("room-gallery-preview").find("img").should("have.attr", "src", room.images[0]);
           control("room-gallery-thumbnail").should("have.length", 2).eq(1).click();
@@ -479,6 +553,14 @@ describe("UC2.14 - Submit listing", () => {
             .should(($image) => {
               expect($image[0].naturalWidth).to.be.greaterThan(0);
             });
+          control("room-gallery-thumbnail").eq(0).click();
+          control("room-gallery-preview").find("img").should("have.attr", "src", room.images[0]);
+
+          control("save-room").filter(":visible").click();
+          control("save-room").filter(":visible").should("contain", "Đã lưu");
+          cy.reload();
+          control("account-menu").should("be.visible");
+          control("save-room").filter(":visible").should("contain", "Đã lưu");
         });
       });
     });

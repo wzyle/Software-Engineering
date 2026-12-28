@@ -67,6 +67,9 @@ describe("HM-47 - Accounts (UC2.1-2.4)", () => {
   it("UC2.1 - rejects a mismatched confirmation and offers login for an existing email", () => {
     const email = register("ROOM_SEEKER");
     cy.reload();
+    accountMenu();
+    control("logout").click();
+    control("open-login").should("be.visible");
     control("open-register").click();
     cy.get('dialog input[name="fullName"]').type("Minh");
     cy.get('dialog input[name="passwordConfirmation"]').type("Password2", { log: false });
