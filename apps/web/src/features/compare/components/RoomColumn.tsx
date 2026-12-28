@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes";
 import { Button } from "@/components/ui/Button";
@@ -52,15 +53,17 @@ export function RoomColumn({
   onOpenMap,
 }: RoomColumnProps) {
   const [params] = useSearchParams();
-  const { fees } = room;
+  const [selectedPhoto, setSelectedPhoto] = useState(0);
+  const { fees, images } = room;
+  const photoIndex = selectedPhoto < images.length ? selectedPhoto : 0;
 
   return (
     <article className={styles.card} aria-label={room.name}>
       <section>
         <div className={styles.photo}>
           <PhotoPlaceholder
-            src={room.images[0]}
-            label="Ảnh minh họa"
+            src={images[photoIndex]}
+            label={images.length > 1 ? `Ảnh phòng ${photoIndex + 1}` : "Ảnh minh họa"}
             className={styles.photoFill}
           />
           <IconButton
@@ -72,6 +75,25 @@ export function RoomColumn({
             onClick={() => onRemove(room.id)}
           />
         </div>
+        {images.length > 1 && (
+          <div className={styles.photoNavigation} role="group" aria-label={`Ảnh của ${room.name}`}>
+            <IconButton
+              icon="chevron_left"
+              label="Ảnh trước"
+              size={40}
+              onClick={() => setSelectedPhoto((photoIndex + images.length - 1) % images.length)}
+            />
+            <span className="text-small" aria-live="polite">
+              Ảnh {photoIndex + 1} / {images.length}
+            </span>
+            <IconButton
+              icon="chevron_right"
+              label="Ảnh tiếp theo"
+              size={40}
+              onClick={() => setSelectedPhoto((photoIndex + 1) % images.length)}
+            />
+          </div>
+        )}
         <div className={styles.head}>
           {tags.length > 0 && (
             <div className={styles.tags}>
