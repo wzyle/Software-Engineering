@@ -59,10 +59,9 @@ describe("UC2.8 - Compare rooms, views and map", () => {
     control("map-dialog").should("not.exist");
   });
 
-  it("UC2.8-08 shows the contact of a compared room only on request", () => {
-    cy.get(COLUMNS).first().should("not.contain", "chủ phòng ·");
-    cy.get(COLUMNS).first().contains("button", "Liên hệ chủ phòng").click();
-    cy.get(COLUMNS).first().should("contain", "· chủ phòng");
+  it("UC2.8-08 offers no landlord contact, only the link to the room details", () => {
+    cy.get(COLUMNS).first().should("contain", "Chi tiết phòng");
+    cy.get(COLUMNS).should("not.contain", "Liên hệ chủ phòng");
   });
 });
 
