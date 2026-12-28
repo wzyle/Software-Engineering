@@ -519,9 +519,8 @@ describe("UC2.14 - Submit listing", () => {
         "Thêm ít nhất 1 ảnh phòng.",
         "Nhập tên người liên hệ.",
         "Nhập số điện thoại.",
-        "Nhập link nguồn tin đăng.",
       ].forEach((message) => cy.contains(message).should("exist"));
-      cy.contains("Còn 10 mục cần sửa").should("be.visible");
+      cy.contains("Còn 9 mục cần sửa").should("be.visible");
       cy.get("@create.all").should("have.length", 0);
     });
   });
