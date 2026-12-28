@@ -131,6 +131,7 @@ export const FIELD_SECTION: Record<keyof ListingErrors, 1 | 2 | 3> = {
 export function validateListing(draft: ListingDraft, photos: ListingPhoto[]) {
   const { title, address, district, area, price, roomType, name, location, rules } = draft;
   const phone = draft.phone.replace(/\s/g, "");
+  const sourceUrl = draft.source.trim();
   const areaValue = Number(area.trim().replace(",", "."));
   const priceValue = money(price) ?? 0;
   const errors: ListingErrors = {};
@@ -147,8 +148,7 @@ export function validateListing(draft: ListingDraft, photos: ListingPhoto[]) {
   if (!name.trim()) errors.name = "Nhập tên người liên hệ.";
   if (!phone) errors.phone = "Nhập số điện thoại.";
   else if (!PHONE.test(phone)) errors.phone = "Số điện thoại cần 10 chữ số, bắt đầu bằng 0.";
-  if (!draft.source.trim()) errors.source = "Nhập link nguồn tin đăng.";
-  else if (!LINK.test(draft.source.trim())) errors.source = "Link chưa đúng định dạng.";
+  if (sourceUrl && !LINK.test(sourceUrl)) errors.source = "Link chưa đúng định dạng.";
 
   if (!roomType || Object.keys(errors).length > 0) return { errors };
   const fields: ListingFields = {
@@ -167,8 +167,8 @@ export function validateListing(draft: ListingDraft, photos: ListingPhoto[]) {
           .filter(Boolean),
       ),
     ],
-    host: { name: name.trim(), phone, zalo: draft.zalo.trim() },
-    sourceUrl: draft.source.trim(),
+    host: { name: name.trim(), phone, ...(draft.zalo.trim() && { zalo: draft.zalo.trim() }) },
+    ...(sourceUrl && { sourceUrl }),
     fees: {
       electricity: money(draft.electricity),
       water: money(draft.water),

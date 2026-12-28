@@ -272,9 +272,13 @@ describe("RoomColumn - errors", () => {
 
   it("falls back to the placeholder when the photo fails to load", () => {
     show();
-    fireEvent.error(screen.getByRole("img"));
+    fireEvent.error(screen.getByRole("img", { name: "Ảnh phòng 1" }));
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText("Ảnh minh họa")).toBeTruthy();
+    expect(screen.getByText("Ảnh phòng 1")).toBeTruthy();
+    fireEvent.click(button("Ảnh tiếp theo"));
+    expect(screen.getByRole("img", { name: "Ảnh phòng 2" }).getAttribute("src")).toBe(
+      ROOM.images[1],
+    );
   });
 
   // Homie does not contact the host. The phone number is only on the room details page.

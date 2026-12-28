@@ -171,7 +171,7 @@ function RoomDetailsContent({
         </Link>
       </div>
       <div className={styles.gallery}>
-        <RoomDetailsPhoto src={room.images[0]} />
+        <RoomDetailsPhoto key={room.id} images={room.images} />
       </div>
       <div className={styles.layout}>
         <div>

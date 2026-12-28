@@ -23,7 +23,7 @@ The API works with **no MongoDB, no Gemini key and no Mapbox token**: `DATA_SOUR
 
 ## PA5 accounts and nearby places (HM-47)
 
-[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in memory for up to 24 hours. Reloading requires login. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
+[Contract v0.5](../../docs/API-CONTRACT-v0.5.md) covers registration, email and password login, logout and password changes. The web keeps the opaque Bearer token in session storage for up to 24 hours. Reloading the same tab restores the session. Password changes revoke all sessions. A guest saving a room can authenticate in place and resume the save. Room seekers can open their saved rooms from the main navigation.
 
 The existing Atlas cluster uses `homie` for development (`DATA_SOURCE=mongo`, `MONGODB_URI`, `MONGODB_DB_NAME=homie`), `homie_test` for tests (`MONGODB_TEST_URI`) and `homie_demo` for demos. Keep all URIs in the ignored API environment. The existing startup path initializes indexes on `users`, `sessions` and `savedRooms` as well as the PA4 collections. A memory fallback loses accounts when the API restarts. Check `/health` before using persistent data.
 
@@ -38,7 +38,7 @@ npm.cmd run dev:demo
 npm.cmd run dev:web
 ```
 
-The demo database is `homie`; set `HOMIE_DEMO_DB_NAME` to `homie_demo_preview` or `homie_demo` to use another one. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
+For PA5, set `HOMIE_DEMO_DB_NAME=homie_demo` explicitly. Leaving it empty selects the legacy `homie` database. **Check which data you are on:** [/health](http://127.0.0.1:3000/health) returns `dataSource`. If the connection string is missing or Atlas cannot be reached, the API logs `MONGODB IS NOT IN USE` with the reason and serves the in-memory sample data.
 
 Open [Homie](http://127.0.0.1:5173/). The Vite dev server proxies `/api/v1` to the API on port 3000.
 

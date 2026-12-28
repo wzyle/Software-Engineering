@@ -267,17 +267,21 @@ describe("UC2.12 and UC2.14 - Remaining listing cases", () => {
           openMyListings();
           cy.contains("main a", "Đăng phòng mới").click();
         };
+        const logOut = () => {
+          control("account-menu").click();
+          control("logout").click();
+          control("open-login").should("be.visible");
+        };
         cy.visit("/");
         logIn(first);
         openForm();
         field("title").type(title);
-        // A visit ends the session, which only lives in the memory of the tab.
-        cy.visit("/");
+        logOut();
         logIn(second);
         openForm();
         field("title").should("have.value", "");
         cy.contains("Đã mở lại bản nháp").should("not.exist");
-        cy.visit("/");
+        logOut();
         logIn(first);
         openForm();
         field("title").should("have.value", title);

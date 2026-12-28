@@ -22,6 +22,8 @@ Homie giúp người dùng tìm và so sánh phòng trọ tại TP.HCM. Dự án
 
 <https://software-engineering-beta-fawn.vercel.app>
 
+[Triển khai trên Render](docs/RENDER.vi.md)
+
 Liên kết này hiện chỉ chạy phần web. **Chưa triển khai API**, nên tìm kiếm, tài khoản và các tính năng cần dữ liệu không hoạt động ở đó. Hãy chạy dự án trên máy để dùng thử.
 
 ## Cấu trúc thư mục
@@ -129,7 +131,7 @@ Chạy frontend trong cửa sổ PowerShell thứ hai, cũng từ thư mục g�
 npm.cmd run dev:web
 ```
 
-Mở [Homie](http://127.0.0.1:5173/). Vite chuyển `/api/v1` và `/health` tới backend ở cổng 3000. Để chạy demo với Atlas, cấu hình `HOMIE_DEMO_MONGODB_URI` trong `apps/api/.env` (file không đưa vào Git) và chạy `npm.cmd run dev:demo` ở terminal API. Lệnh này chọn database `homie`. [Cấu hình database demo](apps/api/README.md#run-the-atlas-demo)
+Mở [Homie](http://127.0.0.1:5173/). Vite chuyển `/api/v1` và `/health` tới backend ở cổng 3000. Để chạy demo với Atlas, cấu hình `HOMIE_DEMO_MONGODB_URI` trong `apps/api/.env` (file không đưa vào Git) và chạy `npm.cmd run dev:demo` ở terminal API. Với PA5, đặt `HOMIE_DEMO_DB_NAME=homie_demo` để dùng dữ liệu demo riêng. [Cấu hình database demo](apps/api/README.md#run-the-atlas-demo)
 
 Setup mặc định chạy được mà không cần file môi trường. Web dùng cổng `5173`, API dùng cổng `3000`.
 

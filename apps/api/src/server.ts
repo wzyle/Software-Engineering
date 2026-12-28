@@ -19,6 +19,15 @@ async function main(): Promise<void> {
   const { config } = startup;
   const logger = createLogger(config.logLevel);
   const data = await createDataLayer(startup, logger);
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.DATA_SOURCE?.trim() === "mongo" &&
+    data.dataSource !== "mongo"
+  ) {
+    throw new Error(
+      "MongoDB is required in production. Check the database configuration and access.",
+    );
+  }
   // A connection lost later must not end the process; requests answer 500 until it is back.
   process.on("unhandledRejection", (reason) =>
     logger.error({ err: reason }, "unhandled rejection"),

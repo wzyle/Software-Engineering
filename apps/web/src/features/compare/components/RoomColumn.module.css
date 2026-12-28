@@ -35,6 +35,18 @@
   aspect-ratio: 4 / 3;
 }
 
+.photoFill img {
+  object-fit: contain;
+}
+
+.photoNavigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
 .remove {
   position: absolute;
   top: 6px;

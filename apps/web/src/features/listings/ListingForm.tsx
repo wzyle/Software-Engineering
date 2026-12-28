@@ -670,7 +670,6 @@ export function ListingForm({
               onChange={(e) => update("zalo", e.target.value)}
             />
             <Input
-              required
               data-test="listing-source"
               label="Link nguồn tin đăng"
               iconLeft="link"
@@ -678,7 +677,7 @@ export function ListingForm({
               placeholder="https://"
               value={draft.source}
               error={errors.source}
-              helper="Link bài đăng gốc của phòng này."
+              helper="Link bài đăng gốc của phòng này (không bắt buộc)."
               onChange={(e) => update("source", e.target.value)}
             />
           </section>

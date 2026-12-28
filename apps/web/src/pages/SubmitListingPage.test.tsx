@@ -193,7 +193,7 @@ describe("UC2.14 submit listing page", () => {
     submit();
     expect(screen.getByText("Nhập tiêu đề tin đăng.")).toBeTruthy();
     expect(screen.getByText("Nhập số điện thoại.")).toBeTruthy();
-    expect(screen.getByText("Nhập link nguồn tin đăng.")).toBeTruthy();
+    expect(screen.queryByText("Nhập link nguồn tin đăng.")).toBeNull();
     expect(screen.getByText(/Còn \d+ mục cần sửa/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/tiêu đề/i), { target: { value: "Phòng" } });
     fireEvent.change(screen.getByLabelText(/^Số điện thoại/), { target: { value: "12345" } });

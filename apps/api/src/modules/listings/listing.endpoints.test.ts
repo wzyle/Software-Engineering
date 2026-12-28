@@ -379,6 +379,14 @@ describe("UC2.12 edit a listing", () => {
     await patch({ sourceUrl: "not a link" }).expect(400);
   });
 
+  it("allows an owner to clear the original post link", async () => {
+    const { patch } = await published();
+    await patch({ sourceUrl: "https://example.com/original" }).expect(200);
+    await patch({ sourceUrl: null })
+      .expect(200)
+      .expect(({ body }) => expect(body.room.source.url).toBe(""));
+  });
+
   it("geocodes a new address, accepts a pin, and keeps the old room on 422", async () => {
     const { id, patch, repositories, search } = await published();
     await patch({ address: "2 Hải Triều", district: "Quận 1" }).expect(200);

@@ -69,7 +69,13 @@ it("reads OSM nodes and centers and sorts the three categories by distance", asy
           center: { lat: 10.001, lon: 106 },
           tags: { leisure: "fitness_centre", name: "Gym" },
         },
-        { type: "node", id: 4, lat: 11, lon: 106, tags: { amenity: "cafe", name: "Far" } },
+        {
+          type: "node",
+          id: 4,
+          lat: 10.008,
+          lon: 106.008,
+          tags: { amenity: "cafe", name: "Outside circle, inside box" },
+        },
       ],
     }),
   );

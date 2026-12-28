@@ -1,6 +1,6 @@
 # Homie · API Contract v0.5
 
-HM-41 · Sprint 5 · 10/12/2026
+[HM-41 · Sprint 5 · 10/12/2026](https://docs.google.com/document/d/11Xn3ez65jbCLdFXnAVLtK074zQhQJTk0/edit)
 
 ## Lịch sử phiên bản
 
@@ -115,7 +115,7 @@ POST yêu cầu các trường ghi “Có”. PATCH nhận riêng các trường
 | `images` | Có | Mảng có ít nhất một cặp `{url, publicId}` từ `POST /api/v1/uploads`. BE kiểm tra collection `uploads` để xác minh từng cặp thuộc tài khoản hiện tại và gán `order` theo vị trí trong mảng. |
 | `amenities`, `rules` | Không | Mảng chuỗi, mặc định `[]`. |
 | `location` | Không | `{lat,lng}`. Vĩ độ từ −90 đến 90, kinh độ từ −180 đến 180. Mongo lưu `[lng,lat]`. Thiếu trường này thì máy chủ geocode: địa chỉ phải bắt đầu bằng số nhà và khớp đúng một vị trí, nếu không trả 422 `LOCATION_UNRESOLVED`. `null` chỉ dùng cho PATCH. |
-| `sourceUrl` | Không | Link `http` hoặc `https` tới bài đăng gốc của phòng. Lưu vào `RoomDetail.source.url`, `source.name` là `Homie`. Form đăng tin trên web bắt buộc nhập trường này. |
+| `sourceUrl` | Không | Link `http` hoặc `https` tới bài đăng gốc của phòng. Lưu vào `RoomDetail.source.url`, `source.name` là `Homie`. Form cho phép để trống. PATCH gửi `null` để xóa link đã lưu. |
 | `dimensions`, `pros`, `cons` | Không | Chuỗi mô tả kích thước, ưu điểm và hạn chế. |
 | `depositMonths` | Không | Số tháng đặt cọc ≥ 0. |
 | `fees` | Không | Object gồm `electricity` (đ/kWh), `water` (đ/người/tháng), `internet` (đ/phòng/tháng) và `parking` (đ/tháng). Mỗi giá trị là số ≥ 0 hoặc `null`. PATCH gộp theo từng khóa (xem UC2.12). `0` là miễn phí, `null` là chưa biết. Phí chưa cung cấp được biểu diễn bằng `null`. |
@@ -137,7 +137,7 @@ POST yêu cầu các trường ghi “Có”. PATCH nhận riêng các trường
 
 ## 7. Đăng nhập khi web và API khác tên miền
 
-Web đặt `VITE_API_ORIGIN` bằng HTTPS origin của API. API đặt `CORS_ORIGIN` bằng danh sách origin web chính xác cho môi trường. Login trả opaque token ngẫu nhiên tối thiểu 32 byte và DB chỉ giữ hash. Web giữ token trong bộ nhớ và gửi `Authorization: Bearer <accessToken>` cho API đã cấu hình. Reload yêu cầu đăng nhập lại trong v0.5. Luồng đăng nhập hoạt động khi trình duyệt chặn cookie bên thứ ba.
+Web đặt `VITE_API_ORIGIN` bằng HTTPS origin của API. API đặt `CORS_ORIGIN` bằng danh sách origin web chính xác cho môi trường. Login trả opaque token ngẫu nhiên tối thiểu 32 byte và DB chỉ giữ hash. Web giữ phiên trong `sessionStorage` để khôi phục khi tải lại cùng tab và gửi `Authorization: Bearer <accessToken>` cho API đã cấu hình. Luồng đăng nhập hoạt động khi trình duyệt chặn cookie bên thứ ba.
 
 Preflight `OPTIONS` cho phép đúng origin, method và các header `Authorization`, `Content-Type`. Trình duyệt chỉ cấp quyền đọc cho origin trong danh sách. Route bảo vệ vẫn xác thực phiên.
 

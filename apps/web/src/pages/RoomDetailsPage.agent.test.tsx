@@ -458,10 +458,12 @@ describe("RoomDetailsPage - boundary", () => {
   it.each([1, 2])("shows the first photo when the room has %i images", (count: number) => {
     available({ room: { images: ["/a.webp", "/b.webp"].slice(0, count) } });
     const { container } = open();
-    const sources = [...container.querySelectorAll("img")].map((image: HTMLImageElement) =>
-      image.getAttribute("src"),
+    expect(
+      container.querySelector('[data-test="room-gallery-preview"] img')?.getAttribute("src"),
+    ).toBe("/a.webp");
+    expect(container.querySelectorAll('[data-test="room-gallery-thumbnail"]').length).toBe(
+      count > 1 ? count : 0,
     );
-    expect(sources).toEqual(["/a.webp"]);
   });
 
   it("adds a 4th room to the comparison (max)", () => {

@@ -22,6 +22,8 @@ Homie helps people find and compare rental rooms in Ho Chi Minh City. It has a R
 
 <https://software-engineering-beta-fawn.vercel.app>
 
+[Deploy on Render (Vietnamese)](docs/RENDER.vi.md)
+
 This link currently serves the web app only. **No API is deployed**, so search, accounts and other data features do not work there. Run the project locally to try them.
 
 ## Repository structure
@@ -129,7 +131,7 @@ From the same directory, start the frontend in a second PowerShell window.
 npm.cmd run dev:web
 ```
 
-Open [Homie](http://127.0.0.1:5173/). Vite forwards `/api/v1` and `/health` to the backend on port 3000. To run the Atlas demo, set `HOMIE_DEMO_MONGODB_URI` in the Git-ignored `apps/api/.env` and use `npm.cmd run dev:demo` for the API terminal. This targets `homie`. [Demo database setup](apps/api/README.md#run-the-atlas-demo)
+Open [Homie](http://127.0.0.1:5173/). Vite forwards `/api/v1` and `/health` to the backend on port 3000. To run the Atlas demo, set `HOMIE_DEMO_MONGODB_URI` in the Git-ignored `apps/api/.env` and use `npm.cmd run dev:demo` for the API terminal. Set `HOMIE_DEMO_DB_NAME=homie_demo` for the separate PA5 demo database. [Demo database setup](apps/api/README.md#run-the-atlas-demo)
 
 The default setup works without an environment file. The web and API use ports `5173` and `3000`, respectively.
 

@@ -54,6 +54,7 @@ export const listingInput = z.strictObject({
 export const listingPatch = z
   .strictObject({
     ...listingInput.shape,
+    sourceUrl: listingInput.shape.sourceUrl.unwrap().nullable(),
     status: z.enum(["AVAILABLE", "RENTED"]),
     fees: z
       .strictObject({ electricity: amount, water: amount, internet: amount, parking: amount })
